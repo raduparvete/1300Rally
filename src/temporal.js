@@ -136,6 +136,14 @@ export class FrameHistory {
     this.shiftX=0
     this.shiftY=0
     this.mode=-1
+    this.temporal=true
+  }
+  reset(enabled=this.temporal){
+    this.temporal=enabled
+    this.mode=-1
+    this.uniforms.history.value=null
+    this.before.setSize(1,1)
+    this.after.setSize(1,1)
   }
   trackRivals(camera,rivals){
     const u=this.uniforms
@@ -166,8 +174,12 @@ export class FrameHistory {
   start(camera,mode,width,height,car,reset=false,sourceWidth=width,sourceHeight=height,motion=1,rivals=null){
     const u=this.uniforms
     camera.updateMatrixWorld()
-    const continuous=!reset&&car===this.lastCar&&mode===this.mode&&this.before.width===width&&this.before.height===height&&
+    // Motion blur still needs the old transforms in MSAA mode, but never
+    // samples the old colour or moves the projection off the pixel centre.
+    const continuous=!reset&&car===this.lastCar&&mode===this.mode&&this.width===width&&this.height===height&&
       camera.position.distanceToSquared(this.position)<12&&Math.abs(camera.quaternion.dot(this.orientation))>.993
+    this.width=width
+    this.height=height
     u.activeHistory.value=continuous
     this.trackRivals(camera,rivals)
     u.seeCar.value=!!car
@@ -175,7 +187,7 @@ export class FrameHistory {
     else u.bodyBounds.value.set(.926,1.53,-2.21,2.31)
     // The sample radius and render resolution can both change on a single
     // frame. Remove the actual lens displacement from the motion vectors.
-    this.index=continuous&&motion>0?(this.index+1)%offsets.length:0
+    this.index=this.temporal&&continuous&&motion>0?(this.index+1)%offsets.length:0
     const [x,y]=offsets[this.index]
     const dx=motion*x/sourceWidth,dy=motion*y/sourceHeight
     u.shutterJitter.value.set(continuous?this.shiftX-dx:0,continuous?this.shiftY-dy:0)
@@ -186,9 +198,11 @@ export class FrameHistory {
     camera.projectionMatrix.elements[8]+=2*dx
     camera.projectionMatrix.elements[9]+=2*dy
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-    this.before.setSize(width,height)
-    this.after.setSize(width,height)
-    u.history.value=this.before.texture
+    if(this.temporal){
+      this.before.setSize(width,height)
+      this.after.setSize(width,height)
+      u.history.value=this.before.texture
+    }
     if(continuous){
       u.worldPrevious.value.multiplyMatrices(this.basis,camera.matrixWorld)
       if(car){
@@ -207,6 +221,7 @@ export class FrameHistory {
     camera.projectionMatrixInverse.copy(this.lens).invert()
     this.lastCar=car
     this.mode=mode
+    if(!this.temporal)return
     const tmp=this.before
     this.before=this.after
     this.after=tmp

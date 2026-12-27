@@ -125,10 +125,11 @@ header{margin-bottom:4vh}
 }
 .settingGroup+.settingGroup{margin-top:2.5vh}
 .settingGroup h3{margin:0;padding:0 0 .36em;font:italic 800 1.38em/1 var(--display);text-transform:uppercase;letter-spacing:.025em;border-bottom:2px solid #ffffff63}
-.setting{display:flex;align-items:center;gap:.28em;border-bottom:1px solid #fff3;min-height:clamp(28px,4.7vh,3em)}
+.setting{display:flex;align-items:center;gap:.28em;border-bottom:1px solid #fff3;min-height:clamp(28px,4.3vh,3em)}
 .setting span{flex:1;padding-left:.6em}
 .setting kbd{font-size:.76em;margin-left:.75em;transform:translateY(-.1em)}
 .setting small{margin-left:.9em;color:#d0d6db;font-size:.81em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.setting small:empty{display:none}
 .setting b{text-align:center;width:8.45em;text-transform:capitalize;font-variant-numeric:tabular-nums}
 .setting button{font-size:1.2em;width:1.8em;align-self:stretch;outline-offset:-2px}
 .setting.selected{color:var(--gold);background:linear-gradient(90deg,#ffc3291a,#ffc3290a);box-shadow:inset 3px 0 var(--gold)}

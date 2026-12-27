@@ -2,6 +2,36 @@
 // buffer changes. Fixed presets use the short edge to keep the camera's
 // aspect ratio on ultrawide displays and in portrait windows.
 export const resolutions=['auto','540p','720p','900p','1080p','1440p','2160p','native']
+
+const sampleCounts={msaa2:2,msaa4:4}
+export const aaModes=['auto',...Object.keys(sampleCounts),'taa','off']
+
+// MAX_SAMPLES alone can include counts that do not work with our HDR
+// colour and 24-bit depth pair. Some drivers only expose 4x, even for
+// a 2x request. Query once at startup, with the canvas bound.
+export function samplingSupport(gl,hdr){
+  const counts=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)??[]
+  const color=counts(hdr?gl.RGBA16F:gl.RGBA8),depth=counts(gl.DEPTH_COMPONENT24)
+  const supported=Object.values(sampleCounts).filter(n=>color.includes(n)&&depth.includes(n))
+  return {hdr,canvas:gl.getParameter(gl.SAMPLES),counts:supported}
+}
+
+export function samplingPlan(support,quality,preferred){
+  const {hdr,counts,canvas}=support
+  const post=hdr&&(quality==='auto'||quality==='high')
+  const choices=aaModes.filter(m=>m==='taa'?post:!sampleCounts[m]||counts.includes(sampleCounts[m]))
+  // Keep the saved choice intact if the browser or graphics preset changes.
+  const mode=choices.includes(preferred)?preferred:
+    preferred==='msaa4'&&counts.includes(2)?'msaa2':'auto'
+  const automatic=mode==='auto'
+  const samples=automatic?(counts[0]??0):(sampleCounts[mode]??0)
+  return {mode,choices,samples,temporal:automatic||mode==='taa',
+    // The cockpit is a separate, unjittered layer, even with temporal AA.
+    cabin:mode==='taa'?(counts[0]??0):samples,
+    // Simple views normally render directly to the browser's framebuffer.
+    direct:automatic||canvas===samples?null:samples}
+}
+
 export function outputSize(width,height,dpr,quality,resolution,maxSide=8192){
   width=Math.max(1,width)
   height=Math.max(1,height)
@@ -40,7 +70,7 @@ export class FrameRate{
 
 // Auto spends less time on distant scenery when the browser falls behind.
 // Instruments, hands, mirrors, the near pass and UI always retain their own
-// pixel grid. At the first step keep every pixel and rely on temporal AA.
+// pixel grid. At the first step keep every pixel and trim Auto AA only.
 export const detailSteps=[1,1,.87,.75,.64]
 export function worldScale(step,width,height){
   // Small windows get very little benefit from further reductions.

@@ -6,6 +6,7 @@ import {lookBack} from '../src/lookBack.js'
 import {Course} from '../src/scenery.js'
 import {shadowWindow} from '../src/daylight.js'
 import {RallyRenderer} from '../src/render.js'
+import {DirectPass} from '../src/optics.js'
 import {DrivingMirrors} from '../src/rearview.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle, neutralInput} from '../src/physics.js'
@@ -257,7 +258,7 @@ test('cockpit, hood, chase and shoulder cameras move between distinct positions 
     door:{point:[-.836,1.045,-.605],down:.12,out:.198,fov:18.5}}
   const cam = new PerspectiveCamera(60,16/9,.13,1500)
   const renderer = Object.assign(Object.create(RallyRenderer.prototype),{
-    car, cam, mirrors, frame:0, quality:'high',
+    car, cam, mirrors, frame:0, quality:'high', direct:new DirectPass(false),
     ext:{root:body,mirrors:optics,update(){}}, marker:new Object3D(),
     world:{lightAt(_,out){return out.setScalar(0)},update(){},reflect(r,c,s){reflected.push([c===cam,s])},rearView(active){captures.push(active)}},
     cockpit:{update(view){seen.push(view)}},

@@ -1,5 +1,5 @@
 import {outputs} from './acoustics.js'
-import {resolutions} from './graphics.js'
+import {resolutions,aaModes} from './graphics.js'
 import {controlRows} from './stageGuide.js'
 import {inspection} from './service.js'
 import {serviceTime} from './damage.js'
@@ -232,6 +232,7 @@ const levels=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1]
 const displayRows=[
   ['quality','Graphics',['low','medium','auto','high']],
   ['resolution','Resolution',resolutions],
+  ['antialias','Anti-aliasing',aaModes],
   ['fps','FPS counter',[false,true]],
   ['shake','Camera motion',[0,.5,1]],
   ['blur','Motion blur · Auto / High',[0,.5,1]]
@@ -254,6 +255,9 @@ const soundRows=[
 ]
 export const settingsRows=[...displayRows,...drivingRows,...soundRows]
 export function settingValue(value){
+  if(value==='msaa2')return 'MSAA 2×'
+  if(value==='msaa4')return 'MSAA 4×'
+  if(value==='taa')return 'TAA'
   if(typeof value==='boolean')return value?'On':'Off'
   return typeof value==='number'?Math.round(100*value)+'%':value
 }
@@ -261,7 +265,7 @@ export function settingsScreen(settings){
   const group=(title,rows)=>`<div class="settingGroup" role="group" aria-label="${title}">
     <h3>${title}</h3>
     ${rows.map(([name,label])=>`<div data-option class="setting" data-setting="${name}">
-      <span>${label}${name==='resolution'?'<small id="outputSize"></small>':name==='fps'?'<kbd>I</kbd>':''}</span>
+      <span>${label}${name==='resolution'?'<small id="outputSize"></small>':name==='antialias'?'<small id="aaSupport"></small>':name==='fps'?'<kbd>I</kbd>':''}</span>
       <button aria-label="Decrease ${label}" data-act="dec:${name}">${icon('left')}</button>
       <b aria-live="polite">${settingValue(settings[name])}</b>
       <button aria-label="Increase ${label}" data-act="inc:${name}">${icon('right')}</button>

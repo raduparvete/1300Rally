@@ -263,7 +263,7 @@ export class ReplaySession{
     if(this.position>=t.tick)this.pause()
     // After a cut, fill one nine-sample temporal cycle on the still pose.
     // The car, spray, shutter and replay clock all stay on the same step.
-    if(this.playing||this.view.quality!=='high')this.settle=0
+    if(this.playing||this.view.quality!=='high'||this.view.aa?.temporal===false)this.settle=0
     else if(cut||this.dirty)this.settle=9
     if(!change&&!this.dirty&&!this.capture&&!cut&&!this.settle)return
     if(this.settle)this.settle--
