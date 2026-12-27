@@ -130,7 +130,11 @@ const illuminate=shared+atmosphericLight+contactFilter+`
     float glow=pow(facing,7.)*(.25+.75*s.g);
     float dist=1.-exp(-distanceM*.055);
     c+=mix(vec3(1.,.772,.46),vec3(.82,.89,1.),wet)*shafts*glow*dist;
-    gl_FragColor=vec4(scatterMist(c,distanceM*length(sight),facing),1.);
+    // With temporal accumulation bypassed this is also the depth source
+    // for the shutter, tyre spray, exhaust and windscreen.
+    vec3 lit=scatterMist(c,distanceM*length(sight),facing);
+    if(any(isnan(lit))||any(isinf(lit)))lit=vec3(.08);
+    gl_FragColor=vec4(min(lit,vec3(65504.)),distanceM);
   }
 `
 
@@ -257,6 +261,71 @@ function screenPass(quad,uniforms,fragmentShader,toneMapped){
   return scene
 }
 
+// Three allocates the multisample renderbuffers when the target is bound.
+// Changing .samples on an already allocated target alone has no effect.
+function setSamples(target,samples){
+  if(target.samples===samples)return
+  target.dispose()
+  target.samples=samples
+}
+
+// Low/Medium, the studio and the fallback renderer can draw straight to
+// the canvas. Its sample count is fixed at context creation. Only allocate
+// a separate target if a manual choice differs from that count.
+export class DirectPass{
+  constructor(hdr){
+    this.hdr=hdr
+    this.samples=null
+  }
+  configure(samples){
+    this.samples=samples
+    if(!this.buffer)return
+    this.buffer.setSize(1,1)
+    if(samples!==null)setSamples(this.buffer,samples)
+  }
+  draw(renderer,scene,camera,overlay=false,buffer=null){
+    if(!buffer&&this.samples===null){
+      if(overlay)renderer.clearDepth()
+      else renderer.clear()
+      renderer.render(scene,camera)
+      return
+    }
+    if(!buffer){
+      this.buffer??=new T.WebGLRenderTarget(1,1,{samples:this.samples,resolveDepthBuffer:false,
+        type:this.hdr?T.HalfFloatType:T.UnsignedByteType})
+      buffer=this.buffer
+    }
+    if(!this.finish){
+      this.image={value:null}
+      this.overlay={value:false}
+      this.finish=screenPass(new T.PlaneGeometry(2,2),{image:this.image,overlay:this.overlay},`
+        varying vec2 uv0;
+        uniform sampler2D image;
+        uniform bool overlay;
+        void main(){
+          vec4 raw=texture2D(image,uv0);
+          // Foliage writes sample coverage to alpha. Only the cockpit
+          // needs unpremultiplying and compositing over another layer.
+          gl_FragColor=overlay?vec4(raw.rgb/max(.001,raw.a),raw.a):vec4(raw.rgb,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,true)
+      this.finish.children[0].material.transparent=true
+    }
+    this.overlay.value=overlay
+    this.image.value=buffer.texture
+    buffer.setSize(renderer.domElement.width,renderer.domElement.height)
+    renderer.setRenderTarget(buffer)
+    renderer.setClearColor(0,0)
+    renderer.clear()
+    renderer.render(scene,camera)
+    renderer.setRenderTarget(null)
+    if(!overlay)renderer.clear()
+    renderer.render(this.finish,camera)
+  }
+}
+
 // Keep the inversion on every quality setting. A single scene colour/depth
 // pair replaces temporal history, cabin buffers, shutter and AO on this path.
 // The same optical depths fit in an RGBA8 target if the GPU lacks HDR.
@@ -288,9 +357,10 @@ export class FogLens{
       }
     `,true)
   }
-  draw(renderer,scene,camera,sun,climate,lamps,level,band,output=null){
+  draw(renderer,scene,camera,sun,climate,lamps,level,band,output=null,samples=0){
     const u=this.uniforms
     const {x,y}=output?this.size.set(output.width,output.height):renderer.getDrawingBufferSize(this.size)
+    setSamples(this.sceneBuffer,samples)
     this.sceneBuffer.setSize(x,y)
     clipBuffer(this.sceneBuffer,band,.054)
     u.texel.value.set(1/x,1/y)
@@ -315,12 +385,10 @@ export class FogLens{
 }
 
 export class Optics{
-  constructor(renderer){
+  constructor(plan){
     const depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
-    this.samples=Math.min(2,renderer.capabilities.maxSamples)
-    this.level=0
     this.sceneBuffer=new T.WebGLRenderTarget(1,1,{
-      samples:this.samples,type:T.HalfFloatType,depthTexture
+      samples:plan.samples,type:T.HalfFloatType,depthTexture
     })
     this.shading=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
     this.lit=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
@@ -346,18 +414,37 @@ export class Optics{
     this.finish=pass(resolve,true)
     this.interior=pass(cockpitResolve,true)
     this.interior.children[0].material.transparent=true
+    this.configure(plan)
   }
-  sampling(level){
-    if(level===this.level)return
-    this.level=level
-    const samples=level?0:this.samples
-    if(this.sceneBuffer.samples===samples)return
-    this.sceneBuffer.dispose()
-    this.sceneBuffer.samples=samples
+  configure(plan){
+    if(this.plan?.mode!==plan.mode)this.frames.reset(plan.temporal)
+    this.plan=plan
+    this.interiorBuffer?.setSize(1,1)
+  }
+  // A 4× HDR target can use hundreds of MB at 4K. Give it back when
+  // driving switches to the simpler path. Mist is shared with FogLens.
+  release(){
+    this.frames.reset()
+    this.sceneBuffer.setSize(1,1)
+    this.lit.setSize(1,1)
+    this.shading.setSize(1,1)
+    this.interiorBuffer?.setSize(1,1)
+  }
+  get resolved(){
+    return this.plan.temporal?this.frames.before:this.lit
+  }
+  // Orthographic inspection has no perspective depth effects. Give it
+  // the existing HDR target, with the full car visible after a cockpit cut.
+  prepareStudioBuffer(){
+    setSamples(this.sceneBuffer,this.plan.cabin)
+    clipBuffer(this.sceneBuffer,null)
+    return this.sceneBuffer
   }
   draw(renderer,scene,camera,sun,climate,options){
     const {vehicle=null,mode,focus=0,car=null,reset=false,dt=0,blur=1,band=null,level=0}=options
-    this.sampling(level)
+    // Auto may trade samples for frame time. Never drop a player's
+    // explicit MSAA selection when the scenery resolution adapts.
+    setSamples(this.sceneBuffer,this.plan.mode==='auto'&&level?0:this.plan.samples)
     const u=this.uniforms
     u.cabin.value=false
     u.inspection.value=false
@@ -367,15 +454,14 @@ export class Optics{
     const {x,y}=this.size
     const fraction=worldScale(level,x,y)
     const width=Math.round(x*fraction),height=Math.round(y*fraction)
-    // Accumulate at the output resolution. Droplets and tyre spray use
-    // this same texture as their undistorted background and depth test.
+    // Track transforms for the shutter even when no history is blended.
     this.frames.start(camera,mode,x,y,car,reset,width,height,rollingMotion(vehicle?.speed),options.rivals)
     this.sceneBuffer.setSize(width,height)
     this.lit.setSize(width,height)
     clipBuffer(this.lit,band,.052)
     this.shading.setSize(Math.ceil(x/2),Math.ceil(y/2))
     clipBuffer(this.sceneBuffer,band,.054)
-    clipBuffer(this.frames.after,band,.048)
+    if(this.plan.temporal)clipBuffer(this.frames.after,band,.048)
     clipBuffer(this.shading,band,.058)
     u.texel.value.set(1/width,1/height)
     u.lensShift.value.set(camera.projectionMatrix.elements[8],camera.projectionMatrix.elements[9])
@@ -396,23 +482,33 @@ export class Optics{
     renderer.render(this.ambient,camera)
     renderer.setRenderTarget(this.lit)
     renderer.render(this.illuminate,camera)
-    u.radiance.value=this.lit.texture
-    renderer.setRenderTarget(this.frames.after)
-    renderer.render(this.accumulate,camera)
+    if(this.plan.temporal){
+      u.radiance.value=this.lit.texture
+      renderer.setRenderTarget(this.frames.after)
+      renderer.render(this.accumulate,camera)
+    }
     this.frames.complete(camera,mode,car)
     u.texel.value.set(1/x,1/y)
-    u.radiance.value=this.frames.before.texture
+    u.radiance.value=this.resolved.texture
     renderer.setRenderTarget(options.film?.frame||null)
     renderer.clear()
     finishBand(renderer,this.finish,camera,band)
   }
   drawInterior(renderer,scene,camera,inspection=false){
     const u=this.uniforms
-    const buffer=this.interiorBuffer??=new T.WebGLRenderTarget(1,1,{
-      samples:this.samples,type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
-    })
     const {x,y}=renderer.getDrawingBufferSize(this.size)
+    // The resolved road is already in a separate texture. Reuse its
+    // geometry buffer instead of keeping two full-size 4x targets.
+    let buffer=this.sceneBuffer
+    const samples=this.plan.cabin
+    if(!inspection&&(buffer.width!==x||buffer.height!==y||buffer.samples!==samples)){
+      buffer=this.interiorBuffer??=new T.WebGLRenderTarget(1,1,{
+        samples,type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
+      })
+    }else this.interiorBuffer?.setSize(1,1)
+    setSamples(buffer,samples)
     buffer.setSize(x,y)
+    clipBuffer(buffer,null)
     this.shading.setSize(Math.ceil(x/2),Math.ceil(y/2))
     clipBuffer(this.shading,null)
     u.cabin.value=true

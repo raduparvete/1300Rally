@@ -138,3 +138,21 @@ test('a paused jump refines only one temporal cycle without moving the replay cl
   assert.equal(r.tick,102)
   assert.equal(frames.length,10)
 })
+
+test('a paused replay draws a single frame after a cut with temporal AA disabled',()=>{
+  const v=new Vehicle(stages[0],cars[3].dynamics),t=new RallyTape()
+  for(let i=0;i<200;i++)t.advance(v,neutralInput())
+  const r=replay(t)
+  let draws=0
+  r.view.quality='high'
+  r.view.aa={temporal:false}
+  r.view.draw=()=>draws++
+  r.pause()
+  for(const tick of [90,120]){
+    draws=0
+    r.goto(tick)
+    for(let i=0;i<18;i++)r.draw(.05)
+    assert.equal(draws,1)
+    assert.equal(r.tick,tick)
+  }
+})

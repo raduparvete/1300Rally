@@ -31,7 +31,8 @@ const conditions={...weatherProfiles.santa,lamps:2.62,wind:2.38,
   sun:.94,sunColor:0xe5e8ed,sky:0xd8e5ee,ground:0x8e7962,bounce:.88,environment:.21,fog:0x848682,density:.0061,leaf:.69,rain:1}
 
 export class TitleScene {
-  constructor(){
+  constructor(direct){
+    this.direct=direct
     this.camera=new T.PerspectiveCamera(24,1,.075,445)
     this.offset=this.target=0
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -114,10 +115,7 @@ export class TitleScene {
     renderer.shadowMap.autoUpdate=this.dirty
     if(this.optics&&this.quality!=='low'){
       this.optics.draw(renderer,this.scene,cam,this.sun,conditions,{mode:3,focus:9.06,reset:this.dirty})
-    }else{
-      renderer.clear()
-      renderer.render(this.scene,cam)
-    }
+    }else this.direct.draw(renderer,this.scene,cam)
     renderer.shadowMap.autoUpdate=true
     this.dirty=false
   }

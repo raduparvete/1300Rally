@@ -24,7 +24,7 @@ import { Tailpipe } from './tailpipe.js'
 import { Drizzle } from './rain.js'
 import { LensBloom } from './lenses.js'
 import { TitleScene } from './title.js'
-import { Optics,FogLens } from './optics.js'
+import { Optics,FogLens,DirectPass } from './optics.js'
 import { clamp } from './stages.js'
 import { localWeather,sunVector } from './climate.js'
 import { Daylight,shadowWindow } from './daylight.js'
@@ -32,7 +32,7 @@ import { rearStudy,frameSubject,placeCar } from './photography.js'
 import { Still } from './still.js'
 import { RallyDirector } from './director.js'
 import { replayReader,ticksPerSecond } from './replay.js'
-import { FrameBudget,outputSize } from './graphics.js'
+import { FrameBudget,outputSize,samplingPlan,samplingSupport } from './graphics.js'
 import { Ghost,ghostLayer } from './ghost.js'
 import {RoadsideProbe,reflectionLayer} from './world/probe.js'
 import {shadeLoose} from './world/vehicleShadows.js'
@@ -145,7 +145,7 @@ function backdrop(){
 }
 
 export class RallyRenderer {
-  constructor(canvas,light=false,preset='auto',resolution='auto'){
+  constructor(canvas,light=false,preset='auto',resolution='auto',antialias='auto'){
     const context=graphicsContext(canvas,light)
     const r=this.r=new T.WebGLRenderer({canvas,context,alpha:true})
     this.maxSide=Math.min(8192,r.capabilities.maxTextureSize,context.getParameter(context.MAX_RENDERBUFFER_SIZE))
@@ -154,13 +154,15 @@ export class RallyRenderer {
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
     this.cam=new T.PerspectiveCamera(63,1,.13,1500)
     this.cam.layers.enable(ghostLayer)
-    this.mirrors=new DrivingMirrors(r.extensions.has('EXT_color_buffer_float'))
+    this.support=samplingSupport(context,r.extensions.has('EXT_color_buffer_float'))
+    this.direct=new DirectPass(this.support.hdr)
+    this.mirrors=new DrivingMirrors(this.support.hdr)
     const pm=new T.PMREMGenerator(r), room=new RoomEnvironment()
     this.studio=studio(pm.fromScene(room,.032).texture)
     this.wall=backdrop()
     this.studio.add(this.wall)
     this.ready=light?Promise.resolve():lighting('santa').then(t=>{this.env=t})
-    this.title=new TitleScene()
+    this.title=new TitleScene(this.direct)
     pm.dispose();room.dispose()
     this.fleet=new CarCache(light?1:3)
     this.probe=new RoadsideProbe()
@@ -190,13 +192,19 @@ export class RallyRenderer {
     canvas.addEventListener('wheel',e=>{
       if(this.garage){e.preventDefault();this.zoom=clamp(this.zoom+e.deltaY*.00082,this.fixed>=6?.38:.74,1.37)}
     },{passive:false})
-    this.resize(preset,null,resolution)
+    this.resize(preset,null,resolution,antialias)
   }
-  resize(preset=this.preset,frame=null,resolution=this.resolution){
+  resize(preset=this.preset,frame=null,resolution=this.resolution,antialias=this.antialias){
     this.preset=preset
     this.resolution=resolution
+    this.antialias=antialias
+    this.aa=samplingPlan(this.support,preset,antialias)
+    this.optics?.configure(this.aa)
+    this.direct.configure(this.aa.direct)
     this.budget.reset()
     const quality=preset==='auto'?'high':preset
+    if(quality!=='high')this.optics?.release()
+    this.fogLens?.sceneBuffer.setSize(1,1)
     const width=frame?.width??innerWidth,height=frame?.height??innerHeight
     this.quality=quality;this.aspect=Math.max(1,width)/Math.max(1,height)
     // Clip export supplies exact dimensions and restores this.resolution
@@ -204,6 +212,7 @@ export class RallyRenderer {
     const size=frame??outputSize(width,height,window.devicePixelRatio,quality,resolution,this.maxSide)
     this.r.setSize(size.width,size.height,false)
     this.cam.aspect=this.aspect;this.cam.updateProjectionMatrix()
+    this.title.quality=quality
     this.title.dirty=true
     this.cockpit?.resize(this.aspect)
     this.r.shadowMap.enabled=quality!=='low'
@@ -230,6 +239,7 @@ export class RallyRenderer {
     this.cockpit.setMirror(this.mirrors.centre.target.texture,this.mirrors.door.target.texture)
   }
   async cover(){
+    this.fogLens?.sceneBuffer.setSize(1,1)
     if(this.light){
       this.showroom()
       this.garage=false
@@ -237,7 +247,7 @@ export class RallyRenderer {
       return
     }
     this.garage=false
-    if(this.r.extensions.has('EXT_color_buffer_float'))this.optics??=new Optics(this.r)
+    if(this.support.hdr)this.optics??=new Optics(this.aa)
     await this.title.show(this.r,this.ext,this.car,this.env,this.optics,this.quality)
   }
   drawCover(dt){
@@ -329,9 +339,10 @@ export class RallyRenderer {
   }
   studioFrame(cam){
     this.studio.userData.floorLight?.(this.r,cam,this.quality,this.ext.root,this.panels.pose)
-    this.r.clear()
-    if(this.optics&&this.quality==='high')this.optics.drawInterior(this.r,this.studio,cam,true)
-    else this.r.render(this.studio,cam)
+    if(this.optics&&this.quality==='high'){
+      this.r.clear()
+      this.optics.drawInterior(this.r,this.studio,cam,true)
+    }else this.direct.draw(this.r,this.studio,cam)
   }
   serviceView(state){
     const engine=this.fixed===6
@@ -434,9 +445,10 @@ export class RallyRenderer {
       car.update({steeringAngle:.274,shake:0})
       car.mirror.visible=false
       if(car.outside)car.outside.visible=false
-      this.r.clear()
-      if(this.optics&&this.quality==='high')this.optics.drawInterior(this.r,car.scene,c)
-      else this.r.render(car.scene,c)
+      if(this.optics&&this.quality==='high'){
+        this.r.clear()
+        this.optics.drawInterior(this.r,car.scene,c)
+      }else this.direct.draw(this.r,car.scene,c)
       car.mirror.visible=true
       if(car.outside)car.outside.visible=true
       car.scene.background=null
@@ -457,7 +469,10 @@ export class RallyRenderer {
       const {halfSpan,extent}=this.wall.material.uniforms
       halfSpan.value=(this.fixed===2?this.car.dynamics.wheelbase:this.car.dynamics.track)*.5
       extent.value=this.fixed===2?(truck?2.413:this.car.rearEngine?2.022:2.16):1.02
-      this.r.clear();this.r.render(this.studio,c)
+      // Keep glass and chrome in linear light for all manual choices,
+      // even if the canvas happens to have the requested sample count.
+      const target=this.quality==='high'&&this.aa.mode!=='auto'?this.optics?.prepareStudioBuffer():null
+      this.direct.draw(this.r,this.studio,c,false,target)
       return
     }
     if(!this.drag&&performance.now()/1000-this.lastInteraction>4)this.orbit+=dt*.10
@@ -469,6 +484,8 @@ export class RallyRenderer {
   }
   async race(track,climate=localWeather(track)){
     this.garage=false;this.chaseHeading=null;this.frame=0
+    // The Medium title scene also uses the full lighting path.
+    if(this.quality!=='high')this.optics?.release()
     this.budget.reset()
     if(this.track!==track||this.climate!==climate){
       this.climate=climate
@@ -500,7 +517,7 @@ export class RallyRenderer {
       bounce.color.set(climate.sky)
       bounce.groundColor.set(climate.ground)
       bounce.intensity=climate.bounce
-      if(this.r.extensions.has('EXT_color_buffer_float'))this.optics??=new Optics(this.r)
+      if(this.support.hdr)this.optics??=new Optics(this.aa)
       this.illumination=new Daylight(track,climate,scene,this.sun,bounce)
       this.world=createWorld(scene,track,this.illumination.live,{survey:elevation,stones,wood,trees,yards,faces});this.track=track
       this.aimSun=shadowWindow(this.sun,this.sunVector,this.world.shadowCentre)
@@ -670,12 +687,13 @@ export class RallyRenderer {
         rivals:this.pack?.rivals,lamps:this.world.lamps,
         reset:!!film||!this.frame||cut||shot!==this.lastShot,film
       })
-      this.spray.draw(r,c,this.optics.frames.before.texture)
+      this.spray.draw(r,c,this.optics.resolved.texture)
       if(film)film.add(r,c)
     }else if(daylight.inversion||daylight.dynamic){
       this.fogLens??=new FogLens(r,this.optics?.mist)
-      this.fogLens.draw(r,this.scene,c,this.sun,daylight,this.world.lamps,this.quality==='low'?2:1,band)
-    }else { r.clear();r.render(this.scene,c) }
+      this.fogLens.draw(r,this.scene,c,this.sun,daylight,this.world.lamps,this.quality==='low'?2:1,band,null,
+        this.aa.mode==='auto'?0:this.aa.samples)
+    }else this.direct.draw(r,this.scene,c)
     r.shadowMap.autoUpdate=true
     if(!mode){
       // Draw the two small views after the road has updated the sun's
@@ -696,9 +714,9 @@ export class RallyRenderer {
       }
       this.cockpit.update({...view,track,s,shoulder,occupied:shoulder||this.hands!==false,
         aspect:this.aspect,shake,lateral:vehicle.ay,forward:vehicle.ax,shakeSpeed:vehicle.shake,look:glance,
-        background:this.quality==='high'?this.optics?.frames.before:null})
+        background:post?this.optics.resolved:null})
       if(this.optics&&this.quality==='high')this.optics.drawInterior(r,this.cockpit.scene,this.cockpit.camera)
-      else{r.clearDepth();r.render(this.cockpit.scene,this.cockpit.camera)}
+      else this.direct.draw(r,this.cockpit.scene,this.cockpit.camera,true)
     }
     this.lastShoulder=shoulder;this.lastMode=mode;this.lastShot=shot;this.frame++
   }

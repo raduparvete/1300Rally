@@ -1,5 +1,5 @@
 import {failureInfo,restartTarget} from './boot.js'
-import {FrameRate,resolutions} from './graphics.js'
+import {FrameRate,resolutions,aaModes} from './graphics.js'
 import {raceWeather} from './forecast.js'
 import {RaceFilm,RetirementRoll} from './raceFilm.js'
 import {HighlightFilm} from './highlights.js'
@@ -57,13 +57,14 @@ const settings={quality:'auto',transmission:'automatic',sensitivity:1,vibration:
   dynamic:false,volume:.7,engineVolume:1,roadVolume:1,roadDetail:1,weatherVolume:1,muted:false,...get('settings')}
 if(!outputs.includes(settings.output))settings.output='Headphones Pro'
 if(!resolutions.includes(settings.resolution))settings.resolution='auto'
+if(!aaModes.includes(settings.antialias))settings.antialias='auto'
 settings.fps=settings.fps===true
 // Respect an existing preference for softer (or muted) surface impacts.
 settings.underbodyVolume??=settings.roadDetail
 const lightMode=new URLSearchParams(location.search).get('light')==='1'
 // A safe start must also bypass a saved high-resolution buffer. Leave the
 // normal choices intact until the player changes each one explicitly.
-const overrides=lightMode?{quality:'low',resolution:'auto'}:{}
+const overrides=lightMode?{quality:'low',resolution:'auto',antialias:'auto'}:{}
 const sessionSettings=()=>({...settings,...overrides})
 const audio=new Sound(), controls=new Controls(key)
 audio.prepare()
@@ -176,7 +177,7 @@ function page(kind,html='',which=0){
   $('hud').hidden=!play
   $('meta').hidden=play||film||kind==='loading'
   ui.innerHTML=html
-  if(kind==='settings')showOutputSize()
+  if(kind==='settings')showDisplaySettings()
   if(kind==='results'&&full&&ui.querySelector('.legWeather')){
     ui.querySelector('.legWeather').innerHTML=menus.legWeather(stages[stageIndex+1],nextWeather)
   }
@@ -205,12 +206,12 @@ function restartGame(light){
 async function prepare(at){
   at('render')
   if(!initializing)initializing=import('./render.js').then(({RallyRenderer})=>{
-    const {quality,resolution}=sessionSettings()
-    view=new RallyRenderer($('view'),lightMode,quality,resolution)
+    const {quality,resolution,antialias}=sessionSettings()
+    view=new RallyRenderer($('view'),lightMode,quality,resolution,antialias)
     view.garageSound=cue=>audio.latch(cue)
     view.blur=settings.blur
     view.hands=settings.hands!==false
-    showOutputSize()
+    showDisplaySettings()
   })
   await initializing
   at('car')
@@ -524,20 +525,28 @@ function details(){
   const active=ui.querySelector('.resultsPage').classList.toggle('showSectors')
   $('footer').querySelector('[data-act="details"] span').textContent=active?'Rally times':'Stage sectors'
 }
-function showOutputSize(){
+function showDisplaySettings(){
   if(screen!=='settings'||!view)return
   const {width,height}=view.r.domElement
   $('outputSize').textContent=width+' × '+height
+  const requested=sessionSettings().antialias
+  $('aaSupport').textContent=view.aa.mode!==requested?menus.settingValue(requested)+' unavailable':
+    view.support.counts.length?'':'MSAA unavailable'
+  showSetting('antialias')
 }
 function showSetting(name){
-  if(screen==='settings')ui.querySelector('[data-setting="'+name+'"] b').textContent=menus.settingValue(settings[name])
+  if(screen!=='settings')return
+  const value=name==='antialias'&&view?view.aa.mode:sessionSettings()[name]
+  ui.querySelector('[data-setting="'+name+'"] b').textContent=menus.settingValue(value)
 }
 function adjust(name,dir){
   const idx=menus.settingsRows.findIndex(row=>row[0]===name)
-  const values=menus.settingsRows[idx][2]
-  settings[name]=values[(values.indexOf(sessionSettings()[name])+dir+values.length)%values.length]
+  const aa=name==='antialias'&&view?.aa
+  const values=aa?aa.choices:menus.settingsRows[idx][2]
+  const current=aa?aa.mode:sessionSettings()[name]
+  settings[name]=values[(values.indexOf(current)+dir+values.length)%values.length]
   delete overrides[name]
-  if(name==='quality'||name==='resolution')resizeView()
+  if(name==='quality'||name==='resolution'||name==='antialias')resizeView()
   if(name==='fps')resetCounter()
   if(name==='blur'&&view)view.blur=settings.blur
   if(name==='volume')settings.muted=false
@@ -934,9 +943,9 @@ function resizeView(){
   if(settings.fps)resetCounter()
   if(photo)return photo.resize()
   if(view){
-    const {quality,resolution}=sessionSettings()
-    view.resize(quality,null,resolution)
-    showOutputSize()
+    const {quality,resolution,antialias}=sessionSettings()
+    view.resize(quality,null,resolution,antialias)
+    showDisplaySettings()
     if(movie){movie.render(view,audio,ui,0);return}
     if(screen==='battle'||screen==='podium'){
       if(!battle.loading)battle.draw(0,screen==='podium')

@@ -127,11 +127,13 @@ Open **Garage → Interior** for a close look at the cabin based on the owner's 
 
 Open **Garage → Rear ¾** to see the boot lid, registration recess, fuel cap, lamp clusters and bumper from the angle of the owner's rear photograph. Press L to switch liveries and scroll to zoom. The clear lamps below the tail lights illuminate when you engage reverse.
 
-**Settings → Graphics** defaults to **Auto** for new players. It starts at High and aims for 60 fps. If the browser falls behind, the game first relies on temporal antialiasing and can then lower the scenery resolution. The cabin, instruments and UI stay at full output resolution. Saved presets stay in effect. Choose **High** for fixed render quality or photos. The simulation always runs at 120 Hz.
+**Settings → Graphics** defaults to **Auto** for new players. It starts at High and aims for 60 fps. If the browser falls behind, the game can lower the scenery resolution. The cabin, instruments and UI stay at full output resolution. Saved presets stay in effect. Choose **High** for fixed render quality or photos. The simulation always runs at 120 Hz.
 
 **Settings → Display → Resolution** shows the actual 3D output size. **Auto** keeps the graphics preset's pixel budget. **Native** follows the screen's pixel density. Pick **540p, 720p, 900p, 1080p, 1440p or 2160p** to set the short edge independently of graphics quality. The game keeps your window's proportions and limits the output to a 4K pixel budget. The menus and HUD stay sharp even at 540p.
 
-Switch **FPS counter** on here or press **I** while driving. With Auto graphics, the counter also shows the current scenery resolution during the race. Both settings take effect immediately and are saved on this browser.
+**Settings → Display → Anti-aliasing** defaults to **Auto**. On supported hardware, Auto combines multisampling with temporal smoothing and can drop multisampling first to save frame time. Pick **MSAA 2×** or **MSAA 4×** to smooth edges within each frame without blending in earlier frames. Try 2× if 4× costs too many FPS. **TAA** uses earlier frames to steady distant detail on Auto or High graphics. **Off** disables both methods. The menu skips unsupported modes and remembers your preference if you switch graphics presets. Motion blur has its own control.
+
+Switch **FPS counter** on here or press **I** while driving. With Auto graphics, the counter also shows the current scenery resolution during the race. Display settings take effect immediately and are saved on this browser.
 
 The sun casts shadows across hillsides, the road and the car. Near shadows follow moving bodywork and soften with distance from the ground. Beyond them, the game caches shadows from solid scenery and samples the terrain and tree cover. Watch the light move over the dashboard as you leave the trees.
 
