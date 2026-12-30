@@ -87,7 +87,7 @@ function pressing(root){
 }
 function roofMesh(model){
   const shell=model.root.getObjectByName('Sprung chassis').children[0]
-  return shell.children.find(o=>o.isMesh&&/Racing stripes|Break bonnet and roof|upper panels|Rival coachwork skin/.test(o.name))
+  return shell.children.find(o=>o.isMesh&&/Racing stripes|Break bonnet and roof|Carmin bonnet and roof|upper panels|Rival coachwork skin/.test(o.name))
 }
 function checkLid(v,model,panel,rear){
   const group=model.root.getObjectByName(rear?'Engine cover':'Bonnet skin')

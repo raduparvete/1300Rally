@@ -4,6 +4,7 @@ import {varfEngine} from '../wild/varf/engine.js'
 import {lupEngine} from '../wild/lup/engine.js'
 import {coastaEngine,trumpets,upswept} from '../wild/coasta/engine.js'
 import {maxiShift} from '../wild/stance.js'
+import {engineName,injectionParts} from '../cn4/engine.js'
 import {beltDrive} from './belt.js'
 import * as T from 'three'
 import {weber,centralInjection,airFlap} from '../coachworks/induction.js'
@@ -117,7 +118,7 @@ function ignition(b,sport,gordini,coil=firewallCoil,vacuum=true){
   if(vacuum)b.pipe(rubber,[[-.209,.583,-1.353],[-.231,.631,-1.383],[-.21,.586,-1.495],[-.13,.565,-1.74]],.004)
 }
 
-function factoryCarb(b,family){
+function factoryCarb(b,family,injected){
   // Downdraught single choke and a cylindrical longitudinal air cleaner.
   const x=.172,z=-1.52
   for(const p of centres){
@@ -126,7 +127,7 @@ function factoryCarb(b,family){
   }
   b.box(casting,[x,.66,z],[.089,.069,.097],.009)
   b.box(iron,[x,.639,z],[.095,.008,.102],.003)
-  if(family==='pickup')return centralInjection(b,x,z)
+  if(injected)return centralInjection(b,x,z)
   if(family==='eleven')return weber(b,x,z)
   if(family==='sport')airFlap(b)
   b.cyl(zinc,[x,.7,z],.033,.079,'y',18)
@@ -276,9 +277,9 @@ function ancillaryDrive(b,sport){
 
 export function assembleMotor(entry){
   const sport=!!entry?.works,gordini=entry?.gordini
-  const family=entry?.family,rear=family==='eleven',truck=family==='pickup',maxi=entry?.wild==='maxi',lup=entry?.wild==='lup',varf=entry?.wild==='varf',coasta=entry?.wild==='coasta'
+  const family=entry?.family,rear=family==='eleven',truck=family==='pickup',maxi=entry?.wild==='maxi',lup=entry?.wild==='lup',varf=entry?.wild==='varf',coasta=entry?.wild==='coasta',late=!!entry?.cn4,injected=truck||late
   const code={sport:'1410 • 1,397 cc',pickup:'106-10 • injection',eleven:'1100 S • twin-choke Weber'}
-  const b=foundry(entry?.raid?'K4M RS • 1,598 cc 16V':maxi?'1.4 Turbo • 1,397 cc':lup?'2.0 16V • 1,998 cc':varf?'2.0 Turbo 16V • 1,998 cc':coasta?'1.8 • 1,796 cc':code[family]||(sport?gordini?'807-20 • twin Weber 45 DCOE':'R100 • twin sidedrafts':'810-99 • 1,289 cc'))
+  const b=foundry(entry?.raid?'K4M RS • 1,598 cc 16V':maxi?'1.4 Turbo • 1,397 cc':lup?'2.0 16V • 1,998 cc':varf?'2.0 Turbo 16V • 1,998 cc':coasta?'1.8 • 1,796 cc':late?engineName:code[family]||(sport?gordini?'807-20 • twin Weber 45 DCOE':'R100 • twin sidedrafts':'810-99 • 1,289 cc'))
   if(entry?.raid)k4m(b)
   else if(lup)lupEngine(b)
   else if(varf)varfEngine(b)
@@ -291,11 +292,12 @@ export function assembleMotor(entry){
     longBlock(b,true,false,true)
     ignition(b,true,false,[[-.09,.79,-1.235],[.12,.79,-1.2],[.196,.7,-1.18]],false)
   }else{
-    longBlock(b,sport,gordini,truck)
+    longBlock(b,sport,gordini,injected)
     ignition(b,sport,gordini)
     if(sport)sidedrafts(b,gordini)
-    else factoryCarb(b,family)
-    headers(b,sport,truck)
+    else factoryCarb(b,family,injected)
+    headers(b,sport,injected)
+    if(late)injectionParts(b)
   }
   // The competition conversion keeps the forward pulley train,
   // alternator and fan on a new front plate. The turbo cars have electric fans.

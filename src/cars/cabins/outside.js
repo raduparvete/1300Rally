@@ -24,15 +24,15 @@ const raidTrim={
 
 function furnish(entry,p){
   const {family}=entry||{},raid=!!entry?.raid,rally=!entry?.roadTrim,maxi=bareCabin(entry)
-  const b=batch('Cabin',0,true),sheet=new PrintSheet(1024,768)
+  const b=batch('Cabin',0,true),sheet=new PrintSheet(1024,entry?.militie?1024:768)
   const [dx,dy,dz]=p?.driver||[0,0,0],eleven=family==='eleven',pickup=family==='pickup'
   const pane=p?.windscreen||windscreen,scale=eleven?.935:1
   const floor=pickup?.418:p?.354:.351
-  const k=hides(family,raid)
-  dashboardFrom(b,sheet,{family,raid,maxi,lup:entry?.wild==='lup',works:entry?.works,gordini:entry?.gordini},u=>pane(-1,u,0),scale)
+  const k=hides(entry?.cn4?'cn4':family,raid)
+  dashboardFrom(b,sheet,{family,raid,maxi,lup:entry?.wild==='lup',works:entry?.works,gordini:entry?.gordini,militie:entry?.militie,cn4:entry?.cn4},u=>pane(-1,u,0),scale)
   const centre=column.clone().multiply(new T.Vector3(scale,1,1)).add(new T.Vector3(dx,dy,dz))
   const wall=pickup?-.835:eleven?-.685:family==='sport'?-.552:-.645
-  columnFrom(b,sheet,family,raid||maxi,centre,steeringColumn.lean,centre.z-pane(-1,0,0)[2]-.302,wall)
+  columnFrom(b,sheet,family,raid||maxi,centre,steeringColumn.lean,centre.z-pane(-1,0,0)[2]-.302,wall,!!entry?.cn4)
   if(maxi)maxiFurniture(b,[dx,dy,dz],floor,maxi,pickup?.4:.47)
   else for(const s of [-1,1]){
     const x=dx+s*.35*scale
@@ -46,7 +46,7 @@ function furnish(entry,p){
         entry?.estate?{half,front:.46,foot:.8,top:.93,shelf:.9,seat:.553}:
           {half,front:.5,foot:.87,top:.945,shelf:1.05,seat:.553})
   }
-  if(!maxi)tunnel(b,k,{y:dy,z:dz,floor,rear:pickup?.4:eleven?.34:family==='sport'?.38:.52,raid,four:pickup})
+  if(!maxi)tunnel(b,k,{y:dy,z:dz,floor,rear:pickup?.4:eleven?.34:family==='sport'?.38:.52,raid,four:pickup,late:entry?.cn4})
   frontFootwell(b,p||(entry?.estate?estate:saloon),p,{floor,wall,bare:maxi&&barePaint,shafts:entry?.wild==='lup'})
   if(!raid&&!maxi)visors(b,pane)
   return {geometry:weave(b,floor),print:sheet.finish()}
@@ -56,7 +56,7 @@ function furnish(entry,p){
 // pressed into a copy.
 const rooms=new Map(),cloth=upholstery()
 export function outsideCabin(entry,p){
-  const key=[entry?.family,entry?.wild,entry?.estate,entry?.raid,!entry?.roadTrim,entry?.works,entry?.gordini].map(v=>v||'').join('|')
+  const key=[entry?.family,entry?.wild,entry?.estate,entry?.raid,!entry?.roadTrim,entry?.works,entry?.gordini,entry?.militie,entry?.cn4&&'cn4'].map(v=>v||'').join('|')
   if(!rooms.has(key))rooms.set(key,furnish(entry,p))
   const {geometry,print}=rooms.get(key)
   const meshes=[new T.Mesh(geometry.clone(),cloth),new T.Mesh(print.geometry.clone(),print.material)]

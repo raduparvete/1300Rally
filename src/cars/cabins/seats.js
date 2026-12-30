@@ -18,6 +18,8 @@ export function hides(family,raid){
   if(family==='eleven')return {panel:panel(0x3b3a3a,.46,10,.8),side:dye(0x2b2a2b,.5,.03),pipe:dye(0x19191a,.55),seams:10,plain:.8}
   if(family==='sport')return {panel:panel(0x7d8493,.82,18,.52),side:dye(0x3a3e48,.72,.02),pipe:dye(0x24262c,.6),seams:18,plain:.52}
   if(family==='pickup')return {panel:panel(0x6c6e72,.84,0),side:dye(0x2b2d31,.7,.02),pipe:dye(0x1c1d20,.6),stripe:dye(0x17181b,.8),seams:0,plain:0}
+  // Black cloth with pale stitches, grey from a step away.
+  if(family==='cn4')return {panel:panel(0x55575b,.86,0),side:dye(0x2c2e31,.8,.02),pipe:dye(0x1b1c1e,.6),seams:0,plain:0}
   return {panel:panel(0x9b9b9f,.42,18,.56),side:dye(0x85858a,.47,.03),pipe:dye(0x55555a,.5),seams:18,plain:.56}
 }
 
@@ -142,20 +144,27 @@ export function bench(b,k,{half,front,foot,top,shelf,seat,deep=.44}){
   b.line(k.pipe,back.edge(.992),.0034,5,90,true)
 }
 
-export function tunnel(b,k,{y,z,floor,rear,raid,four}){
+export function tunnel(b,k,{y,z,floor,rear,raid,four,late}){
   // Carpeted tunnel, lever in a folded gaiter, handbrake between the seats.
   const top=floor+.105
   b.grid(dye(0x232224,.93),[[-.105,floor-.02],[-.1,floor+.04],[-.085,top-.022],[-.055,top-.004],[0,top],
     [.055,top-.004],[.085,top-.022],[.1,floor+.04],[.105,floor-.02]],seq(8,-.62+z,rear),([x,h],d)=>[x,h,d])
   const base=[0,top,-.165+z],knob=[0,.806+y,-.106+z]
   const at=t=>[mix(base[0],knob[0],t),mix(base[1],knob[1],t),mix(base[2],knob[2],t)]
-  for(const [t,r] of [[.01,.062],[.05,.056],[.09,.047],[.13,.04],[.17,.031],[.21,.025]]){
+  if(late){
+    b.box(dye(0x2a2c2f,.7,.02),[0,top+.012,-.15+z],[.128,.03,.262],.008)
+    for(let i=0;i<7;i++){
+      const s=1-i*.052,h=top+.033+i*.0155,d=base[2]-.002*i
+      b.box(plastic,[0,h,d],[.086*s,.0095,.094*s],.002)
+      b.box(black,[0,h+.0075,d],[.07*s,.008,.077*s])
+    }
+  }else for(const [t,r] of [[.01,.062],[.05,.056],[.09,.047],[.13,.04],[.17,.031],[.21,.025]]){
     const p=at(t)
     b.cyl(plastic,p,r*.86,.017,'y',18,r)
   }
-  b.rod(chrome,at(.18),at(.96),.006,9)
+  b.rod(late?steel:chrome,at(.18),at(.96),.006,9)
   b.blob(plastic,knob,[.024,.028,.024],null,18)
-  b.cyl(chrome,[knob[0],knob[1]+.026,knob[2]],.012,.003,'y',16)
+  b.cyl(late?plastic:chrome,[knob[0],knob[1]+.026,knob[2]],.012,.003,'y',16)
   if(four)b.rod(plastic,[.06,top,-.1+z],[.066,top+.17,-.075+z],.008,8),b.blob(amber,[.066,top+.185,-.073+z],[.017,.02,.017],null,12)
   if(raid)return
   b.box(plastic,[0,top+.012,.15+z],[.05,.03,.15],.01)

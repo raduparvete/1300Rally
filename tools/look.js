@@ -5,6 +5,7 @@
 //   await look.at(3230,0,1.6,-20,8,60)
 //   await look.sheet([[3230,0,1.6],[3260,0,1.6,180]],2)
 //   await look.run(2600,20,[0,2],{top:16,tyres:'snow'})
+// look.beacon=true switches on the blue lamps of a car that has them.
 // With &weather=changing, look.clock=115 shows the sky 115 s after the start.
 // Does not read or write player settings or times.
 import {RallyRenderer} from '../src/render.js'
@@ -15,10 +16,13 @@ import {stages,stagePoint} from '../src/stages.js'
 import {raceWeather,updateConditions} from '../src/forecast.js'
 import {RaceFilm} from '../src/raceFilm.js'
 import {RallyTape,replayReader} from '../src/replay.js'
+import {toggleBeacon} from '../src/beacon.js'
 
 const canvas=document.getElementById('screen'),sheet=document.getElementById('sheet')
 const params=new URLSearchParams(location.search)
-const renderer=new RallyRenderer(canvas),r=renderer.r,car=inLivery(cars[0],cars[0].liveries[0].id)
+// &paint=militia-arhiva looks at another car than the first.
+const paint=params.get('paint')||cars[0].liveries[0].id
+const renderer=new RallyRenderer(canvas),r=renderer.r,car=inLivery(cars.find(c=>c.liveries.some(l=>l.id===paint)),paint)
 renderer.blur=0
 r.info.autoReset=false
 const track=stages.find(t=>t.id===(params.get('stage')||'sighisoara')),rad=Math.PI/180
@@ -43,6 +47,7 @@ function placed(s,spec=car.dynamics){
   vehicle.recover(s)
   vehicle.elapsed=window.look.clock
   updateConditions(vehicle)
+  if(window.look.beacon)toggleBeacon(vehicle)
 }
 function draw(next,frames=3){
   view=next
@@ -73,7 +78,7 @@ async function speed(s=600,camera=0,frames=90){
 }
 window.look={
   speed,
-  renderer,track,clock:0,get vehicle(){return vehicle},
+  renderer,track,clock:0,beacon:false,get vehicle(){return vehicle},
   async at(...view){await ready;sheet.hidden=true;return draw(view[0]?.place?view[0]:view)},
   // The view of a driver or a chase camera: 0 cockpit, 1 bonnet, 2 behind.
   async drive(s,camera=0){

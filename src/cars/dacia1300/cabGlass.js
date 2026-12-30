@@ -4,6 +4,7 @@ import {cabinFittings} from '../battle/bonnets.js'
 import * as THREE from 'three'
 import { deck } from './extPaint.js'
 import {noseSweep} from './bonnet.js'
+import {plateau} from '../cn4/bonnet.js'
 import {screenFrame} from './screenFrame.js'
 import {onScreen,classic} from './linkage.js'
 import { glazing } from './exposure.js'
@@ -18,7 +19,8 @@ function bonnet(shell, m, entry, wings) {
   const bands = [-.797, -.668, -.214, -.201, -.183, -.023, .023, .183, .201, .214, .668, .797]
   const top = (x, t) => [
     .34 + x * (1 - .047 * t * t),
-    -.221 - t * .147 - .021 * t * t * t - .025 * x * x + .012 * Math.exp(-((Math.abs(x) - .728) ** 2) / .0008),
+    -.221 - t * .147 - .021 * t * t * t - .025 * x * x + .012 * Math.exp(-((Math.abs(x) - .728) ** 2) / .0008)
+      + (entry?.cn4 ? plateau(-.833 - 1.153 * t, x / .72) : 0),
     -1.02 - 1.61 * t + (.072*x*x+noseSweep(x)) * t ** 5,
   ]
   if(entry?.roadTrim&&!entry?.estate){

@@ -13,6 +13,11 @@ const stockMotor={block:113,gearbox:35,gearZ:-1.042,extras:0,rideHeight:0}
 // Scale to 960 kg in running order. The service book's 520/425 axle
 // weights are a proxy for the split. Height and radii are estimated.
 const estateBody={kg:960-860-tank.capacity*fuelKg,z:1.04,y:.932,radius2:.79}
+// The last 1310: 940 kg ready to drive. What the later bumpers, dash, seats
+// and injection add lies all over the car, a little ahead of its middle.
+const lateMotor={...stockMotor,block:122,gearbox:39}
+const lateTrim={kg:940-860-tank.capacity*fuelKg-(lateMotor.block-stockMotor.block)-(lateMotor.gearbox-stockMotor.gearbox),
+  z:-.12,y:.561,radius2:1.24}
 // Distinct shell datums, measured from the middle of the wheelbase. Curb
 // mass includes fuel, no crew. The 1304 workshop table gives 600/480 kg.
 // The 1100 S uses the 1100's mass and Renault 8 rear bias as a proxy.
@@ -36,6 +41,7 @@ export const installations={
   // Engine and gearbox side by side across the car, ahead of the wheels.
   logan:{shell:loganShell,block:109,gearbox:34,blockZ:-1.522,gearZ:-1.446},
   break:{...stockMotor,body:estateBody},
+  cn4:{...lateMotor,body:lateTrim},
   r100:{block:123,gearbox:42,gearZ:-1.013,extras:6,rideHeight:.003},
   gordini:{block:117,gearbox:42,gearZ:-1.013,extras:2,rideHeight:-.016}
 }

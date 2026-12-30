@@ -33,7 +33,8 @@ test('it keeps its own times, stays out of Rally Battle and lends the 1100 S ins
   assert.equal(battleCars.length,10)
   assert.equal(battleDonor(coasta).baseId,'1100-s')
   assert.match(garageScreen(cars.find(c=>c.id==='1100-s-coasta')),/data-act="model:1100-s-coasta"/)
-  assert.equal(cars.at(-1),coasta)
+  // The saloons came later and stand behind it, so its place has not moved.
+  assert.equal(cars.indexOf(coasta),13)
 })
 
 test('two liveries of its own, on the lamps of the 1100 S',()=>{

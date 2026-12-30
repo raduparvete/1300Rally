@@ -342,7 +342,7 @@ test('A-pillars match the projected thickness in profile and both oblique views'
 
 test('all three longitudinal engines fit under the skin and the latch rises clear',()=>{
   const stock='810-99 • 1,289 cc'
-  const motors={standard:stock,break:stock,r100:'R100 • twin sidedrafts',gordini:'807-20 • twin Weber 45 DCOE'}
+  const motors={standard:stock,break:stock,cn4:'1.6 SPI • 1,557 cc',r100:'R100 • twin sidedrafts',gordini:'807-20 • twin Weber 45 DCOE'}
   const point=new Vector3()
   for(const c of cars.filter(car=>!car.livery.family)){
     const ext=coachwork(c.livery),get=name=>ext.root.getObjectByName(name)

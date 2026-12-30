@@ -3,7 +3,8 @@ import {group} from './cabParts.js'
 import {drivingGlove,gloveLeather} from './drivingGloves.js'
 import {suitCloth,sleeve} from './drivingSuit.js'
 import {steeringGrip} from './movements.js'
-import {helmet,harness} from './helmet.js'
+import {helmet,harness,shoulder} from './helmet.js'
+import {bareSkin,capHead,crewFinish,tunic,uniformCloth} from '../militie/uniform.js'
 import {navigator} from './navigator.js'
 import {pi,smooth} from './extSurface.js'
 const V=T.Vector3,Q=T.Quaternion
@@ -81,13 +82,23 @@ function arm(parent,side,suit,m,wheel){
   }
 }
 
-export function driver(parent,wheel,m){
+// What the two of them wear: overalls and helmets, or a uniform and caps.
+function rallyKit(m){
+  const suit=suitCloth()
+  return {suit,hands:gloveLeather(),head:(at,nav)=>helmet(at,m,nav),torso:at=>harness(at,m,suit)}
+}
+function uniformKit(m){
+  const suit=uniformCloth(),finish=[crewFinish(suit,false),crewFinish(suit,true)]
+  return {suit,hands:bareSkin(),head:(at,nav=false)=>capHead(at,finish[+nav],nav),torso:(at,nav=false)=>tunic(at,m,finish[+nav],shoulder)}
+}
+
+export function driver(parent,wheel,m,uniform=false){
   const body=group(parent)
   body.name='Driver'
-  const suit=suitCloth(),leather=gloveLeather()
-  const arms=[-1,1].map(s=>arm(body,s,suit,leather,wheel))
-  const head=helmet(body,m),torso=harness(body,m,suit)
-  const coDriver=navigator(body,m,suit,leather,wheel.userData.beside)
+  const kit=uniform?uniformKit(m):rallyKit(m)
+  const arms=[-1,1].map(s=>arm(body,s,kit.suit,kit.hands,wheel))
+  const head=kit.head(body),torso=kit.torso(body)
+  const coDriver=navigator(body,m,kit,wheel.userData.beside)
   const [sx,sy,sz]=wheel.userData.sit||[0,0,0]
   return (view,motion)=>{
     body.visible=!!view.occupied

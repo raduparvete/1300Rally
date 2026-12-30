@@ -6,7 +6,7 @@ import {clipFormat,limitPacket,finishClip} from '../src/clipEncoder.js'
 import {RallyTape,TapeReader} from '../src/replay.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
 import {stages} from '../src/stages.js'
-import {cars} from '../src/cars/index.js'
+import {cars,inLivery} from '../src/cars/index.js'
 
 test('the first sample and the closing fade both respect zero level and master mute',async t=>{
   const saved=globalThis.OfflineAudioContext
@@ -31,6 +31,23 @@ test('the first sample and the closing fade both respect zero level and master m
     const mix=await clipAudio({muted,volume},{frames:150,duration:5})
     assert.deepEqual(await mix.render(),[expected,expected,0])
   }
+})
+
+// The library of sounds is shared. A clip that asks for the road alone would
+// also take the siren away from the car that is being driven.
+test('a clip loads the sounds of the car in it, not only those of the road',async t=>{
+  const saved=globalThis.OfflineAudioContext
+  t.after(()=>{
+    if(saved===undefined)delete globalThis.OfflineAudioContext
+    else globalThis.OfflineAudioContext=saved
+  })
+  globalThis.OfflineAudioContext=class{}
+  t.mock.method(Sound.prototype,'unlock',async()=>{})
+  const asked=t.mock.method(Sound.prototype,'load',async()=>{}).mock
+  const patrol=inLivery(cars[0],'militia-arhiva')
+  await clipAudio({muted:false,volume:.7},{frames:150,duration:5},stages[0],patrol.sound)
+  assert.deepEqual(asked.calls[0].arguments,[stages[0],patrol.sound])
+  assert.ok(patrol.sound.siren)
 })
 
 test('clip length and frame cadence hold at every replay speed and at both tape boundaries',()=>{

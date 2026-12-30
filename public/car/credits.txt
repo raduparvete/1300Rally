@@ -37,6 +37,15 @@ Dimensioned views — https://www.renaultbook.ru/Logan/1_p/main/structure/obschi
 Rules of the one-make cup — https://cupadacia.ro/wp-content/uploads/2020/07/Cupa-DACIA-2020-REGULAMENT-TEHNIC.pdf
 The paint schemes, crew names and event of the rally car are fictional. No sponsorship is implied.
 
+Dacia 1300 Miliția and Dacia 1310 CN4
+They stand on the body of the Dacia 1300, with the sources named above. Paint, lettering, rack, beacons, radio, uniforms and all CN4 parts are original 3D work. See src/cars/militie and src/cars/cn4.
+Reference photographs are not distributed. The crews and number plates are fictional.
+Patrol cars in the archive — https://newsweek.ro/auto/foto-masinile-militiei-pe-vremea-lui-ceausescu-de-la-volga-beetle-si-dacia-la-bmw-e3-si-jaguar
+Restored patrol cars — https://www.automarket.ro/stiri/trei-exemplare-dacia-1300-de-militie-vin-la-brasov-la-intalnirea-nationala-62377.html
+Uniforms — https://ziarulunirea.ro/diferenta-dintre-uniforma-militiei-si-uniforma-actuala-a-politiei-care-era-tinuta-de-oras-si-ce-materiale-erau-folosite-638317/
+Dacia 1310 of the last years — https://commons.wikimedia.org/wiki/Category:Dacia_1310
+Cabin of a CN4 — https://commons.wikimedia.org/wiki/File:Dacia_CN4_-_interior.webp
+
 Dacia 1410 Maxi, 1300 Break Lup, 1304 Vârf and 1100 S Coastă
 Fictional cars. Their added bodywork, engines, cabins, wheels, liveries and lettering are original 3D work. See src/cars/wild.
 They stand on the bodies of the 1410 Sport, 1300 Break, 1304 and 1100 S, with the sources named above.

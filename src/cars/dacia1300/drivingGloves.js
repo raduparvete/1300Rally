@@ -130,7 +130,7 @@ function finger(parent,m,index,open){
     return local(p.clone().addScaledVector(a,radius*cos(u)*.99).addScaledVector(b,radius*sin(u)))
   }
   surface(parent,m.leather,16,n,(u,v,j,i)=>at(i,u*tau))
-  tube(parent,m.seam,.00043,rows.slice(2,n).map((_,k)=>at(k+2,.65)),20,5)
+  if(!m.bare)tube(parent,m.seam,.00043,rows.slice(2,n).map((_,k)=>at(k+2,.65)),20,5)
 }
 
 // Separate the chamois gusset and the lighter, stitched thumb back. The
@@ -204,15 +204,16 @@ function thumb(hand,m,open){
   })
 }
 
-function palmSurface(u,t){
+// A bare hand has no gathers, and its wrist disappears into the shirt cuff.
+function palmSurface(u,t,bare=false){
   const a=(u-.5)*tau
   const z=-9+135*t
   const y=-.78*Math.max(0,z-8)-.14*Math.max(0,z-54)
   const back=cos(a),across=sin(a)
-  const band=falloff((z-84)*.115)
-  const size=1-.139*falloff((z-68)*.047)+.046*band-.068*smooth((z-65)/24)
+  const band=bare?0:falloff((z-84)*.115)
+  const size=(bare?.93-.1*smooth((z-52)/40):1)-.139*falloff((z-68)*.047)+.046*band-.068*smooth((z-65)/24)
   const base=1-.87*(1-smooth(t/.152))
-  const drape=1.48*falloff((z-55)*.067)+1.16*falloff((z-101)*.088)
+  const drape=(1.48*falloff((z-55)*.067)+1.16*falloff((z-101)*.088))*(bare?.07:1)
   const wrinkle=sin(z*.37+across*2+cos(a*3))+.65*sin(z*.49+3*a)
   const x=21+5.3*sin(t*2.7)-10*across**2*(1-t)
   const depth=21.4+11*smooth((z-19)/83)+2*band
@@ -226,17 +227,21 @@ function palmSurface(u,t){
 }
 
 function pattern(m,open){
-  const hand=new T.Group()
-  surface(hand,m.palm,44,52,palmSurface)
+  const hand=new T.Group(),palmAt=(u,t)=>palmSurface(u,t,m.bare)
+  surface(hand,m.palm,44,52,palmAt)
   // The ribbed inner gaiter closes against the end of the sleeve, even
   // at full wrist flexion. Only the bound edge is exposed at rest.
   surface(hand,m.bind,44,7,(u,v)=>{
-    const [x,y,z]=palmSurface(u,1)
+    const [x,y,z]=palmAt(u,1)
     const t=1-v*v
     return [mix(.024,x,t),mix(-.112,y,t),mix(.144,z,t)+.008*sin(v*Math.PI)]
   })
   for(let i=0;i<4;i++)finger(hand,m,i,open)
   thumb(hand,m,open)
+  if(m.bare){
+    batch(hand)
+    return hand
+  }
   const edge=(u,start,end,n)=>Array.from({length:n+1},(_,i)=>palmSurface(u,mix(start,end,i/n)))
   for(const u of [.259,.716])tube(hand,m.seam,.00071,edge(u,.104,u>.5?.393:.98,17),30,6)
   for(const v of [.582,.78,.984]){

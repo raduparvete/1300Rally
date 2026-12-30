@@ -57,13 +57,15 @@ async function world(track){
 
 const eyes=[[-.34,1.245,.04],[0,1.14,-.715]]
 export async function render({stage='apuseni',car='1300-17',from=120,seconds=12,mode=0,target=24,
-  script=[],settings={},wet=null,solo=null,bench=null,mic=null,volume=.7,rate=48000,fps=60,yaw=0,probe=false,crowd=false,glass=[],touch=null,burst=null,hurt=null,tyres=null,offset=null,rolling=0,clock=0,land=[],drop=null,log=null,battle=null,alone=false,copilot=false}={}){
+  script=[],settings={},wet=null,solo=null,bench=null,mic=null,volume=.7,rate=48000,fps=60,yaw=0,probe=false,crowd=false,glass=[],touch=null,burst=null,hurt=null,tyres=null,offset=null,rolling=0,clock=0,land=[],drop=null,log=null,battle=null,alone=false,copilot=false,beacon=false,dry=false}={}){
   if(probe)return directions({stage,car,mode,settings,rate,yaw})
   const setup=cars.find(c=>c.id===car)
   const ctx=new OfflineAudioContext(2,Math.round(seconds*rate),rate)
+  // Without rooms and landscapes, to hear or measure what their echo adds.
+  if(dry)Object.defineProperty(ctx,'createConvolver',{value:undefined})
   const sound=new Sound()
   sound.set(false,volume,{output:'Headphones Pro',engineVolume:1,roadVolume:1,roadDetail:1,underbodyVolume:1,weatherVolume:1,...settings})
-  await sound.load(bench?{id:'workshop'}:[...stages,...battleTracks].find(s=>s.id===stage))
+  await sound.load(bench?{id:'workshop'}:[...stages,...battleTracks].find(s=>s.id===stage),setup.sound)
   if(drop){
     // Loops begin as soon as the sound unlocks, so silence those first.
     const loop=sound.loop.bind(sound)
@@ -105,7 +107,8 @@ export async function render({stage='apuseni',car='1300-17',from=120,seconds=12,
     // A whole Battle: six cars, all driven by the game's own drivers.
     const race=battle==null?null:new BattleRace({track,car:battleCars[battle],course:w.course,climate})
     const field=race&&new FieldAudio(),sources=race?race.player.car.sound:setup.sound
-    const v=race?race.player.vehicle:new Vehicle(track,tyres?{...setup.dynamics,tyreSet:tyres}:setup.dynamics,climate,w.course)
+    const v=race?race.player.vehicle:new Vehicle(track,tyres?{...setup.dynamics,tyreSet:tyres}:setup.dynamics,climate,w.course,beacon?setup.liveries[0]:null)
+    if(beacon)v.beacon=true
     v.soundSeed=41
     if(!race)v.recover(from)
     if(offset!=null)v.offset=offset

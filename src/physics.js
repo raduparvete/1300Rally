@@ -1,6 +1,7 @@
 import {reachWater} from './immersion.js'
 import {fitCarrier,moveCarrier} from './carrier.js'
 import {kegLoad,moveKegs,recoverLoad} from './kegLoad.js'
+import {fitBeacon} from './beacon.js'
 import {leavingDeck} from './bridge.js'
 import {audience,scatter} from './scatter.js'
 import {moveDebris} from './debris.js'
@@ -44,6 +45,7 @@ export class Vehicle {
     this.course=course
     this.carrier=livery?.rack?fitCarrier():null
     this.kegs=livery?.kegs?kegLoad():null
+    if(livery?.beacons)this.beacon=fitBeacon(livery)
     this.audience=audience(course?.crowd)
     this.barriers=Object.freeze([])
     this.cleared=new Set()
@@ -107,7 +109,7 @@ export class Vehicle {
       throttle:this.gas,time:this.elapsed,penalty:this.penalty,slip:this.slip,lights:this.lights,handbrake:this.handbrake,
       history:this.history,film:this.film,parkedFor:this.wiper.clock-this.wiper.parkedAt,period:this.wiper.duration,
       rain:onGlass(this.climate),rainClock:this.wiper.clock,sweep:this.wiper.turns,screen:this.wiper,cover:this.cover,
-      ...this.spec.turbo&&{boost:this.boost}}
+      ...this.spec.turbo&&{boost:this.boost},...this.beacon!=null&&{beacon:this.beacon}}
   }
   stage(gas,dt){
     stageMotor(this,gas,dt)

@@ -5,8 +5,8 @@ import {papucGrille} from './sheet.js'
 
 // Parts given where they sit on the finished car. The panels are drawn
 // flat and the whole nose is bowed afterwards, see shapeEnds().
-export function placed(b,p){
-  const at=q=>beforeShaping(p,q)
+export const placed=(b,p)=>mounted(b,q=>beforeShaping(p,q))
+export function mounted(b,at){
   return {...b,
     grid:(mat,u,v,fn,uv)=>b.grid(mat,u,v,(...a)=>at(fn(...a)),uv),
     line:(mat,pts,...r)=>b.line(mat,pts.map(at),...r),

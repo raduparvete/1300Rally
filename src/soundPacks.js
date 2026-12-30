@@ -14,6 +14,7 @@ import {places} from './placeCues.js'
 import {winter,winterPlaces} from './winterCues.js'
 import {lakePlaces,lakeSites} from './lakeCues.js'
 import {climbPlaces,climbSites} from './climbCues.js'
+import {siren} from './sirenCues.js'
 
 const only=(bank,...names)=>Object.fromEntries(names.map(name=>{
   if(!bank[name])throw Error('No sound '+name)
@@ -74,7 +75,8 @@ export const packs={
   plateau:bed('/audio/plateau.webm',climbPlaces,'plateau'),
   october:bed('/audio/october.webm',climbPlaces,'october'),
   summit:{file:'/audio/summit.webm',cues:only(climbSites,'mast','scree')},
-  hillside:{file:'/audio/hillside.webm',cues:only(climbSites,'city','litter')}
+  hillside:{file:'/audio/hillside.webm',cues:only(climbSites,'city','litter')},
+  siren:{file:'/audio/siren.webm',cues:siren}
 }
 // The offline copy holds the files themselves in the place of their paths.
 export const isLossless=file=>file.endsWith('.flac')||file.startsWith('data:audio/flac')
@@ -106,6 +108,9 @@ export const stagePacks={
   poiana:['october','church','dogs','hillside']
 }
 
+// What only some cars carry, by the mark in their sound profile.
+export const carPacks={siren:['siren']}
+
 // Sounds that turn over and over. The codec does not know that their end
 // leads back to their beginning, so the file carries on past both.
 export const looped=new Set([
@@ -114,7 +119,7 @@ export const looped=new Set([
   'cobble','setts','snowRoll','powder','slush','studStone','studIce','snowSlide','iceSlide','plough',
   ...Object.keys(places).filter(name=>name!=='thunder'),'winter',...Object.keys(lakePlaces),'outlet',
   ...Object.keys(climbPlaces),...Object.keys(climbSites),
-  'rain','rainR','rainOuter','brook','cascade','air','tarmac','rubber','scrub','lockup','grind','stones','damp','steam','panel','spool'
+  'rain','rainR','rainOuter','brook','cascade','air','tarmac','rubber','scrub','lockup','grind','stones','damp','steam','panel','spool','siren'
 ])
 // Frames either side of every take in a compressed file: the loop itself, or
 // silence. They keep neighbours apart and hide a sample more or less.

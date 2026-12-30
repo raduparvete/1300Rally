@@ -3,7 +3,6 @@ import {group,batch,mesh} from './cabParts.js'
 import {drivingGlove} from './drivingGloves.js'
 import {sleeve} from './drivingSuit.js'
 import {roadbook} from './roadbook.js'
-import {helmet,harness} from './helmet.js'
 import {smooth} from './extSurface.js'
 
 const V=T.Vector3,clamp=T.MathUtils.clamp
@@ -23,11 +22,12 @@ function reader(parent,side,suit,m){
   }
 }
 
-export function navigator(parent,m,suit,leather,place=[0,0,0]){
+export function navigator(parent,m,kit,place=[0,0,0]){
   const body=group(parent,...place)
   body.name='Co-driver'
-  const head=helmet(body,m,true)
-  const torso=harness(body,m,suit)
+  const {suit,hands:leather}=kit
+  const head=kit.head(body,true)
+  const torso=kit.torso(body,true)
   const legs=group(body)
   for(const s of [-1,1]){
     const thigh=mesh(legs,new T.SphereGeometry(1,28,16),suit.chest,s*.108,-.527,-.104,-.27,.032*s,0)

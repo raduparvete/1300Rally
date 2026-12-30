@@ -19,6 +19,7 @@ import {places} from '../src/placeCues.js'
 import {winter,winterPlaces} from '../src/winterCues.js'
 import {lakePlaces,lakeSites} from '../src/lakeCues.js'
 import {climbPlaces,climbSites} from '../src/climbCues.js'
+import {siren} from '../src/sirenCues.js'
 
 const at=path=>fileURLToPath(new URL('../'+path,import.meta.url))
 const clips=Object.fromEntries(Object.entries(cues).map(([name,[,n]])=>[name,[n]]))
@@ -26,7 +27,8 @@ const masters={
   'garage.wav':clips,'motors.flac':motors,'stage.flac':stage,'weather.flac':weather,'underbody.flac':underbody,
   'power.flac':power,'traction.flac':traction,'cabin.flac':cabin,'impacts.flac':impacts,'turbo.flac':turbo,'impulses.flac':impulses,
   'continuous.flac':continuous,'sites.flac':sites,'places.flac':places,'winter.flac':winter,'winterAir.flac':winterPlaces,
-  'lakeAir.flac':lakePlaces,'lake.flac':lakeSites,'climbAir.flac':climbPlaces,'climb.flac':climbSites
+  'lakeAir.flac':lakePlaces,'lake.flac':lakeSites,'climbAir.flac':climbPlaces,'climb.flac':climbSites,
+  'siren.flac':siren
 }
 function ffmpeg(args,input){
   return new Promise((ok,no)=>{

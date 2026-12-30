@@ -10,13 +10,14 @@ FLAC (engines.flac as it is) and all other sounds as Opus, in the packs
 listed in src/soundPacks.js. The first
 758 selected source takes supply 1,358 edits. A further 280 takes supply
 the engines, events, landscapes and landmarks, 53 more the winter
-stage, 3 more the Vidraru stage and 6 more the two hillclimbs. Cue lengths and complete firing counts are in
+stage, 3 more the Vidraru stage, 6 more the two hillclimbs and one the
+siren of the patrol car. Cue lengths and complete firing counts are in
 src/rallyCues.js, src/floorCues.js, src/powerCues.js,
 src/tractionCues.js, src/impactsCues.js, src/cabinCues.js,
 src/turboCues.js,
 src/engineCues.js, src/eventCues.js, src/placeCues.js,
-src/siteCues.js, src/winterCues.js, src/lakeCues.js and
-src/climbCues.js.
+src/siteCues.js, src/winterCues.js, src/lakeCues.js,
+src/climbCues.js and src/sirenCues.js.
 
 engines.flac contains 219 cuts from 86 takes of engines pulling and
 lifting off, with the crank speed traced through each one. 24 belong to

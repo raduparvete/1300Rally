@@ -2,6 +2,8 @@ import * as T from 'three'
 import {shadeWindow} from './shadow.js'
 import {shadeDistance} from './distantShadows.js'
 import {shadowPose,shadowShape,shadowUniforms,vehicleShadows} from './vehicleShadows.js'
+import {aimBeacon} from '../beacon.js'
+import {lampCentres} from '../cars/militie/lampPlaces.js'
 
 // Frame shared by pavement, verges and roadside objects. It follows the sprung
 // body, so weight transfer and bumps physically sweep the beam up and down.
@@ -14,13 +16,16 @@ export function makeLampRig(w){
     spotWeights:{value:new T.Vector3(1.35,.91,.91)},...shadowUniforms(w.track),
     lampFrame:{value:matrix},lampPower:{value:w.climate.lamps},tailPower:{value:0},reversePower:{value:0},
     bulbsOn:{value:new T.Vector4(1,1,1,1)},auxiliary:{value:1},
+    beaconLamp:{value:new T.Vector4()},beaconSweep:{value:new T.Vector4()},
     carOcclusion:{value:1},shower:{value:w.climate.rain},rainClock:{value:0}
   }
   // Update the existing uniforms in place, including the ones captured
   // when the road and verge materials were compiled for another livery.
   running.copy(u.tailPosition.value)
   braking.copy(running)
+  let blue=[]
   w.fitLighting=(model,root)=>{
+    blue=lampCentres(model.livery)
     const lamps=model.headlights.filter(p=>p[0]>0)
     const {tail,stop,reverse}=model.rearLights
     u.headPosition.value.fromArray(lamps[0])
@@ -49,6 +54,7 @@ export function makeLampRig(w){
     u.tailPower.value=(active?.12:0)+Math.min(1,(view.brake||0)*2.7)
     u.reversePower.value=view.gear<0?1:0
     u.carOcclusion.value=mode===0?0:1
+    aimBeacon(u.beaconLamp.value,u.beaconSweep.value,blue,view,.3+w.climate.lamps)
   }
 }
 
@@ -63,6 +69,7 @@ export const projectors=/* glsl */ `
     return mix(bulbsOn.x,bulbsOn.y,smoothstep(-edge,edge,p.x));
   }
   uniform float lampPower,tailPower,reversePower,carOcclusion,shower,rainClock;
+  uniform vec4 beaconLamp,beaconSweep;
 
   // A pair of wide, slightly asymmetric dipped beams, with two longer,
   // overlapping spots. Coordinates are in the Dacia's local space.
@@ -84,6 +91,21 @@ export const projectors=/* glsl */ `
     return vec3(1.,.817,.536)*lampPower*frontBeam(p)*throwLight*(1.-smoothstep(41.,64.,z));
   }
 
+  // Blue light thrown round the car by the turning mirrors on its roof. The
+  // second lamp stands opposite the first. The roof shades the ground close by.
+  float beaconRay(vec3 d,vec2 aim){
+    float r2=dot(d.xz,d.xz),r=sqrt(r2)+.001,tilt=d.y/r;
+    float on=max(0.,dot(d.xz,aim)/r);
+    float across=pow(on,74.)+.045*pow(on,5.);
+    return across*exp2(-5.6*tilt*tilt)*smoothstep(-.66,-.34,tilt)/(1.+r2*.0105)*(1.-smoothstep(52.,78.,r));
+  }
+  vec3 beaconLight(vec3 p){
+    if(beaconLamp.w<=0.)return vec3(0.);
+    float lit=beaconRay(p-beaconLamp.xyz,beaconSweep.xy)+beaconRay(p-beaconLamp.xyz*vec3(-1.,1.,1.),beaconSweep.zw);
+    return vec3(.035,.2,1.)*beaconLamp.w*lit;
+  }
+
+  // Everything the car lights beside and behind itself.
   vec3 rearLamps(vec3 p){
     vec3 v=(vec3(abs(p.x),p.yz)-tailPosition)*vec3(2.1,1.62,.63);
     vec3 glow=vec3(1.,.027,.0015)*tailPower*.84*exp2(-2.*dot(v,v));
@@ -91,7 +113,7 @@ export const projectors=/* glsl */ `
       vec3 white=(vec3(abs(p.x),p.y,p.z-1.39)-reversePosition)*vec3(.61,1.5,.27);
       glow+=vec3(.85,.77,.59)*exp2(-dot(white,white));
     }
-    return glow*mix(bulbsOn.z,bulbsOn.w,smoothstep(-.35,.35,p.x))*smoothstep(-.17,.38,p.z-tailPosition.z);
+    return glow*mix(bulbsOn.z,bulbsOn.w,smoothstep(-.35,.35,p.x))*smoothstep(-.17,.38,p.z-tailPosition.z)+beaconLight(p);
   }
 `
 

@@ -15,6 +15,7 @@ import {carAcoustics,tripodAxis} from './acoustics.js'
 import {fetchBank,fetchRoom,fetchTakes,hash,sampler} from './takes.js'
 import {loadMotor} from './motorSound.js'
 import {TurboSound} from './turboSound.js'
+import {SirenSound} from './sirenSound.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
 
@@ -81,8 +82,8 @@ export class Sound {
 
   // The car, the road and what stands beside this one track. The voices need
   // an audio context as well, so they wait for the first key or click.
-  load(track){
-    this.wanted=track
+  load(track,profile=null){
+    this.wanted=track;this.wantedCar=profile
     return this.pending=this.prepare().then(()=>this.join())
   }
   async join(){
@@ -92,7 +93,7 @@ export class Sound {
       this.voicing.gain.value=ok?5.5:0
       this.mix(this.settings)
     }))
-    const takes=await fetchTakes(this.wanted,!this.modelled)
+    const takes=await fetchTakes(this.wanted,!this.modelled,this.wantedCar)
     if(this.voices)return
     try{
       this.takes=takes
@@ -338,6 +339,7 @@ export class Sound {
     this.voices?.pedal?.reset()
     this.voices?.recoil?.reset()
     this.voices?.motor?.rest?.()
+    this.siren?.rest(this,(p,x,d)=>p.setTargetAtTime(x,this.ctx.currentTime,d))
     this.crowd?.clear()
     this.landmarks?.clear(this.ctx.currentTime+.036)
     this.bus.gain.setTargetAtTime(0,this.ctx.currentTime,.014)
@@ -451,6 +453,8 @@ export class Sound {
     }
     if(profile.turbo)(this.turbo??=new TurboSound()).update(this,set,vehicle,cam,field,startFade)
     else this.turbo?.rest(set)
+    if(profile.siren&&!workshop)(this.siren??=new SirenSound()).update(this,set,vehicle,cam,field)
+    else this.siren?.rest(this,set)
     if(!workshop)drivelineSounds(this,vehicle,inside)
     if(!this.voices.pedal&&this.lastGear!==gear){
       const clips=this.voices.clips

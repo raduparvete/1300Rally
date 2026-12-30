@@ -15,7 +15,8 @@ function workshop(t){
   globalThis.document={createElement:()=>({getContext:()=>paint})}
   t.after(()=>{if(prev)globalThis.document=prev;else delete globalThis.document})
 }
-const older=cars.filter(c=>c.livery?.family!=='logan'&&!c.id.startsWith('logan'))
+// The patrol car has a radio under the dash and a crew in uniform.
+const older=[...cars.filter(c=>c.livery?.family!=='logan'&&!c.id.startsWith('logan')),inLivery(cars[0],'militia-arhiva')]
 // What one draw takes, not both levels of detail that share the index.
 const triangles=g=>Math.min(g.index?.count??g.attributes.position.count,g.drawRange.count)/3
 const hits=(model,names,from,to)=>{
@@ -25,7 +26,7 @@ const hits=(model,names,from,to)=>{
 
 test('every older Dacia is furnished in two draws, inside its body',async t=>{
   workshop(t)
-  assert.equal(older.length,12)
+  assert.equal(older.length,14)
   for(const car of older){
     const model=await car.exterior()
     model.root.updateMatrixWorld(true)
