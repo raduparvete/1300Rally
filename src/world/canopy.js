@@ -1,8 +1,10 @@
+import {whole} from '../steps.js'
 import {shadeCliffs} from './cliffLight.js'
 import {shadeWindow} from './shadow.js'
 import * as T from 'three'
 import {treeProfile} from './branches.js'
 import {sunVector} from '../climate.js'
+import {coverAt} from '../surface.js'
 import {evergreen} from './conifers.js'
 
 const measured=[
@@ -14,7 +16,8 @@ const measured=[
 // detailed moving shadow map. Each crown projects onto the local slope.
 // Storing occlusion (not colour) keeps the gravel, grass and foliage in
 // agreement without dimming the Dacia's moving pools of headlight.
-export function bakeCanopy(w,beds){
+export const bakeCanopy=whole(canopySteps)
+export function* canopySteps(w,beds){
   const sun=sunVector(w.track)
   const dx=-sun[0]/sun[1],dz=-sun[2]/sun[1]
   const trees=[]
@@ -61,6 +64,7 @@ export function bakeCanopy(w,beds){
     }
   }
   for(const t of trees){
+    yield
     const {x,z,h,width,kind}=t
     const [foot,spread]=kind===15?[.025,.62]:w.trees?.[kind]?measured[kind]:treeProfile[kind===14?7:kind]
     const radius=width*spread
@@ -139,6 +143,28 @@ export function bodyLight(w){
   }
 }
 
+// Under a roof the lamps take over from the sky. A car gets the pools that
+// lie on the road below it: the lanterns in the town gates as in the street
+// map, the bulkheads of the rock tunnel as in road.js. Daylight from both
+// ends of the bore mixes in, so the car takes a paler amber than the rock.
+export function lampsOver(w){
+  const {track}=w
+  return ({x,z},s,d,out)=>{
+    const roof=coverAt(track,s)
+    if(roof&&w.canopy?.lit)return out.set(1,.6,.27).multiplyScalar(.72*roof*w.canopy.sample(x,z,2))
+    if(!roof||!w.gorge&&!track.tunnels)return out.setScalar(0)
+    const bore=track.tunnels?.reduce((a,b)=>Math.abs(2*s-a.from-a.to)<Math.abs(2*s-b.from-b.to)?a:b)
+    const [a,b]=bore?[bore.from,bore.to]:track.gallery,count=bore?Math.round((b-a)/26):6
+    const space=(b-a)/count,here=(s-a)/space-.5
+    let light=0
+    for(let i=0;i<count;i++){
+      const across=(d-(i%2?-2.95:2.95))*.287,along=(here-i)*space*.306
+      light+=2**-(across*across+along*along)
+    }
+    return out.set(.58,.41,.27).multiplyScalar(roof*light)
+  }
+}
+
 // Only affect the source with the corresponding obstruction. In
 // particular, leave lamp emissives and the local reflection probe alone.
 export function shadeBody(shader,light){
@@ -168,7 +194,8 @@ export function shadeCanopy(shader,w,gain=1){
     #include <lights_fragment_end>
     vec3 inWood=cameraPosition-vViewPosition*mat3(viewMatrix);
     vec2 forestUV=(inWood.xz-canopyFrame.xy)*canopyFrame.zw;
-    vec2 loss=texture2D(canopyCover,forestUV).rg*${gain.toFixed(3)};
+    vec4 canopyHere=texture2D(canopyCover,forestUV);
+    vec2 loss=canopyHere.rg*${gain.toFixed(3)};
     float longShade=1.;
     #ifdef USE_SHADOWMAP
       longShade=smoothstep(29.,61.,length(vViewPosition));
@@ -180,6 +207,8 @@ export function shadeCanopy(shader,w,gain=1){
     reflectedLight.indirectSpecular*=1.-loss.r*.44;
     reflectedLight.directDiffuse*=1.-.86*loss.g*longShade;
     reflectedLight.directSpecular*=1.-.92*loss.g*longShade;
+    ${w.canopy.lit?`// Pools of light under the street lamps.
+    reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.60,.27)*canopyHere.b*.72;`:''}
   `)
   shadeCliffs(shader,w)
 }

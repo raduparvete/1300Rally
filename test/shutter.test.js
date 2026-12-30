@@ -37,7 +37,7 @@ test('each rim has independent angular exposure, including lockup and reverse',(
   for(const entry of cars){
     const sample=new Vehicle(stages[0],entry.dynamics)
     wheels.update(camera,car,sample,1/60,1)
-    assert.equal(u.wheelGeometry.value.w,entry.dynamics.tyreWidth/2)
+    assert.equal(u.wheelGeometry.value.w,(entry.dynamics.rearTyreWidth??entry.dynamics.tyreWidth)/2)
   }
   wheels.update(camera,null,null,1/60,1)
   assert.equal(u.rolling.value,false)

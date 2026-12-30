@@ -8,6 +8,9 @@ import {foundry,iron,bright,rubber,galvanised,casting,graphite,alloy,enamel,bras
 import {assembleMotor} from './motor.js'
 import {shellFor} from '../coachworks/profiles.js'
 import {closingPanel,wingDatum,rearCompartment} from '../coachworks/bays.js'
+import {loganBay,loganMotor,bayLight} from '../logan/bay.js'
+import {varfBay} from '../wild/varf/engine.js'
+import {louvreFrame,maxiBay,maxiLight,maxiNose} from '../wild/maxi/bay.js'
 
 const sides=[-1,1]
 const oldPlastic=alloy(0xdfcf9a,.385,.012),amber=alloy(0xb5904c,.36,.15)
@@ -130,7 +133,9 @@ function innerWings(b,paint,p){
       [s*.349,.623,-1.392],[s*.306,.618,-1.141],[s*.325,.646,-1.008]],.009,36,7)
   }
   // Back the grille, including the recesses beside the hinge brackets.
-  b.box(enamel,[0,.557,-1.908],[.71,.393,.019],.008)
+  // The boost pipes of the Vârf pass below it to the intercooler.
+  if(p?.wild==='varf')b.box(enamel,[0,.63,-1.908],[.71,.246,.019],.008)
+  else b.box(enamel,[0,.557,-1.908],[.71,.393,.019],.008)
   b.box(paint,[0,.736,-1.924],[.734,.052,.061],.017)
   b.box(paint,[0,.861,-.998],[1.194,.024,.052],.008)
   b.box(iron,[0,.868,-1.024],[.137,.023,.067],.007)
@@ -207,7 +212,7 @@ function electrics(b,sport,raid){
     [-.222,.563,-1.132],[-.16,.643,-1.016],[-.154,.756,-1.048]],.0033)
 }
 
-function hydraulics(b,sport){
+function hydraulics(b,sport,bottle=true){
   // Tandem master and hydraulic pipes, left side of the scuttle.
   const x=-.268
   b.cyl(graphite,[x,.675,-1.046],.106,.094,'z',24)
@@ -226,6 +231,7 @@ function hydraulics(b,sport){
   }
   // Expansion bottle in a steel cradle and a separate washer flask.
   const a=sport?.497:.441,z=-1.616
+  if(!bottle)return
   b.box(graphite,[a,.57,z],[.135,.015,.136],.006)
   b.blob(sport?oldPlastic:greenGlass,[a,.677,z],[.074,.1,.074],null,24)
   b.sleeve(sport?amber:acid,a,z,.6,.654,.07,21)
@@ -245,9 +251,10 @@ function hydraulics(b,sport){
 
 // Labels share one high-resolution sheet. The markings stay readable
 // close in without bringing another atlas into a normal stage frame.
-function plates(group,entry){
+function plates(group,entry,{nose=false,sheet}={}){
   if(typeof document==='undefined')return
-  const map=texture(1024,512,(c,w,h)=>{
+  const middle=shellFor(entry)?.engineAt==='middle'
+  const map=sheet?null:texture(1024,512,(c,w,h)=>{
     c.fillStyle='#252828';c.fillRect(0,0,w,h)
     const bay={sport:'DACIA 1410     •     SPORT',eleven:'DACIA 1100 S     •     1971',pickup:'DACIA 1304     •     4 × 4'}
     const code={sport:'1397 cm³',eleven:'1108 cm³',pickup:'106 – 10'}
@@ -255,10 +262,23 @@ function plates(group,entry){
       bay.pickup='DACIA 1304 R     •     4 × 4'
       code.pickup='K4M RS   •   1 598 cm³'
     }
+    if(entry?.wild==='varf'){
+      bay.pickup='DACIA 1304 VÂRF     •     4 × 4'
+      code.pickup='1998 cm³   TURBO'
+    }
+    if(entry?.wild==='coasta'){
+      bay.eleven='DACIA 1100 S COASTĂ'
+      code.eleven='1796 cm³   2 × 45'
+    }
+    if(middle){
+      bay.sport='DACIA 1410 MAXI     •     GRUPA B'
+      code.sport='1397 cm³   TURBO'
+    }
+    const plate=entry?.wild==='lup'?'1998 cm³     16V':code[entry?.family]||(entry?.gordini?'807 – 20':entry?.works?'RALLY  1565':'810 – 99')
     const sheets=[
       ['#b2aea1','#201e18','U.A.P.   PITEȘTI',bay[entry?.family]||(entry?.estate?'DACIA 1300     •     BREAK':'DACIA 1300     •     TIP BERLINĂ')],
       ['#252620','#dbb341','ACUMULATOR   12 V','−     45 Ah    •    Pb     +'],
-      ['#b99844','#161414',code[entry?.family]||(entry?.gordini?'807 – 20':entry?.works?'RALLY  1565':'810 – 99'),'ORDINEA APRINDERII     1   3   4   2'],
+      ['#b99844','#161414',plate,'ORDINEA APRINDERII     1   3   4   2'],
       ['#a73219','#ffedc9','ATENȚIE   •   VENTILATOR','NU DESCHIDEȚI LA CALD']]
     for(let k=0;k<sheets.length;k++){
       const [paper,ink,title,sub]=sheets[k],y=k*128
@@ -270,7 +290,7 @@ function plates(group,entry){
       for(const x of [37,987]){c.beginPath();c.arc(x,y+64,11,0,tau);c.fill()}
     }
   })
-  const mat=new T.MeshStandardMaterial({map,metalness:.27,roughness:.36,side:T.DoubleSide})
+  const mat=sheet||new T.MeshStandardMaterial({map,metalness:.27,roughness:.36,side:T.DoubleSide})
   const b=batch('Maintenance plates')
   const at=(x,y,z,w,h,i,theta=0)=>{
     b.grid(mat,2,2,(u,v)=>[x+w*(u-.5),y+h*(v-.5)*Math.sin(theta),z+h*(v-.5)*Math.cos(theta)],
@@ -281,56 +301,97 @@ function plates(group,entry){
     at(-.065,.763,1.779,.12,.021,2)
     at(.076,.763,1.779,.128,.021,3)
     at(-.014,.772,1.189,.108,.042,0,Math.PI*.5)
-  }else{
+  }else if(middle&&!nose){
+    // On the sheet behind the seats and on top of the intake.
+    at(-.3,.83,.551,.15,.038,0,-1.69)
+    at(.262,.7956,.79,.084,.02,2)
+  }else if(profile?.wild==='varf'){
+    // On the right wing and on top of the inlet box.
     at(.508,.843,-1.386,.047,.094,0,.297)
+    at(-.262,.7956,-1.541,.084,.02,2)
+    b.form(g=>wingDatum(g,profile))
+  }else{
+    if(!nose)at(.508,.843,-1.386,.047,.094,0,.297)
     at(0,.776,-1.042,.173,.044,1)
-    at(.077,.764,-1.87,.119,.024,2)
+    if(!nose)at(.077,.764,-1.87,.119,.024,2)
     at(-.063,.764,-1.87,.131,.024,3)
     if(profile)b.form(g=>wingDatum(g,profile))
   }
   // This is a conventional texture, assembled with the same grid helper.
   const groupOfLabels=b.finish()
   group.add(groupOfLabels)
+  return mat
 }
 
-export function fitEngine(shell,lid,entry,warp){
+// What stays in front once the engine has moved behind the seats: radiator,
+// battery, brake servo and the wheelhouses.
+function noseBay(entry,p,paint){
+  const b=foundry('Maxi nose bay',.073)
+  innerWings(b,paint,p)
+  cooling(b)
+  electrics(b,true,true)
+  hydraulics(b,true)
+  b.form(g=>wingDatum(g,p))
+  maxiNose(b,p)
+  return b.finish(bodyAO,1)
+}
+
+export function fitEngine(shell,lid,entry,warp,boot){
   const paint=alloy(entry?.colour||'#efe2ce',.4,.225)
-  const p=shellFor(entry),behind=p?.eleven
-  const b=foundry('Engine bay, radiator and electrical system',.073)
-  const inner=p?closingPanel(lid,paint,p,warp):innerSkin(lid,paint,warp)
-  if(behind){
-    cooling(b)
-    const {pivot,tilt,z}=rearMount
-    b.form(g=>g.rotateY(Math.PI).scale(1,1,.91)
-      .translate(0,-pivot,.075-z).rotateX(tilt).translate(0,pivot,z))
+  const p=shellFor(entry),middle=p?.engineAt==='middle',behind=p?.eleven||middle
+  const b=foundry(middle?'Maxi engine bay':'Engine bay, radiator and electrical system',.073)
+  const inner=p?closingPanel(lid,paint,p,warp,p.eleven):innerSkin(lid,paint,warp)
+  const nose=middle?noseBay(entry,p,paint):null
+  const cover=middle?[closingPanel(boot,paint,p,warp,true),louvreFrame(boot,p,paint,warp)]:[inner]
+  if(p?.logan)loganBay(b,paint,entry)
+  else if(middle)maxiBay(b,p,paint)
+  else if(behind){
+    // The Coastă has its radiator in the nose.
+    if(!p.wild){
+      cooling(b)
+      const {pivot,tilt,z}=rearMount
+      b.form(g=>g.rotateY(Math.PI).scale(1,1,.91)
+        .translate(0,-pivot,.075-z).rotateX(tilt).translate(0,pivot,z))
+    }
     rearCompartment(b,p,paint)
   }else{
     innerWings(b,paint,p)
-    cooling(b)
-    electrics(b,entry?.works,entry?.raid)
-    hydraulics(b,entry?.works)
+    const varf=p?.wild==='varf'
+    if(varf)varfBay(b)
+    else{
+      cooling(b)
+      electrics(b,entry?.works,entry?.raid||entry?.wild==='lup')
+    }
+    hydraulics(b,entry?.works,!varf)
     if(p)b.form(g=>wingDatum(g,p))
   }
-  const fixed=b.finish(behind?((x,y,z)=>bodyAO(x,y,-z)):bodyAO,1)
-  plates(fixed,entry)
+  const fixed=b.finish(p?.logan?bayLight:middle?maxiLight:behind?((x,y,z)=>bodyAO(x,y,-z)):bodyAO,1)
+  const sheet=(p?.logan?loganBay.labels:plates)(fixed,entry)
+  if(nose)plates(nose,entry,{nose:true,sheet})
   const parts=[]
-  fixed.traverse(o=>{if(o.isMesh)parts.push(o)})
-  const motor=assembleMotor(entry)
+  for(const bay of [fixed,nose])bay?.traverse(o=>{if(o.isMesh)parts.push(o)})
+  const motor=p?.logan?loganMotor(entry):assembleMotor(entry)
   const home=motor.root.position.z,axle=behind?1:0
   // Accessory castings sit directly behind the radiator. Its brackets
   // collapse with the nose while the main block moves on the mounts.
   // The tub liner buckles with the wing. Its matching inner pressing and
   // the equipment fixed to it must share that fold, unlike the motor.
   const fold=pressParts(parts,1,entry||{})
-  const lidFold=pressParts([inner],1,entry||{})
+  const lidFold=pressParts(nose?[inner,...cover]:cover,1,entry||{})
   const accessories=pressParts([motor.assembly],.78)
   fixed.add(motor.root)
+  if(motor.electric)fixed.add(motor.fan)
   shell.add(fixed)
-  const update=(view,open)=>{
-    fixed.visible=inner.visible=open>.001||!!view.underside
-    if(fixed.visible){
+  if(nose)shell.add(nose)
+  const update=(view,open,bonnet=0)=>{
+    fixed.visible=open>.001||!!view.underside||!!p?.lidProp
+    for(const part of cover)part.visible=fixed.visible
+    if(nose)nose.visible=inner.visible=bonnet>.001||!!view.underside
+    if(fixed.visible||nose?.visible){
       fold(view.condition)
       lidFold(view.condition)
+    }
+    if(fixed.visible){
       accessories(view.condition)
       motor.run(view)
       const pushed=(behind?view.condition?.boot:view.condition?.grille)||0
@@ -342,6 +403,7 @@ export function fitEngine(shell,lid,entry,warp){
       motor.root.rotation.y=(behind?-.048:.048)*pushed*((view.condition?.corners[axle].mount||0)-(view.condition?.corners[2+axle].mount||0))
     }
   }
-  update.fixed=fixed
+  // The part of it in front of the driver, for the view over the bonnet.
+  update.fixed=nose||fixed
   return update
 }

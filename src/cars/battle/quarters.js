@@ -137,12 +137,42 @@ const designs={
     place(c,1974,-592,s,1,()=>type(c,'RAID',0,0,287,79,ivory,-.2))
     place(c,-408,-719,s,1,()=>racePlate(c,e,0,0,.928,ash,ivory,.09))
     inspection(c,-1455,-826,s)
+  },
+  logan(c,e,s){
+    // Two curling horns: a broad band dives behind the front wheel and
+    // rises again over the rear one.
+    const acid=e.accent
+    sheet(c,acid,-2330,-700,-1010,-706,-430,-470,650,-470,1160,-760,2350,-940,2350,-850,1200,-664,690,-372,-470,-372,-1040,-610,-2330,-604)
+    sheet(c,ivory,-2330,-590,-1050,-596,-480,-354,700,-354,1214,-648,2350,-832,2350,-812,1222,-626,708,-332,-490,-332,-1058,-574,-2330,-568)
+    mark(c,e,548,-700,182,acid,e.colour)
+    // The name runs along the band, clear of the number and the door gap.
+    place(c,448,-421,s,1,()=>nameplate(c,e,0,0,372,60,e.colour))
+    place(c,-330,-642,s,1,()=>racePlate(c,e,0,0,.9,ink,acid))
+    inspection(c,-1500,-800,s)
+  },
+  'logan-cupa'(c,e,s){
+    // Snow breaking over a dark shoulder. The drift climbs towards the tail in
+    // tufts that all lean back, with a paler row behind the first.
+    const drift=(paint,up,lean)=>{
+      const edge=[-2350,-120]
+      for(let i=0;i<10;i++){
+        const x=-2350+i*470,y=-300-26*i-up
+        edge.push(x+lean,y,x+lean+365,y-150,x+lean+400,y-46)
+      }
+      sheet(c,paint,...edge,2420,-120)
+    }
+    drift('#8a68cf',74,96)
+    drift(e.accent,0,0)
+    mark(c,e,548,-716,182,e.accent,e.colour)
+    place(c,448,-404,s,1,()=>nameplate(c,e,0,0,372,56,e.colour))
+    place(c,-330,-672,s,1,()=>racePlate(c,e,0,0,.9,e.colour,e.accent))
+    inspection(c,-1500,-800,s)
   }
 }
 
 function paintChips(c,e,s){
   const r=random(907+Number(e.number)*64+s)
-  const axle=e.family==='pickup'?1338:e.family==='sport'?1120:e.family==='eleven'?1135:1221
+  const axle=e.family==='pickup'?1338:e.family==='sport'?1120:e.family==='eleven'?1135:e.family==='logan'?1315:1221
   // Old chips behind the front arch and along the leading edge of the sill.
   for(let n=0;n<57;n++){
     const x=-axle+415+r()**3*488,y=-318-r()**2*221

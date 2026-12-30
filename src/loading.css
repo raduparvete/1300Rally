@@ -1,0 +1,32 @@
+/* The loading screen. --m is a metre at the car, --road the line under its
+   wheels. Nothing here changes while a stage is built but transforms. */
+.drive{position:fixed;inset:0;overflow:hidden;z-index:-1;background:#060b11;pointer-events:none;
+  --m:min(13.9vh,17vw);--road:62vh;--middle:43vw}
+body[data-screen=loading] #layer{background:none;backdrop-filter:none}
+.band{position:absolute;left:0;top:calc(var(--road) - var(--top)*var(--m));width:calc(100vw + var(--w)*var(--m));height:calc(var(--tall)*var(--m));
+  background:0 0/calc(var(--w)*var(--m)) 100% repeat-x;will-change:transform;animation:drivePast var(--t) linear infinite}
+@keyframes drivePast{to{transform:translate3d(calc(var(--w)*var(--m)*-1),0,0)}}
+.night,.ownCar,.riding{position:absolute;inset:0}
+.placed{position:absolute;left:calc(var(--middle) + var(--x)*var(--m));top:calc(var(--road) - var(--y)*var(--m));width:calc(var(--wide)*var(--m));height:calc(var(--high)*var(--m))}
+.night .dark{box-shadow:0 0 0 100vmax #04080ee6}
+.mirror{opacity:.34;-webkit-mask-image:linear-gradient(#000 16%,#0004 40%,transparent 70%);mask-image:linear-gradient(#000 16%,#0004 40%,transparent 70%)}
+.carShade{background:radial-gradient(closest-side,#000d,#000a 55%,transparent)}
+.tailGlow{background:radial-gradient(closest-side,#ff2a1a42,#ff2a1a14 45%,transparent)}
+.lampGlow{background:radial-gradient(closest-side,#fff6e2e6 4%,#ffe6b45c 17%,#ffdc9a1f 45%,transparent)}
+.riding{will-change:transform;animation:ride 2.3s ease-in-out infinite}
+@keyframes ride{
+  0%,100%{transform:translate3d(0,0,0)}14%{transform:translate3d(0,calc(var(--m)*.011),0)}23%{transform:translate3d(0,calc(var(--m)*-.007),0)}
+  41%{transform:translate3d(0,calc(var(--m)*.006),0)}58%{transform:translate3d(0,calc(var(--m)*-.009),0)}66%{transform:translate3d(0,calc(var(--m)*.014),0)}
+  79%{transform:translate3d(0,calc(var(--m)*-.004),0)}
+}
+.turning{will-change:transform;animation:turn .155s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.falling{position:absolute;inset:-60vmax;display:none;background-size:46vmax;will-change:transform}
+.drive[data-weather=snow] .falling,.drive[data-weather=rain] .falling{display:block}
+.drive[data-weather=snow] .falling{animation:snowPast 1.5s linear infinite}
+.drive[data-weather=rain] .falling{animation:rainPast .55s linear infinite}
+@keyframes snowPast{to{transform:translate3d(-46vmax,46vmax,0)}}
+@keyframes rainPast{to{transform:translate3d(-46vmax,46vmax,0)}}
+.loadingBar i{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:0 0;will-change:transform}
+@media(max-aspect-ratio:1.05/1){.drive{--m:14.5vw;--middle:37vw;--road:55vh}}
+@media(prefers-reduced-motion:reduce){.drive *{animation:none!important}}

@@ -57,6 +57,22 @@ test('strong throttle draws air at the inlet, a lift crackles at the tail until 
   }
 })
 
+test('the fuel-injected Logans draw air without a carburettor gulp, the rally car a little louder',()=>{
+  const loudest=(car,clip)=>{
+    const {step,hits}=setup(car)
+    for(const gas of [.36,.58,.75,.93,1,1,1])step(gas)
+    step(.5);step(0);step(0)
+    return Math.max(0,...hits.filter(e=>e.clip===clip).map(e=>e.gain))
+  }
+  const [old,road,rally]=['1300-17','logan','logan-cupa'].map(id=>cars.find(c=>c.id===id))
+  for(const clip of ['draw','spark']){
+    assert.ok(loudest(road,clip)>0,clip)
+    assert.ok(loudest(road,clip)<.4*loudest(old,clip),clip)
+    assert.ok(loudest(rally,clip)>1.4*loudest(road,clip),clip)
+  }
+  assert.ok(loudest(rally,'draw')<.6*loudest(old,'draw'))
+})
+
 test('one continuous roll-on draws air only once, without the abrupt tip-in accents',()=>{
   const {step,hits}=setup()
   for(let i=1;i<=20;i++)step(i*.05,.04)

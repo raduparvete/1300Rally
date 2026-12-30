@@ -1,4 +1,4 @@
-import {breakFrame,closeBreak,loadSpace} from './breakBody.js'
+import {breakFrame,closeBreak,cornerLight,wingLight,loadSpace} from './breakBody.js'
 import {screenEdge} from './linkage.js'
 import { seq, smooth, clamp, pi, tau, mix, inset, outline, windowCorners } from './extSurface.js'
 import {shoulderInset,sillInset,crownDrop} from './stampings.js'
@@ -11,13 +11,20 @@ const nose=-1.988, tail=2.172
 // Side elevations were scaled at the two front and rear hub centres.
 // Metres along the car, with the axles at ±1.2205. The side stamp runs
 // nearly level. The scuttle and boot rise independently above this line.
-const halfWidth=z=>.813-.022*((z-.05)/1.52)**2-.021*smooth((-z-1.599)/.407)
-  -.012*(1-Math.sqrt(1-clamp(1-(z-nose)/.046)**2))-.021*smooth((z-2.1)/.077)
-const shoulderDepth=z=>.095-.016*smooth((z-1.02)/.46)-.051*smooth((-z-1.33)/.644)
+// Overhangs, widths, roof and boot follow the factory's dimensioned drawing
+// (Wikimedia Commons, Renault 12 dimensions). In plan the body draws in
+// steadily from the rear doors to the lamps. The Break shares the doors, then
+// carries on almost parallel to its upright tail.
+const drawIn=z=>.0155*(z-.4+Math.sqrt((z-.4)**2+.04))
+const plan=z=>.813-.022*((z-.05)/1.52)**2-.021*smooth((-z-1.599)/.407)
+  -.027*(1-Math.sqrt(1-clamp(1-(z-nose)/.07)**2))-.014*smooth((z-2.1)/.077)
+const halfWidth=z=>plan(z)-drawIn(z)
+const estateWidth=z=>plan(z)-drawIn(Math.min(z,1.064))
+export const shoulderDepth=z=>.095-.016*smooth((z-1.02)/.46)-.051*smooth((-z-1.33)/.644)
 const ledge=z=>halfWidth(z)-shoulderDepth(z)
 // Straight gutters beside the boot. The rear wings follow the taper of the
 // body, while each side of the opening runs almost parallel to the centre.
-export const deckSeam=z=>z>1.3?.667-.012*(z-1.45):.889*ledge(z)
+export const deckSeam=z=>z>1.3?.630-.012*(z-1.45):.889*ledge(z)
 const rearRoll=z=>1-Math.sqrt(1-clamp(1-(tail-z)/.035)**2)
 const belt=z=>{
   if(z<-.735){
@@ -26,12 +33,13 @@ const belt=z=>{
     return .91-.098*t-.046*t*t-.024*turn
   }
   if(z<1.46) return .91+.018*(z+.735)-.004*Math.sin((z+.735)*2.86)
-  const t=(z-1.46)/.712
+  // The boot leaves the waist in a short curve, then falls in a straight line.
+  const t=z-1.46
   const y=.91+.018*2.195-.004*Math.sin(2.195*2.86)
-  return y-.154*t-.006*t*t+.039*t*(1-t)**3-.023*rearRoll(z)
+  return y-.305*(t<.12?t*t/.24:t-.06)-.023*rearRoll(z)
 }
-const stamp=z=>.702+.005*z-.0086*z*z-.015*smooth((z-1.754)/.416)
-const floor=z=>.248+.079*smooth((-z-1.4)/.2)+.052*smooth((-z-1.5)/.5)
+export const stamp=z=>.702+.005*z-.0086*z*z-.015*smooth((z-1.754)/.416)
+export const floor=z=>.248+.079*smooth((-z-1.4)/.2)+.052*smooth((-z-1.5)/.5)
   +.059*smooth((z-1.4)/.175)+.066*smooth((z-1.56)/.61)
 // The front wing follows the tyre with room for steering. The rear wheel
 // sits partly behind a much flatter, forward-biased arch, visible from
@@ -44,6 +52,11 @@ export function archHeight(z,rear=z>0){
   const [base,rise,n]=archProfile(rear)
   return base+rise*Math.max(0,1-t**n)**(1/n)
 }
+// How far the flank draws in above and below its crease.
+export const bevel=(z,shoulder)=>.008*smooth((shoulder-.884)/.116)
+  +(shoulderDepth(z)-.008)*mix(shoulder**1.5,shoulderInset(z,shoulder),.73)
+export const tuck=(z,depth)=>mix(.023*depth+.17*depth**2+.014*smooth((depth-.287)/.102)+.031*smooth((depth-.385)/.095),
+  sillInset(z,depth),.57)
 function sideWidth(z,y,form=saloon){
   const crease=stamp(z), h=form.belt(z)-crease
   const shoulder=clamp((y-crease)/h)
@@ -53,12 +66,8 @@ function sideWidth(z,y,form=saloon){
   const wheel=(Math.abs((Math.abs(z)-axle)/.349)**n+(Math.max(0,y-base)/rise)**n)**(1/n)
   const lip=.013*Math.exp(-(((wheel-1.015)/.075)**2))
   const creaseLight=.005*Math.exp(-(((y-crease)/.013)**2))
-  const tuck=.014*smooth((depth-.287)/.102)+.031*smooth((depth-.385)/.095)
   const crown=.0013*Math.cos(z*6.93+2.42)*Math.sin(Math.min(pi,depth*6.8))
-  const shoulderRoll=.008*smooth((shoulder-.884)/.116)
-  const bevel=shoulderRoll+(shoulderDepth(z)-.008)*mix(shoulder**1.5,shoulderInset(z,shoulder),.73)
-  const lower=mix(.023*depth+.17*depth**2+tuck,sillInset(z,depth),.57)
-  return form.halfWidth(z)-bevel-lower+lip+creaseLight+crown
+  return form.halfWidth(z)-bevel(z,shoulder)-tuck(z,depth)+lip+creaseLight+crown
 }
 function deckY(z,u){
   const a=Math.abs(u), end=Math.min(z-nose,tail-z)
@@ -69,7 +78,8 @@ function deckY(z,u){
     .007*Math.exp(-(((a-.927)/.046)**2))-.0042*Math.exp(-(((a-.889)/.01)**2))
   const hood=.0095*smooth((-z-.91)/.14)*smooth((z+1.93)/.11)*(1-smooth((a-.083)/.023))
   const flange=edge*smooth((a-.991)/.009)
-  return belt(z)+crown+edge+hood-(z<0?.009*(1-u**24)*Math.exp(-end/.029):0)+.008*Math.sin(pi*end/1.26)*(1-a**6)-flange
+  const scuttle=z<0?.013*smooth((z+1.1)/.22)*(1-a**8):0
+  return belt(z)+scuttle+crown+edge+hood-(z<0?.009*(1-u**24)*Math.exp(-end/.029):0)+.008*Math.sin(pi*end/1.26)*(1-a**6)-flange
 }
 const deckXYZ=(z,u,d=0)=>[u*ledge(z),deckY(z,u)+d,z]
 // Differentiate the stamped sheet independently of triangle size. Specular
@@ -94,11 +104,11 @@ const wingRows=[...new Set([...ridgeRows,...rearRows.map(wingRow),
 const backRows=wingRows.map(panelYAt).filter(y=>y<=.705)
 const lipRows=wingRows.map(panelYAt).filter(y=>y>=.705).map(y=>(y-.705)/(belt(tail)-.705))
 const topUV=(_u,_v,[x,,z])=>[.5+.5*x,.5-z/4.8]
-const fa=t=>-.738+.438*t-.012*Math.sin(t*pi)+.019*smooth((t-.84)/.16)
-const ra=t=>1.503-.437*t-.039*Math.sin(t*pi)-.024*smooth((t-.9)/.1)
+const fa=t=>-.738+.438*t+.003*Math.sin(t*pi)+.019*smooth((t-.84)/.16)
+const ra=t=>1.505-.385*t-.022*Math.sin(t*pi)-.02*smooth((t-.9)/.1)
 const roofEdge=z=>{
   const t=clamp((z-fa(1))/(ra(1)-fa(1)))
-  return 1.319+.053*(1-(1-t)**2)-.016*smooth((t-.853)/.147)
+  return 1.319+.051*(1-(1-t)**3)-.016*smooth((t-.853)/.147)
 }
 export function sideGlass(s,z,t,d=0,form=saloon) {
   const x=mix(form.ledge(z),.621,t)+.011*Math.sin(pi*t)+.002*Math.cos(5.3*z)*Math.sin(pi*t)+d
@@ -110,6 +120,8 @@ function roof(z,u,d=0) {
   const step=.019*smooth((w-.957)/.036)*Math.max(0,bow)**.3
   return [.621*u,roofEdge(z)+(.046+.022*Math.sin(w*pi))*Math.max(0,bow)**.54+d-step,z+mix(-.048,.024,w)*bow]
 }
+// The rear glass is wider at the sill than under the roof.
+export const rearEdge=t=>.913-.054*t
 export function windscreen(end,u,t,d=0) {
   const z=(end===1?ra:fa)(t), w=sideGlass(1,z,t)[0], bow=1-u*u
   const dz=end===1?(.046-.022*t-.011*Math.sin(t*pi)):(-.078+.03*t-.017*Math.sin(t*pi))
@@ -129,8 +141,8 @@ function bootSection(sheet,movable,columns,emit){
   for(const s of [-1,1])emit(sheet,columns.filter(u=>s*u>=cut),map)
 }
 
-const saloon={tail,ledge,halfWidth,belt,roofEdge,ra,roof,sideWidth,maxY:belt}
-const estate=breakFrame({halfWidth,belt,sideWidth,shoulderDepth,fa,floor,stamp,ridgeRows})
+export const saloon={tail,bead:stamp,ledge,halfWidth,belt,roofEdge,ra,roof,sideWidth,maxY:belt}
+export const estate=breakFrame({halfWidth:estateWidth,belt,sideWidth,shoulderDepth,fa,floor,stamp,ridgeRows})
 function shell(b,m,lid,boot,form) {
   const {tail,ledge,belt,ra,sideWidth}=form
   const cuts=[nose,-axle-.349,-axle+.349,axle-.349,axle+.349,tail]
@@ -154,9 +166,13 @@ function shell(b,m,lid,boot,form) {
   if(m.estate)closeBreak(b,m,boot,form)
   else saloonDeck(b,m,boot,cowl,longitudinal)
   for(const end of m.estate?[-1]:[-1,1]) {
-    b.grid(m.seat,across,end>0?12:1,(u,t)=>{
+    // Below the screen the sheet draws in between the door posts. It is
+    // short where a furnished dash stands in front of it.
+    const drop=end<0&&!b.compact?.09:.45
+    b.grid(m.seat,across,end>0?12:[0,.05,1],(u,t)=>{
       const [x,y,z]=deckXYZ(cowl(end,u),u)
-      return [x,y-.45*t,z-.06*end*t]
+      const side=end<0?t?.64:.676:1
+      return [Math.max(-side,Math.min(side,x)),y-(end<0?.003:0)-drop*t,z-.06*end*t]
     })
   }
   for(const s of [-1,1]) {
@@ -181,7 +197,7 @@ function shell(b,m,lid,boot,form) {
       sheet(skin,samples,rows,(z,t)=>{
         const h=stamp(z)
         return pt(z,t<0?mix(h,bottom(z),-t):mix(h,form.maxY(z),t))
-      },uv,sideNormal)
+      },uv,m.estate&&i===4?(x,y,z)=>wingLight(s,sideNormal(x,y,z),y,z,form.belt(2.052)):sideNormal)
       if(!overWheel)b.grid(m.grille,samples,[0,.24,1],(z,t)=>{
         const y=bottom(z)
         const x=mix(sideWidth(z,y),Math.abs(z)<.87?.691:.451,t)
@@ -252,9 +268,9 @@ function shell(b,m,lid,boot,form) {
       }
     }
     // Paired scuttle air intakes, below the wiper pivots.
-    for(let i=0;i<15;i++) {
-      const u=s*(.024+i*.043)
-      b.rod(m.steel,deckXYZ(-.965,u,.002),deckXYZ(-.903,u,.002),.0032,5)
+    for(let i=0;i<22;i++) {
+      const u=s*(.034+i*.0157)/ledge(-.93)
+      b.rod(m.steel,deckXYZ(-.953,u,.0014),deckXYZ(-.899,u,.0014),.0033,4)
     }
   }
   {
@@ -351,7 +367,11 @@ function glassAndRoof(b,m,form) {
     const q1=t=>end(t)+.076+.008*t,q2=t=>1.901-.292*t-.007*Math.sin(pi*t)
     const pillars=[[fa,start],[postF,postR]],openings=[[start,postF],[postR,end]]
     if(m.estate){
-      pillars.push([end,q1],[q2,ra])
+      pillars.push([end,q1])
+      b.grid(m.ivory,[0,.3,.5,.62,.72,.81,.89,.95,1],14,(u,t)=>wall(mix(q2(t),ra(t),u),t,0),undefined,(_,y,z)=>{
+        const base=form.belt(1.95),t=clamp((y-base)/(form.roofEdge(ra(1))-base))
+        return cornerLight(s,smooth(((z-q2(t))/(ra(t)-q2(t))-.38)/.62),true).map(v=>-v*s)
+      })
       openings.push([q1,q2])
     }else pillars.push([end,ra])
     framePosts(b,m,s,wall,pillars,2)
@@ -369,11 +389,12 @@ function glassAndRoof(b,m,form) {
       b.grid(m.windows,9,10,(u,v)=>window(u,v,-.003))
       windowCorners(b,m,window,.064,.125)
       const loop=outline(window,.064,.125,.001,5,9)
-      b.line(m.rubber,loop,.009,7,72,true)
-      b.line(m.chrome,outline(window,.064,.125,.009,5,9),.0027,5,72,true)
+      const fixedPane=i===2
+      b.line(m.rubber,loop,fixedPane?.0125:.009,7,72,true)
+      b.line(m.chrome,outline(window,.064,.125,fixedPane?.0125:.009,5,9),fixedPane?.002:.0027,5,72,true)
     }
     const middle=postF(0)+.034
-    door(0).line(m.chrome,seq(16,start(0)-.018,middle).map(z=>wall(z,.025,.005)),.0051,6)
+    door(0).line(m.chrome,seq(16,fa(0)+.013,middle).map(z=>wall(z,.025,.005)),.0051,6)
     door(1).line(m.chrome,seq(16,middle,end(0)+.019).map(z=>wall(z,.025,.005)),.0051,6)
     door(0).line(m.seals,seq(9).map(t=>wall(postF(t)+.034,t,.002)),.0037,5)
     b.line(m.chrome,[...seq(12,0,.958).map(t=>wall(fa(t),t,.002)),...seq(21,fa(1),ra(1)-.045).map(z=>wall(z,1,.003)),
@@ -398,11 +419,14 @@ function glassAndRoof(b,m,form) {
   }
   for(const f of m.estate?[-1]:[-1,1]) {
     const patch=(u,t,d)=>windscreen(f,u*f,t,d)
-    const edge=f===1?.888:screenEdge
-    for(const [a,c] of [[-1,-edge],[edge,1]]) b.grid(m.ivory,seq(5,a,c),14,(u,t)=>patch(u,t,0))
+    const edge=f===1?rearEdge:()=>screenEdge
+    for(const [a,c] of [[-1,0],[0,1]]) b.grid(m.ivory,seq(5,a,c),14,(q,t)=>patch(a?mix(-1,-edge(t),q+1):mix(edge(t),1,q),t,0))
     const base=f===1?.038:.057,top=f===1?.897:.942
-    for(const [a,c] of [[0,base+.002],[top-.003,1]]) b.grid(m.ivory,seq(32,-edge,edge),seq(4,a,c),(u,t)=>patch(u,t,0))
-    const glass=(u,t,d)=>patch((u*2-1)*edge,mix(base,top,t),d)
+    for(const [a,c] of [[0,base+.002],[top-.003,1]]) b.grid(m.ivory,seq(32,-1,1),seq(4,a,c),(u,t)=>patch(u*edge(t),t,0))
+    const glass=(u,v,d)=>{
+      const t=mix(base,top,v)
+      return patch((u*2-1)*edge(t),t,d)
+    }
     b.grid(m.windows,32,14,(u,v)=>glass(u,v,-.002))
     if(f<0&&m.lettering)b.grid(m.lettering,20,3,(u,v)=>glass(.216+u*.568,.809+v*.143,.0025))
     const r=f===1?.044:.043,ry=f===1?.113:.111
@@ -414,33 +438,58 @@ function glassAndRoof(b,m,form) {
 }
 
 function interior(b,m){
-  // Seen from outside and through the small inside mirror.
+  // Seen from outside and through the small inside mirror. The player's own
+  // cars get a furnished cabin (cabins/outside.js). Rivals, always some way
+  // off, keep plain shapes.
   footwell(b,m)
-  b.box(m.grille,[0,.319,.056],[1.334,.063,1.6],.017)
-  b.box(m.grille,[0,.319,.93],[.887,.062,.172],.012)
-  b.box(m.seat,[0,.394,.021],[.205,.162,1.312],.024)
-  b.rod(m.steel,[0,.458,-.158],[0,.695,-.082],.012,8)
-  b.blob(m.rubber,[0,.702,-.082],[.032,.043,.033])
-  b.box(m.seat,[0,.531,.719],[1.294,.245,.434],.045)
-  b.box(m.rubber,[0,.903,-.495],[1.399,.125,.391],.058)
-  if(!m.estate)b.box(m.rubber,[0,.893,1.105],[1.392,.069,.553],.03)
-  b.box(m.seat,[0,.807,.871],[1.401,.261,.122],.047,[.28,0,0])
+  // Under a 4×4 the shafts turn between two halves.
+  for(const [z,w,h,l,r] of [[.056,1.334,.063,1.6,.017],[.93,.887,.062,.172,.012]]){
+    if(m.lup)for(const s of [-1,1])b.box(m.grille,[s*(w*.25+.0875),.319,z],[w*.5-.175,h,l],r)
+    else b.box(m.grille,[0,.319,z],[w,h,l],r)
+  }
   if(m.estate)loadSpace(b,m,estate)
-  else b.box(m.pad,[0,.937,1.216],[1.256,.014,.383],.006)
+  else if(b.compact){
+    b.box(m.rubber,[0,.893,1.105],[1.392,.069,.553],.03)
+    b.box(m.pad,[0,.937,1.265],[1.256,.014,.47],.006)
+  }else{
+    // Parcel shelf, from the top of the rear seat to the window.
+    b.box(m.rubber,[0,.893,1.235],[1.392,.069,.293],.03)
+    b.box(m.pad,[0,.934,1.29],[1.256,.014,.4],.006)
+  }
   // Keep the headliner on the same roof stations as the pressing. A
   // single flat liner would poke through a deeply creased roof panel.
   const form=m.estate?estate:saloon
   const rows=seq(m.estate?63:40,fa(1),form.ra(1)).slice(1,-1)
   b.grid(m.lining,seq(24,-.82,.82),rows,(u,z)=>form.roof(z,u,-.027))
-  b.box(m.seat,[-.348,.939,-.406],[.451,.165,.197],.046)
-  b.rod(m.steel,[-.35,.876,-.437],[-.35,1.016,-.195],.026)
   b.rod(m.steel,[0,1.352,-.22],[0,1.246,-.194],.008)
   b.box(m.seat,[0,1.246,-.194],[.211,.064,.033],.014)
   b.box(m.chrome,[0,1.246,-.176],[.188,.044,.008])
+  if(b.compact)plainCabin(b,m)
+  if(m.classic)return
+  // Steel safety hoop and its braces, only in the rally cars.
+  for(const s of [-1,1]){
+    b.line(m.steel,[[s*.666,.852,.383],[s*.575,1.255,.397],[s*.513,1.295,.398],[s*.433,1.303,.398],[0,1.303,.398]],.023,8,12)
+    b.rod(m.steel,[s*.666,.355,.383],[s*.666,.852,.383],.023,8)
+    if(!m.battle){
+      b.rod(m.steel,[s*.547,1.266,.405],[s*.591,.851,1.103],.021,8)
+      b.rod(m.steel,[s*.561,1.159,.427],[-s*.538,.783,.501],.016)
+    }
+  }
+}
+
+function plainCabin(b,m){
+  b.box(m.seat,[0,.394,.021],[.205,.162,1.312],.024)
+  b.rod(m.steel,[0,.458,-.158],[0,.695,-.082],.012,8)
+  b.blob(m.rubber,[0,.702,-.082],[.032,.043,.033])
+  b.box(m.seat,[0,.531,.719],[1.294,.245,.434],.045)
+  b.box(m.rubber,[0,.903,-.495],[1.399,.125,.391],.058)
+  b.box(m.seat,[0,.807,.871],[1.401,.261,.122],.047,[.28,0,0])
+  b.box(m.seat,[-.348,.939,-.406],[.451,.165,.197],.046)
+  b.rod(m.rubber,[-.35,.806,-.555],[-.35,.945,-.303],.045,12)
   for(const s of [-1,1]) {
     const x=s*.357
-    b.box(m.seat,[x,.449,.062],[.434,.17,.412],.032)
-    b.box(m.pad,[x,.572,.016],[.506,.125,.492],.041,[.093,0,0])
+    b.box(m.seat,[x,.4,.062],[.434,.14,.412],.032)
+    b.box(m.pad,[x,.507,.016],[.506,.125,.492],.041,[.093,0,0])
     b.box(m.seat,[x,.892,.228],[.498,.391,.122],.052,[.225,0,0])
     b.box(m.pad,[x,.937,.29],[.335,.232,.025],.01,[.225,0,0])
     b.box(m.seat,[x,1.087,.271],[.196,.077,.102],.033,[.215,0,0])
@@ -449,14 +498,7 @@ function interior(b,m){
       b.cyl(m.trim,[x+dir*.061,1.079,.262],.006,.079)
       b.box(m.seat,[x+.182*dir,.945,.186],[.12,.33,.15],.055,[.21,0,0])
     }
-    // Steel safety hoop, the two diagonal braces and the harnesses
-    // are intentionally subdued behind the lightly smoked windows.
-    b.line(m.steel,[[s*.666,.852,.383],[s*.575,1.255,.397],[s*.513,1.295,.398],[s*.433,1.303,.398],[0,1.303,.398]],.023,8,12)
-    if(!m.battle){
-      b.rod(m.steel,[s*.547,1.266,.405],[s*.591,.851,1.103],.021,8)
-      b.rod(m.steel,[s*.561,1.159,.427],[-s*.538,.783,.501],.016)
-    }
-    for (const t of [-1,1]) b.box(m.red,[x+t*.111,.998,.345],[.05,.319,.016],0,[-.55,0,0])
+    if(!m.classic)for (const t of [-1,1]) b.box(m.red,[x+t*.111,.998,.345],[.05,.319,.016],0,[-.55,0,0])
   }
 }
 

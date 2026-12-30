@@ -12,9 +12,33 @@ const wheels={
   '1410-sport':{finish:'Bronze split spoke wheel',colour:0xd79c50,count:5,width:.010,lip:.151},
   '1100-s':    {finish:'Graphite petal wheel',colour:0x363639,count:6,width:.023,lip:.141},
   '1304-4x4':  {finish:'Deep teal steel wheel',colour:0x166072,count:8,slots:.031,lip:.147},
-  '1304-r':    {finish:'Graphite gravel wheel',colour:0x44464a,count:8,width:.019,lip:.145}
+  '1304-r':    {finish:'Graphite gravel wheel',colour:0x44464a,count:8,width:.019,lip:.145},
+  'logan':     {finish:'Gunmetal split spoke wheel',colour:0x565c61,count:7,width:.017,lip:.151},
+  'logan-cupa':{finish:'White thin spoke wheel',colour:0xeceae4,count:14,width:.0085,lip:.151}
 }
 export const wheelSpec=entry=>wheels[entry.design]
+
+// The mould is a 13-inch wheel. On the Logan the rim and the foot of the tyre
+// move out to 15 inches. The hub and the tread stay where they are.
+const bead=[[0,0],[.1,.1],[.177,.1925],[.29,.29]]
+export function rimScale(r){
+  if(r<=.1||r>=.29)return 1
+  const [[a,c],[b,d]]=r<.177?[bead[1],bead[2]]:[bead[2],bead[3]]
+  return mix(c,d,(r-a)/(b-a))/r
+}
+export function sizeRim(entry,g){
+  if(entry.family!=='logan')return g
+  const {position:p,uv}=g.attributes
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i),z=p.getZ(i),k=rimScale(Math.hypot(y,z))
+    // The picture on the side wall is a flat projection. It stays one.
+    const flat=uv&&Math.abs(uv.getX(i)-.5+z/.6)<1e-5&&Math.abs(uv.getY(i)-.5-y/.6)<1e-5
+    p.setY(i,y*k)
+    p.setZ(i,z*k)
+    if(flat)uv.setXY(i,.5-p.getZ(i)/.6,.5+p.getY(i)/.6)
+  }
+  return g
+}
 
 const polar=(x,r,a)=>[x,r*Math.cos(a),r*Math.sin(a)]
 const ring=(path,n)=>new LatheGeometry(path.map(([x,r])=>new Vector2(r,x)),n).rotateZ(-Math.PI/2)
@@ -56,7 +80,7 @@ function cast(b,m,e,def,hub,compact){
   // A soft eight-spoke magnesium centre, straight vanes on the 807,
   // broad petals on the 1100, and a forked Y casting on the coupé.
   for(let i=0;i<count;i++)for(const branch of twin?[-1,1]:[0]){
-    const axis=tau*i/count+(petal?-.138:e.gordini?-.10:twin?-.242:0)
+    const axis=tau*i/count+(petal?-.138:e.gordini?-.10:twin?-.242:count>9?.5*tau/count:0)
     const at=(t,v,d=0)=>{
       const arch=Math.sin(Math.PI*t)
       const r=mix(e.raid?.068:.074,lip+.007,t)

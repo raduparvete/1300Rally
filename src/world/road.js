@@ -1,3 +1,4 @@
+import {whole} from '../steps.js'
 import * as T from 'three';
 import {roadGrid,cavity} from '../roadGrid.js';
 import {roadHeight,damageSites,springRunoff} from '../surface.js';
@@ -12,43 +13,33 @@ import {RoadPrints,cuttings,printShader} from './roadPrints.js'
 import {CircuitMarks,circuitTraces} from '../battle/marks.js';
 import {waterSurvey,pondGLSL} from '../hydrology.js';
 import {WetMirror} from './wetMirror.js';
+import {scanMap,scanStack} from '../surfaceFiles.js';
+import {grainMap} from './grainMap.js';
+import {snowRoad} from './winter/snowRoad.js';
+import {paving} from './winter/snowSurvey.js';
 import { canvas, color, geometry, noise, random, smooth, point } from './core.js';
 
 // Diffuse scans are sRGB, normal fields and the packed weather mask are linear.
 const sets = {
   asphalt: [
-    '/road/asphalt_02_diff.webp', '/road/asphalt_02_nor_gl.webp',
-    '/road/road_damaged_2_diff.webp', '/road/road_damaged_2_nor_gl.webp',
-    '/road/worn_asphalt_diff.webp', '/road/worn_asphalt_nor_gl.webp',
+    '/road/asphalt_02_diff.ktx2', '/road/asphalt_02_nor_gl.ktx2',
+    '/road/road_damaged_2_diff.ktx2', '/road/road_damaged_2_nor_gl.ktx2',
+    '/road/worn_asphalt_diff.ktx2', '/road/worn_asphalt_nor_gl.ktx2',
   ],
   gravel: [
-    '/road/brown_mud_rocks_01_diff.webp', '/road/brown_mud_rocks_01_nor_gl.webp',
-    '/road/rocky_trail_diff.webp', '/road/rocky_trail_nor_gl.webp',
-    '/road/leaf_scattered_gravel_diff.webp', '/road/leaf_scattered_gravel_nor_gl.webp',
-    '/road/mud_forest_diff.webp', '/road/mud_forest_nor_gl.webp',
+    '/road/brown_mud_rocks_01_diff.ktx2', '/road/brown_mud_rocks_01_nor_gl.ktx2',
+    '/road/rocky_trail_diff.ktx2', '/road/rocky_trail_nor_gl.ktx2',
+    '/road/leaf_scattered_gravel_diff.ktx2', '/road/leaf_scattered_gravel_nor_gl.ktx2',
+    '/road/mud_forest_diff.ktx2', '/road/mud_forest_nor_gl.ktx2',
+  ],
+  // No leaves lie on a road above the trees.
+  scree: [
+    '/road/brown_mud_rocks_01_diff.ktx2', '/road/brown_mud_rocks_01_nor_gl.ktx2',
+    '/road/rocky_trail_diff.ktx2', '/road/rocky_trail_nor_gl.ktx2',
+    '/road/rocky_trail_diff.ktx2', '/road/rocky_trail_nor_gl.ktx2',
+    '/ground/grass_path_3_diff.ktx2', '/road/brown_mud_rocks_01_nor_gl.ktx2',
   ],
 };
-
-function weatherMap() {
-  const N=512, pixels=new Uint8Array(N*N*4);
-  const rand=random(1312);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
-    const i=4*(x+y*N),u=x/N,v=y/N;
-    let f=0,amp=.49;
-    for(let n=4;n<=256;n*=2,amp*=.52) f+=noise(u*n,v*n,n-1)*amp;
-    pixels[i]=255*f;
-    pixels[i+1]=255*noise(u*8,v*8,7);
-    pixels[i+2]=255*noise(u*32,v*32,31);
-    pixels[i+3]=255*rand();
-  }
-  const map=new T.DataTexture(pixels,N,N);
-  map.wrapS=map.wrapT=T.RepeatWrapping;
-  map.minFilter=T.LinearMipmapLinearFilter;
-  map.magFilter=T.LinearFilter;
-  map.generateMipmaps=true;
-  map.needsUpdate=true;
-  return map;
-}
 
 const declarations = /* glsl */ `
 uniform sampler2D repairs, debris, weather;
@@ -58,7 +49,11 @@ uniform float halfWidth,weatherWetness;
   uniform vec2 drain;
 #endif
 uniform vec3 spotWeights;
-uniform vec2 gallerySpan;
+#ifdef BORES
+  uniform vec4 bores;
+#else
+  uniform vec2 gallerySpan;
+#endif
 varying vec3 vBed;
 varying vec3 vDamage;
 // A closed lap must traverse an integer number of repeats along the
@@ -118,6 +113,9 @@ float stripe(float d, float halfSize) {
 const pavement = /* glsl */ `
   // Both UV axes measure metres. The shoulder shares its edge with the road.
   vec2 ground=vMapUv;
+  #ifdef BORES
+    vec2 gallerySpan=ground.y<BORES?bores.xy:bores.zw;
+  #endif
   float fromEntrance=min(ground.y-gallerySpan.x,gallerySpan.y-ground.y);
   float covered=smoothstep(-1.6,4.6,fromEntrance);
   #if defined(RAIN) && !defined(UNMARKED)
@@ -221,6 +219,18 @@ const pavement = /* glsl */ `
       vec3 chalk=vec3(1.18,.927,.638)*(.127+dryStone*1.264);
       substrate=mix(substrate, chalk, .33+.63*powder);
     #endif
+    #ifdef SCREE
+      // Crushed limestone on a mountain track: pale stones, paler where the
+      // wheels keep them clean, with earth and a little grass between them.
+      float dryRock=dot(substrate,vec3(.32,.54,.14));
+      vec3 lime=vec3(1.05,.98,.85)*(.028+dryRock*.80);
+      substrate=mix(substrate,lime,.90);
+      substrate*=1.+.16*trackLine-.10*eroded;
+      float crown=1.-smoothstep(.16,.52,abs(ground.x-.12*(broad.b-.5))+.30*(fine.g-.5));
+      float tufts=crown*smoothstep(.50,.72,.6*broad.g+.4*fine.r);
+      float margin=smoothstep(halfWidth-.55,halfWidth+.2,lateral+.8*(fine.g-.5));
+      substrate=mix(substrate,vec3(.118,.118,.048)*(.55+.9*fine.b),.66*max(tufts*.8,margin*smoothstep(.42,.62,fine.r)));
+    #endif
     substrate*=1.-.53*stripe(metalDistance,.173);
     substrate=mix(substrate,vec3(.193,.172,.137)*(.69+.72*fine.r),joint);
     water*=1.-joint;
@@ -262,12 +272,15 @@ const pavement = /* glsl */ `
     substrate*=1.-rut*(.085+.17*broad.g);
     float decay=.70+.27*smoothstep(.036,.16,grain)-.24*smoothstep(.68,.86,fine.b);
     float wear=(fine.b-.5)*.018+(fine.a-.5)*.015;
-    #if defined(UNMARKED) || defined(TUNNEL)
+    #if defined(UNMARKED) || defined(TUNNEL) && !defined(BORES)
       paint=0.;
     #elif defined(CENTRE_LINE)
       float phase=abs(mod(ground.y+4.,8.)-4.);
       float stipple=1.-smoothstep(1.65-fwidth(ground.y),1.67+fwidth(ground.y),phase);
       paint=max(stripe(ground.x+wear,.053)*stipple,stripe(lateral-halfWidth+.252+wear,.048));
+    #elif defined(SOLID_LINE)
+      // A mountain road with no place to overtake. The edge lines are older.
+      paint=max(stripe(ground.x+wear,.058),stripe(lateral-halfWidth+.30+wear,.047)*(.30+.52*smoothstep(.30,.66,broad.r)));
     #else
       paint=stripe(lateral-halfWidth+.35+wear,.047)*.74;
     #endif
@@ -487,7 +500,11 @@ const reflected = /* glsl */ `
   outgoingLight=outgoingLight*(1.-shade)+spec;
   #ifdef TUNNEL
     // Warm bulkheads at the springing line, staggered across the vault.
-    float spacing=(gallerySpan.y-gallerySpan.x)/6.;
+    #ifdef BORES
+      float spacing=(gallerySpan.y-gallerySpan.x)/floor((gallerySpan.y-gallerySpan.x)/26.+.5);
+    #else
+      float spacing=(gallerySpan.y-gallerySpan.x)/6.;
+    #endif
     float row=(ground.y-gallerySpan.x)/spacing;
     float side=1.-2.*mod(floor(row),2.);
     vec2 gap=vec2((ground.x-2.95*side)*.287,(fract(row)-.5)*spacing*.306);
@@ -507,51 +524,19 @@ const reflected = /* glsl */ `
   outgoingLight=onGround(outgoingLight,worldPoint,diffuseColor.rgb,wet,reflectedLight.directDiffuse);
 `;
 
-// Gravel in a storm needs planar reflections, wet film, canopy, shadows
-// and tyre history together. Array slices retain independent UVs and mips
-// while leaving texture units free on 16-sampler WebGL 2 hardware.
-function normalStack(layers){
-  const width=1024,bytes=width*width*4
-  const texture=new T.DataArrayTexture(new Uint8Array(layers*bytes),width,width,layers)
-  texture.generateMipmaps=true
-  texture.minFilter=T.LinearMipmapLinearFilter
-  texture.magFilter=T.LinearFilter
-  texture.wrapS=texture.wrapT=T.RepeatWrapping
-  texture.anisotropy=4
-  let context
-  function store(image,slice){
-    if(!context){
-      const el=document.createElement('canvas')
-      el.width=el.height=width
-      context=el.getContext('2d',{willReadFrequently:true})
-      context.setTransform(1,0,0,-1,0,width)
-    }
-    context.drawImage(image,0,0,width,width)
-    texture.image.data.set(context.getImageData(0,0,width,width).data,bytes*slice)
-    texture.needsUpdate=true
-  }
-  return {texture,store}
-}
-
 function roadFinish(w, reflection) {
-  const loader=new T.TextureLoader(w.loader);
-  const surface=sets[w.track.surface]
-  const stack=normalStack(surface.length/2-1)
+  const surface=sets[w.bucegi?'scree':w.track.surface]
+  // Gravel in a storm needs planar reflections, wet film, canopy, shadows
+  // and tyre history together, so its loose normal maps share one array.
+  const loose=scanStack(surface.filter((path,i)=>i>1&&i%2),w.loader)
   const maps=surface.map((path,i)=>{
-    if(i>1&&i%2){
-      loader.load(path,map=>{
-        stack.store(map.image,(i-3)/2)
-        map.dispose()
-      })
-      return null
-    }
-    const map=loader.load(path);
-    map.wrapS=map.wrapT=T.RepeatWrapping;
+    if(i>1&&i%2)return null
+    const map=scanMap(path,w.loader);
     map.anisotropy=i<2?8:4;
     if(i%2===0)map.colorSpace=T.SRGBColorSpace;
     return map;
   });
-  const weather=weatherMap();
+  const weather=grainMap();
   if(w.frontNoise)w.frontNoise.value=weather
   let ponds;
   if(reflection&&!w.track.layby){
@@ -579,12 +564,17 @@ function roadFinish(w, reflection) {
   if(ponds?.format===T.RGFormat)mat.defines.RIDGE_FILM=1;
   if(w.gravel)mat.defines.GRAVEL=1;
   if(w.steppe||w.climate.loess)mat.defines.LOESS=1;
+  if(w.bucegi)mat.defines.SCREE=1;
   if(w.track.circuit){
     mat.defines.CIRCUIT_LENGTH=w.track.length.toFixed(1);
   }
   if(w.track.layby)mat.defines.UNMARKED=1;
   if(w.alpine)mat.defines.CENTRE_LINE=1;
-  if(w.gorge)mat.defines.TUNNEL=1;
+  if(w.poiana)mat.defines.SOLID_LINE=1;
+  if(w.gorge||w.track.tunnels)mat.defines.TUNNEL=1;
+  // The road shader knows two bores, and takes the nearer one.
+  const [first,second]=w.track.tunnels||[]
+  if(first)mat.defines.BORES=((first.to+second.from)*.5).toFixed(1)
   mat.onBeforeCompile=shader=>{
     shadeWindow(shader,w)
     shadeCanopy(shader,w,.76);
@@ -593,8 +583,9 @@ function roadFinish(w, reflection) {
     Object.assign(shader.uniforms,w.lampUniforms,{
       weatherWetness:{value:w.climate.wetness},
       bridgeSpan:{value:new T.Vector2(...(w.track.bridge||[1e5,-1e5]))},
-      silt:{value:maps[6]},looseNormals:{value:stack.texture},
-      gallerySpan:{value:new T.Vector2(...(w.track.gallery||[1e5,-1e5]))},
+      silt:{value:maps[6]},looseNormals:{value:loose},
+      ...first?{bores:{value:new T.Vector4(first.from,first.to,second.from,second.to)}}:
+        {gallerySpan:{value:new T.Vector2(...(w.track.gallery||[1e5,-1e5]))}},
       repairs:{value:maps[2]},debris:{value:maps[4]},
       weather:{value:weather},halfWidth:{value:w.track.width*.5},
     });
@@ -624,7 +615,7 @@ function roadFinish(w, reflection) {
     wheelPaths?.dispose();
     prints?.dispose()
     ponds?.dispose();
-    stack.texture.dispose()
+    loose.dispose()
     for(const tex of maps.slice(2))tex?.dispose();
     weather.dispose();
   });
@@ -658,7 +649,7 @@ function looseAggregate(w,grit,h){
     const q=place(angle,.78+r()**1.5*.92);
     if(!q)continue;
     const size=.005+r()**2*.026;
-    const c=color(forest?0x917456:0x777675,.23+r()**2*1.14);
+    const c=color(w.bucegi?0x98948a:forest?0x917456:0x777675,.23+r()**2*1.14);
     const start=grit.pos.length/3;
     grit.pos.push(q.x,q.y+size*.7,q.z);
     grit.col.push(c.r,c.g,c.b);
@@ -717,58 +708,64 @@ function roadTint(s,d,i,t,forest){
   return c;
 }
 
-export function makeRoad(w){
-  const {track,gravel:forest}=w;
+export const makeRoad=whole(roadSteps);
+export function* roadSteps(w){
+  const {track,gravel:forest}=w,{winter}=track;
   const half=track.width*.5;
   const reflection=w.shallows=w.climate.wetness>0||w.climate.dynamic?new WetMirror(track):null;
-  const road=roadFinish(w,reflection);
+  const road=track.winter?snowRoad(w,reflection):roadFinish(w,reflection);
   const damage=damageSites(track,!!reflection);
   const rand=random(1321);
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const grid=roadGrid(track,damage),{N,across}=grid;
   const bed={};
   let firstStrip,lastStrip;
-  function strip(s0,s1) {
-    const pos=[],idx=[],col=[],uv=[],wear=[],storage=[],grade=[];
+  function* strip(s0,s1) {
+    const pos=[],idx=[],col=[],uv=[],wear=[],storage=[],grade=[],course=[],stones=[];
     const {rows,holes}=grid.section(s0,s1);
     const grit={pos:[],idx:[],col:[]};
     let previous,firstCount;
     for(const s of rows){
+      yield;
       const row=grid.row(s,holes),{p,columns}=row;
       if(!previous)firstCount=columns.length;
       if(previous)joinRows(idx,grid.join(previous,columns),pos.length/3-previous.length,pos.length/3);
       previous=columns;
+      const under=winter&&paving(track,s);
       for(const d of columns){
         // Keep the original shade field continuous through the refined rows.
         const i=Math.abs(d)<=half?4+(d/half+1)*N*.5:across.indexOf(d);
         const q=grid.vertex(row,d,w.ground,bed);
         const t=Math.abs(d)-half;
         // Gravel uses z for the compacted track, tarmac for the cast kerb.
-        storage.push(bed.rut,bed.level,forest?bed.trace:bed.kerb);
-        if(reflection){
+        if(winter){
+          course.push(row.co,row.si);
+          stones.push(...under);
+        }else storage.push(bed.rut,bed.level,forest?bed.trace:bed.kerb);
+        if(reflection&&!winter){
           const co=Math.cos(p.heading),sn=Math.sin(p.heading);
           const bank=p.bank-(track.layby?0:.04*d/(half*half));
           grade.push(-co*bank-sn*p.slope,co*p.slope-sn*bank);
         }
         wear.push(bed.bowl,bed.rim,bed.pool);
-        const c=roadTint(s,d,i,t,forest);
+        const c=winter?color(0xffffff,.93+.14*noise(s*.21,d*.4)):roadTint(s,d,i,t,forest);
         if(track.circuit&&s>track.length-8){
           const end=s-track.length;
           c.lerp(roadTint(end,d,i,t,forest),smooth(-8,0,end));
         }
         pos.push(q.x,q.y,q.z);col.push(c.r,c.g,c.b);uv.push(d,s);
       }
-      if(!Number.isInteger(s))continue;
+      if(!Number.isInteger(s)||winter)continue;
       // A few curled leaves and angular flakes just above the scanned gravel.
-      const count=(forest?12:5)*noise(s*.14,12);
+      const leafy=forest&&!w.bucegi||w.poiana,count=(forest?12:leafy?17:5)*noise(s*.14,12);
       for(let j=0;j<count;j++){
         const side=rand()<.5?1:-1;
-        const d=side*(half+.18-rand()**2*(forest?1.15:.49));
+        const d=side*(half+.18-rand()**2*(leafy&&!forest?1.45:forest?1.15:.49));
         const dd=Math.min(half,Math.abs(d))*side;
         const offset=rand()-.5;
         const center=point(p,d,roadHeight(dd,s,half,forest,track)+.008,offset);
-        const leaf=forest&&rand()<.65;
-        const tint=color(leaf?(rand()<.65?0x986127:0xb18136):0x857869,.44+rand()*.84);
+        const leaf=(forest||leafy)&&rand()<(forest?.65:.86)&&leafy;
+        const tint=color(leaf?(rand()<.65?0x986127:0xb18136):w.bucegi?0x9b978c:0x857869,.44+rand()*.84);
         const r=(.011+rand()**2*.038)*(leaf?1.6:1);
         const angle=rand()*6.28,dx=Math.sin(angle)*r,dz=Math.cos(angle)*r;
         if(holes.some(h=>Math.hypot((s+offset-h.s)/h.b,(d-h.d)/h.a)<1.17))continue;
@@ -781,11 +778,15 @@ export function makeRoad(w){
         grit.idx.push(b,b+1,b+2,b+1,b+3,b+2,b+3,b+4,b+2,b+4,b,b+2);
       }
     }
-    for(const h of holes)if(h.s>=s0&&h.s<s1)looseAggregate(w,grit,h);
+    if(!winter)for(const h of holes)if(h.s>=s0&&h.s<s1)looseAggregate(w,grit,h);
+    yield;
     const geo=geometry(pos,idx,col,uv);
     bakeRoadShade(geo,w.solar)
-    geo.setAttribute('bed',new T.Float32BufferAttribute(storage,3));
-    if(reflection)geo.setAttribute('grade',new T.Float32BufferAttribute(grade,2));
+    if(winter){
+      geo.setAttribute('course',new T.Float32BufferAttribute(course,2));
+      geo.setAttribute('paving',new T.Float32BufferAttribute(stones,4));
+    }else geo.setAttribute('bed',new T.Float32BufferAttribute(storage,3));
+    if(grade.length)geo.setAttribute('grade',new T.Float32BufferAttribute(grade,2));
     geo.setAttribute('damage',new T.Float32BufferAttribute(wear,3));
     if(track.circuit){
       firstStrip??=geo;
@@ -797,12 +798,15 @@ export function makeRoad(w){
     mesh.name='Road surface';
     mesh.receiveShadow=true;
     w.put(mesh,w.range,true);
+    if(winter)return;
     const flakes=new T.Mesh(geometry(grit.pos,grit.idx,grit.col),material);
     flakes.receiveShadow=true;
     w.put(flakes,42);
   }
-  grid.strips(strip);
-  if(!forest)rubber(w);
+  const lengths=[];
+  grid.strips((...ends)=>lengths.push(ends));
+  for(const ends of lengths)yield* strip(...ends);
+  if(!forest&&!winter)rubber(w);
 }
 
 // Brake marks drift into the quicker line through each tighter bend.

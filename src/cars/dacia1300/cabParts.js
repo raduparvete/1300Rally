@@ -61,6 +61,7 @@ export function surface(parent, mat, nu, nv, point) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
+  geo.userData.grid = [nu, nv]
   return mesh(parent, geo, mat)
 }
 

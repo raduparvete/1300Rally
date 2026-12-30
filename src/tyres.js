@@ -1,9 +1,12 @@
+import {gripSurface} from './surfaces.js'
 import {clamp,mix} from './stages.js'
 import {heatWheel} from './rubber.js'
 import {touring} from './runningGear.js'
 import {smooth} from './surface.js'
 import {selectDrive,prepareDrive,linkDrive,readDrive} from './driveline.js'
 import {displaceWater} from './displacement.js'
+import {snowTyre} from './snowContact.js'
+import {holdBrake} from './arcade.js'
 
 const g=9.81
 const signedBrake=(x,b)=>Math.sign(x)*Math.max(0,Math.abs(x)-b)
@@ -25,7 +28,7 @@ function patchSpeed(t,ds){
   t.shear+=(slip-t.shear)*t.applyShear
   const x=(slip*.42+t.shear*.58)*t.normalizer
   const length=Math.sqrt(x*x+t.lateral*t.lateral)
-  const friction=t.muN*(1-.14*smooth(3,10,length))
+  const friction=t.muN*(1-t.fall*smooth(3,10,length))
   const scale=length>1e-5?friction*Math.tanh(length)/length:friction
   t.fx+=x*scale
   t.fy+=t.lateral*scale
@@ -44,7 +47,7 @@ export function tyreForces(v,hand,p,dt){
   const tan=Math.tan(v.steer)
   const a=Math.abs(v.u)
   const wheelMass=(c.wheelInertia??.83)/(c.wheelRadius*c.wheelRadius)
-  const foot=v.brake*c.mass*c.brake
+  const foot=v.brake*c.mass*c.brake,tread=v.tread
   const drive=selectDrive(v,hand),all=drive==='4x4',rear=drive==='rear'
   const frontBrake=c.brakeBias==null?.34:.5*c.brakeBias
   const rearBrake=c.brakeBias==null?.16:.5*(1-c.brakeBias)
@@ -58,9 +61,11 @@ export function tyreForces(v,hand,p,dt){
     t.load=.5*t.normal*down*staticShare
     const ratio=t.load/(down*.5*staticShare)
     const dirt=t.loose
-    const soil=t.soil||0
-    const marked=(t.tracked||0)*(1-t.shoulder)*(v.track.surface==='gravel'?.045:.14+.078*t.wet)
-    const grade=mix(c[v.track.surface],.48-(.031+.086*t.wet)*soil,t.shoulder)*(1-marked)
+    const soil=t.soil||0,surface=gripSurface(v.track,t.station??v.s)
+    const marked=(t.tracked||0)*(1-t.shoulder)*(surface==='gravel'?.045:.14+.078*t.wet)
+    const snow=t.snow
+    if(snow)snowTyre(t,c,v.tyreSet,a)
+    const grade=snow?t.grade:mix(c[surface]*tread[surface],(.48-(.031+.086*t.wet)*soil)*tread.verge*(c.verge??1),t.shoulder)*(1-marked)
     const align=(front?frontAngle(c,tan,t.side,t)
       *(1-.66*(t.armLoss||0)**2):0)+(t.toe||0)
     const sin=Math.sin(align),cos=Math.cos(align)
@@ -68,12 +73,12 @@ export function tyreForces(v,hand,p,dt){
     const vx=longitudinal*cos+transverse*sin
     const vy=transverse*cos-longitudinal*sin
     const film=t.bare?0:displaceWater(v,t,v.tyres[i^1],vx,vy,dt)
-    const wetLoss=(.194+.073*smooth(6,29,a)-.105*dirt)*t.wet
+    const wetLoss=snow?0:(.194+.073*smooth(6,29,a)-.105*dirt)*t.wet*tread.drainage
     const patch=(1-t.lift)*(1-.095*film)
     const flat=t.flat||0
-    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))
+    t.grip=grade*(1-.67*flat)*t.compound*(front?1:c.rearGrip??1)*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))
     const stiffness=(front?c.frontStiffness:c.rearStiffness)*.5*ratio**.78
-      *(1-.193*dirt-.124*t.wet)*(.8+.2*t.pressureRatio)*(1-.76*flat)*patch**1.19
+      *(snow?t.bite:1-.193*dirt-.124*t.wet)*(.8+.2*t.pressureRatio)*(1-.76*flat)*patch**1.19
     t.angle=align;t.cos=cos;t.sin=sin
     t.vx=vx;t.vy=vy
     if(!t.rolling){
@@ -82,7 +87,7 @@ export function tyreForces(v,hand,p,dt){
     }
     t.muN=t.load*t.grip
     t.roadSpeed=Math.max(3.9,Math.abs(vx))
-    const slipPeak=mix(.11,.185,t.loose)+.022*film+.088*t.lift
+    const slipPeak=(snow?t.peak:mix(.11,.185,t.loose))+.022*film+.088*t.lift
     t.normalizer=1.68/(t.roadSpeed*slipPeak)
     t.sideslip=Math.atan2(vy,t.roadSpeed)
     // Relaxation distance, measured in metres of ground passing the tread.
@@ -99,6 +104,7 @@ export function tyreForces(v,hand,p,dt){
     }
     // A torn hydraulic hose leaves the cable-operated rear brake usable.
     t.brake=t.bare?0:((front?frontBrake:rearBrake)*foot*(1-(t.hose||0))+(!front&&hand?.32*down:0))*(1-t.fade)
+    if(c.arcade&&!t.bare)t.brake=holdBrake(t,c.arcade,hand)
     t.brakeWork=t.slipWork=0
     t.fx=t.fy=t.slip=0
     steps=Math.max(steps,Math.ceil(dt*t.muN*t.normalizer/wheelMass))
@@ -139,7 +145,7 @@ export function tyreForces(v,hand,p,dt){
     v.wheelSpin[i]=t.spin
     v.wheelSteer[i]=t.angle
     const water=t.waterDrag/Math.max(.5,Math.hypot(vx,vy))
-    const soilDrag=t.shoulder*(.067+(t.soil||0)*(.01+.031*t.wet))
+    const soilDrag=t.snow?t.plough:t.shoulder*(.067+(t.soil||0)*(.01+.031*t.wet))
     const flatDrag=((t.flat||0)*.117+soilDrag+.215*(t.armLoss||0)**3)*t.load*clamp(vx/2,-1,1)
     t.bodyX=(t.fx-water*vx-flatDrag)*cos-(t.fy-water*vy)*sin
     t.bodyY=(t.fy-water*vy)*cos+(t.fx-water*vx-flatDrag)*sin
@@ -149,7 +155,7 @@ export function tyreForces(v,hand,p,dt){
     if(Math.abs(t.speed)<Math.abs(vx))lockup=Math.max(lockup,t.slip)
     slide=Math.max(slide,Math.abs(t.sideslip))
     scrub+=t.slipWork
-    drag+=t.load*(.014+.014*dirt+.013*t.shoulder)
+    drag+=t.load*(t.snow?t.roll:.014+.014*dirt+.013*t.shoulder)
   }
   // Sum equal and opposite moments before the two axle contributions so a
   // straight, level run stays exactly centred, even over long integrations.

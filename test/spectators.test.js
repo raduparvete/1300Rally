@@ -130,3 +130,27 @@ test('the articulated spectators keep finite joint transforms and skin weights a
     rig.dispose()
   }
 })
+
+test('nobody watches the winter stage without a hat, gloves and a padded jacket',()=>{
+  const data=readFileSync(new URL('../public/people/profiles.bin',import.meta.url)),hats=new Set()
+  for(const role of ['wave','watch','camera','start','finish'])for(let seed=0;seed<24;seed++){
+    const kit=outfit(8011*seed+role.length,role,true,true)
+    assert.ok(kit.winter&&!kit.knit&&!kit.glasses&&kit.gloves,role)
+    assert.ok(['wool','fur','hood'].includes(kit.headgear),kit.headgear)
+    hats.add(kit.headgear)
+    if(seed>3)continue
+    const cuts=[0,1,2].map(n=>tailoredMesh(kit,data,n))
+    assert.ok(cuts[0].index.count<cuts[2].index.count*.44&&cuts[2].index.count<40000)
+    for(const g of cuts){
+      for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+      const {position,skinIndex,skinWeight}=g.attributes
+      let hem=9
+      for(let i=0;i<position.count;i++){
+        assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-5&&skinIndex.getY(i)<joints.length)
+        if(skinIndex.getX(i)===0&&Math.abs(position.getX(i))>.17)hem=Math.min(hem,position.getY(i))
+      }
+      assert.ok(hem<-.1,`the jacket ends at ${hem.toFixed(3)} m`)
+    }
+  }
+  assert.equal(hats.size,3)
+})

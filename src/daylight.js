@@ -127,6 +127,17 @@ export class Daylight{
       a.opening=.54*(1-passage)
       a.mist=(.00046+.00117*ravine)*(1-.97*passage)
       a.mistSun=.89+ravine*.33
+    }else if(this.track.id==='vidraru'){
+      // The gorge still holds a little of the night's damp. The air over
+      // the lake is clear, and no sun reaches into the tunnels.
+      const gorge=1-smooth(1500,2560,s),dry=1-.97*coverAt(this.track,s)
+      a.opening=.5*dry
+      a.mist=(.00024+.00052*gorge)*dry
+      a.mistSun=.9
+    }else if(this.track.id==='costila'){
+      a.opening=.4
+      a.mist=.00006
+      a.mistSun=.8
     }else if(this.track.id==='apuseni'){
       a.opening=.52
       a.mist=.00079
@@ -140,12 +151,12 @@ export class Daylight{
   }
   front(s,now){
     const a=this.live,b=this.base,fog=this.scene.fog
-    const {rain,wetness,wind,air,drying,ridgeSoak,cloud,fogBank,drift}=now
-    const over=cloud*.86+rain*.14
+    const {rain,snow,wetness,wind,air,drying,ridgeSoak,cloud,fogBank,drift}=now
+    const over=cloud*.86+(rain+snow)*.14
     const sunbreak=(1-over)**2
     const valley=this.track.id==='santa',low=b.density>.003
     const clearSun=Math.max(a.sun,valley?4.65:3.98)
-    Object.assign(a,{rain,wetness,wind,air,drying,ridgeSoak,cloud,fogBank,drift})
+    Object.assign(a,{rain,snow,wetness,wind,air,drying,ridgeSoak,cloud,fogBank,drift})
     a.sun=clearSun*(1-.896*over)
     a.bounce=a.bounce*(1-.21*over)+.12*cloud
     a.environment=a.environment*(1-.31*over)
@@ -160,7 +171,8 @@ export class Daylight{
     }
     a.mistSun=(a.mistSun||.92)*(1-.88*over)
     fog.color.lerp(this.overcast,.61*over)
-    fog.density=b.density*(1-(low?.64:.23)*sunbreak)+.0023*fogBank+.0013*rain
+    // The haze of a winter stage already holds its usual snowfall.
+    fog.density=b.density*(1-(low?.64:.23)*sunbreak)+.0023*fogBank+.0013*Math.max(rain,snow-(b.snow||0))
     this.sun.intensity=a.sun
     this.sun.color.lerp(this.sunny,sunbreak*.33).lerp(this.fill,.84*over)
     this.bounce.intensity=a.bounce

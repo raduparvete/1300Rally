@@ -1,9 +1,9 @@
 import {clamp,mix} from './stages.js'
 import {ticksPerSecond} from './replay.js'
 
-// The six-stage rally has its own total. Leave earlier rallies and
+// The eight-stage rally has its own total. Leave earlier rallies and
 // individual records in the same driver's save.
-export const rallyKey='rally-r8'
+export const rallyKey='rally-r10'
 // Stage PBs are per surface forecast. A mixed event can only beat an
 // event with the same choices on the same legs. Keep both uniform keys
 // backwards compatible in their respective times stores.
@@ -15,10 +15,14 @@ export function eventKey(choices,stageCount){
 export const recordKey=t=>t.recordsId||t.id
 // A revised powertrain starts fresh comparisons only for the affected
 // car. Older records stay in place, as do the paint and car preferences.
-const clockClass=car=>car.dynamics?.timingClass??car.id
+// A Battle car carries its donor's class in its dynamics and keeps its own times.
+const clockClass=car=>car.battle?car.id:car.dynamics?.timingClass??car.id
 export const weatherKey=dynamic=>dynamic?'.weather1':''
-export const timesKey=(car,dynamic=false)=>'times.'+clockClass(car)+weatherKey(dynamic)
-export const lineKey=(car,t,dynamic=false)=>'line.'+clockClass(car)+'.'+recordKey(t)+weatherKey(dynamic)
+// Arcade has more grip and four aids, so its times stand apart. Those driven
+// before there was a choice belong to Simulation and keep their names.
+export const modeKey=easy=>easy?'.arcade1':''
+export const timesKey=(car,dynamic=false,easy=false)=>'times.'+clockClass(car)+weatherKey(dynamic)+modeKey(easy)
+export const lineKey=(car,t,dynamic=false,easy=false)=>'line.'+clockClass(car)+'.'+recordKey(t)+weatherKey(dynamic)+modeKey(easy)
 const millis=t=>Math.round(t*1000)
 const stamp=t=>millis(t)/1000
 export function time(t){
@@ -58,7 +62,10 @@ export function classify(v,records,full,times,stageCount,choices){
   const reference=full?rally?.splits?.map(stamp)||[]:earlier
   let target=before&&stamp(before.time)
   if(full)target=complete?rallyTime(rally):reference.length>=times.length?sum(reference.slice(0,times.length)):undefined
-  if(best)records[key]={time:v.time,splits:[...v.splits]}
+  if(best){
+    records[key]={time:v.time,splits:[...v.splits]}
+    if(v.spec?.setup)records[key].setup=v.spec.setup
+  }
   if(rallyBest)records[totalKey]={time:total,splits:times.map(stamp)}
   const current=full?times.map(stamp):sectorsNow
   return {total,best,rallyBest,complete,times:current,reference,target,previous:before,

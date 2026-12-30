@@ -26,14 +26,18 @@ const paths={
   recover:'<path d="m7 3-4 18M17 3l4 18M12 3v3m0 3v4m0 4v4"/>',
   road:'<path d="M7 3 2 21M17 3l5 18M12 4v3m0 4v3m0 4v3"/>',
   rain:'<path d="M4.6 15.3A4 4 0 0 1 5 7.7a6.4 6.4 0 0 1 12.4.4A3.8 3.8 0 0 1 19 15.4M8 14l-2 5m7-5-3 8m8-8-2 5"/>',
+  snow:'<path d="M12 2v20M3.3 7l17.4 10m0-10L3.3 17M12 6 9.5 3.6M12 6l2.5-2.4M12 18l-2.5 2.4M12 18l2.5 2.4M6.8 9l-3.4.6M6.8 9 5.6 5.7M17.2 15l3.4-.6M17.2 15l1.2 3.3M17.2 9l1.2-3.3M17.2 9l3.4.6M6.8 15l-1.2 3.3M6.8 15l-3.4-.6" stroke-width="1.6"/>',
+  tyre:'<circle cx="12" cy="12" r="9.6"/><circle cx="12" cy="12" r="5.1"/><path d="M12 2.4v2.5m0 14.2v2.5M2.4 12h2.5m14.2 0h2.5M5.2 5.2 7 7m10 10 1.8 1.8m0-13.6L17 7M7 17l-1.8 1.8"/><circle cx="12" cy="12" r=".6"/>',
   sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1V4M12 20v3M1 12h3M20 12h3M4 4l2.2 2.2M17.8 17.8 20 20M4 20l2.2-2.2M17.8 6.2 20 4"/>',
   mountain:'<path d="M2 20 12 3l10 17zm5-9 4 2 3-3 3 2"/>',
+  pad:'<path d="M7 7h10a5 5 0 0 1 4.9 4.1l.9 4.8a2.5 2.5 0 0 1-4.5 1.9L16.2 15H7.8l-2.1 2.8a2.5 2.5 0 0 1-4.5-1.9l.9-4.8A5 5 0 0 1 7 7ZM7.2 9.3v3.4m-1.7-1.7h3.4M15.4 11.9h.1m2.2-1.9h.1"/>',
+  wheel:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M2.7 11h6.9m4.8 0h6.9M12 14.6v6.8"/>',
   mouse:'<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v3"/>',
   arrow:'<path d="M12 19V5m-6 6 6-6 6 6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/>',
   check:'<path d="m4 12 6 6L20 6"/>',
 }
 export function icon(name){return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[name]||''}</svg>`}
-export const flag='<span class="flag" aria-label="Romania"><i></i><i></i><i></i></span>'
+export const flag='<span class="flag" aria-hidden="true"><i></i><i></i><i></i></span>'
 export const badge=`<div class="brand">${wordmark}</div>`
 export {wordmark}

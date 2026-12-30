@@ -5,8 +5,8 @@ import {weatherField} from './highlands.js'
 // so a steep bend can't pull a single patch of lichen up an entire cut.
 export function forestMaterials(w){
   return {
-    mineral:{value:w.texture('/ground/forest_leaves_02_diff.webp')},
-    mineralN:{value:w.texture('/ground/forest_leaves_02_nor_gl.webp',true)},
+    mineral:{value:w.texture('/ground/forest_leaves_02_diff.ktx2')},
+    mineralN:{value:w.texture('/ground/forest_leaves_02_nor_gl.ktx2',true)},
     loam:{value:weatherField(w)}
   }
 }

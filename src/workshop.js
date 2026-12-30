@@ -2,6 +2,7 @@ import {Vehicle,stepSize} from './physics.js'
 import {clamp} from './stages.js'
 import {engineTorque} from './driveline.js'
 import {solveRide} from './runningGear.js'
+import {spoolUp,turboTorque} from './turbo.js'
 import {steerRack} from './rack.js'
 import {frontAngle} from './tyres.js'
 
@@ -26,7 +27,8 @@ export class Workshop {
     const throttle=clamp(v.gas+Math.max(0,c.idle-v.rpm)*.0035,0,1)
     if(v.rpm>=c.redline)v.limiting=true
     else if(v.rpm<c.redline-210)v.limiting=false
-    const combustion=v.limiting?0:engineTorque(v.rpm,c.torque)*throttle
+    if(c.turbo)spoolUp(v,dt,.5)
+    const combustion=v.limiting?0:engineTorque(v.rpm,c.torque)*throttle*(c.turbo?turboTorque(v,v.rpm):1)
     const friction=(omega-c.idle*Math.PI/30)*(.063+.000052*omega+.16*(1-v.gas))
     const torque=combustion-friction+1.4*Math.sin(this.angle*2)
     v.rpm=clamp(v.rpm+dt*torque*30/(Math.PI*c.flywheelInertia),c.idle*.91,c.redline+70)

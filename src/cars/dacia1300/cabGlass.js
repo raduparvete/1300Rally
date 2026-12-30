@@ -1,9 +1,11 @@
+import {bareCabin} from '../wild/stance.js'
+import {maxiSurround} from '../wild/maxi/cabin.js'
 import {cabinFittings} from '../battle/bonnets.js'
 import * as THREE from 'three'
 import { deck } from './extPaint.js'
 import {noseSweep} from './bonnet.js'
 import {screenFrame} from './screenFrame.js'
-import {onScreen} from './linkage.js'
+import {onScreen,classic} from './linkage.js'
 import { glazing } from './exposure.js'
 import {doorOptics} from './mirrorMount.js'
 import {weatherGlass} from './mirrorGlass.js'
@@ -54,8 +56,9 @@ function bonnet(shell, m, entry, wings) {
     tube(wings||shell, m.graphite, .0019, [0, .35, .6, .84, 1].map(t => top(x, t)))
 }
 
-function surround(shell, m, doors) {
+function surround(shell, m, doors, maxi) {
   screenFrame(shell,m)
+  if(maxi)return maxiSurround(shell,m,doors)
   for (const s of [-1, 1]) {
     const corner = .34 + .783 * s
     const side = group(doors.get(s), corner + .009 * s, -.211, -.526)
@@ -85,7 +88,7 @@ function surround(shell, m, doors) {
   for (const x of [-.07, .72]) block(shell, m.headliner, .51, .022, .14, x, .247, -.272, .011)
 }
 
-function windscreen(shell) {
+export function windscreen(shell, link=classic) {
   const map = canvasMap(1536, 480, (ctx, w, h) => {
     const rand = seeded(1970)
     const sky = ctx.createLinearGradient(0, 0, 0, h)
@@ -108,8 +111,8 @@ function windscreen(shell) {
     }
   })
   const mat = new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false })
-  surface(shell,mat,40,4,(u,v)=>onScreen(u*2-1,v))
-  return glazing(mat)
+  surface(shell,mat,40,link===classic?4:16,(u,v)=>link.onScreen(u*2-1,v))
+  return glazing(mat,link)
 }
 
 export function glassAndTrim(shell, m, entry, hood=shell, wings=null, doors) {
@@ -118,7 +121,7 @@ export function glassAndTrim(shell, m, entry, hood=shell, wings=null, doors) {
     m.paint=new THREE.MeshPhysicalMaterial({color:paint.color,roughness:.29,metalness:.18,
       clearcoat:.78,clearcoatRoughness:.17})
   }else bonnet(hood, m, entry, wings)
-  surround(shell, m, doors)
+  surround(shell, m, doors, bareCabin(entry))
   return windscreen(shell)
 }
 
@@ -137,21 +140,26 @@ export function rearview(root, m, family) {
   batch(mirror)
   const sideGlass=glass.clone()
   const truck=family==='pickup'
-  const lens=doorOptics(truck),{width:w,height:h}=lens
+  const early=family==='eleven',lens=doorOptics(truck,false,early),{width:w,height:h}=lens
   const outside=truck?group(root,-.547,-.036,-.616,.029,.619,-.018):
     group(root,-.527,-.101,-.568,.065,.51,-.059)
   outside.name='Driver door mirror'
   if(truck){
-    block(outside,m.bakelite,.153,.219,.054,0,0,-.029,.021)
-    block(outside,m.rubber,.147,.21,.019,0,0,.001,.009)
-    block(outside,m.black,.14,.196,.011,0,0,.006,.005)
-    const arm=[[.014,-.014,-.047],[.036,-.103,-.042],[.045,-.142,-.037],[.077,-.161,-.029],lens.pin]
-    tube(outside,m.bakelite,.014,arm,18,12)
-    block(outside,m.bakelite,.042,.054,.072,...lens.pin,.012)
-    block(outside,m.graphite,.05,.009,.056,.027,-.108,-.034,.004)
+    block(outside,m.bakelite,.136,.197,.05,0,0,-.027,.021)
+    block(outside,m.rubber,.131,.19,.018,0,0,.001,.009)
+    block(outside,m.black,.124,.177,.011,0,0,.006,.005)
+    const arm=[[.004,-.07,-.04],[.005,-.108,-.04],[.024,-.127,-.042],[.074,-.133,-.048],lens.pin]
+    tube(outside,m.bakelite,.0115,arm,18,12)
+    block(outside,m.bakelite,.038,.036,.066,...lens.pin,.012)
+  }else if(early){
+    // Upright chrome head, held in the middle of its back.
+    block(outside,m.bright,.092,.138,.021,0,0,-.0055,.0105)
+    block(outside,m.black,.081,.122,.009,0,0,.006,.0045)
+    tube(outside,m.bright,.0068,[[0,-.004,-.018],[.016,-.034,-.044],[.036,-.076,-.043],lens.pin],14,10)
+    block(outside,m.bright,.024,.021,.062,...lens.pin,.0095)
   }else{
     block(outside,m.bakelite,.145,.09,.024,0,0,-.01,.012)
-    block(outside,m.bright,.142,.087,.013,0,0,.001,.006)
+    block(outside,family==='sport'?m.graphite:m.bright,.142,.087,.013,0,0,.001,.006)
     block(outside,m.black,.136,.081,.009,0,0,.006,.004)
     tube(outside,m.graphite,.008,[[.014,-.011,-.021],[.055,-.052,-.015],[.099,-.096,-.01],lens.pin],12,10)
   }

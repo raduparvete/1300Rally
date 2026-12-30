@@ -158,7 +158,7 @@ test('major water calls align with wet tyre paths and disappear on dry roads',()
       assert.ok(s+sheet[2]>=note.s&&s<note.s+note.len)
       assert.ok(roadWater(readSurvey(waterSurvey(t),s,d),wet)>.55)
     }
-    assert.equal(count,[6,7,0,0,0,7][i])
+    assert.equal(count,[6,7,0,0,0,7,0,6,0,7][i],t.id)
   }
   const t=stages[1]
   assert.equal(waterCall(t,paceNotes(t,3035,24)[0],1)[0],3196)

@@ -131,9 +131,10 @@ export function contactSounds(s,v,inside,mic){
       s.hit(clips.ring,.12+.17*tail.scrape,1.29,.004,tail.x*panScale)
       s.pipeAt=v.elapsed
     }
-    // FieldAudio handles all six cars on the circuit.
+    // FieldAudio handles all six cars on the circuit. A Battle car on a
+    // stage drives alone.
     const lost=missing&~s.lastMissing
-    if(lost&&!v.spec?.battle){
+    if(lost&&!v.track?.circuit){
       const pitch=lost&(parts.bonnet|parts.boot)?.81:1.04
       s.hit(clips.bolt,.49,pitch,.024)
       if(!c.panels?.some(b=>b.knocks&&(lost&b.bit)))s.hit(clips.ring,.31,pitch,.147)

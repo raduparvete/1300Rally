@@ -1,3 +1,4 @@
+import {tr} from '../language.js'
 import {ReplaySession} from '../replayMenu.js'
 import {ticksPerSecond as hz} from '../replay.js'
 import {FieldAudio} from './sound.js'
@@ -15,13 +16,13 @@ export class BattleReplay extends ReplaySession{
   }
   driverPicker(){
     const t=this.tape
-    return `<nav class="followBattle" aria-label="Replay driver">
+    return `<nav class="followBattle" aria-label="${tr('Replay driver')}">
       <div class="battlePaint">
         ${t.entries.map(e=>{
           const {index,car}=e
           const expired=e.outAt!=null&&(e.outAt+1.55)*hz<=t.start
           return `<button data-act="tape:seat-${index}" aria-pressed="${index===t.seat}"
-            title="${caption(e)}" aria-label="Follow ${caption(e)}" ${expired?'disabled':''}
+            title="${caption(e)}" aria-label="${tr('Follow {car}',{car:caption(e)})}" ${expired?'disabled':''}
             style="${colour(car)}">${paintNumber(car)}</button>`
         }).join('')}
       </div>
@@ -37,7 +38,7 @@ export class BattleReplay extends ReplaySession{
     super.updateTime()
     if(!this.readout)return
     const e=this.reader.field.player
-    const action=e.status==='winner'?'Winner':e.status==='eliminated'?'Out':e.status==='retired'?'Retired':'P'+e.place
+    const action=e.status==='winner'?tr('Winner'):e.status==='eliminated'?tr('Out'):e.status==='retired'?tr('Retired'):tr('P{n}',{n:e.place})
     const label=caption(e)+' · '+action
     if(this.readout.textContent!==label)this.readout.textContent=label
   }
@@ -72,7 +73,7 @@ export class BattleReplay extends ReplaySession{
         console.warn('Replay driver unavailable',error)
         if(this.closing)return
         await this.mount(this.reader.field)
-        this.toast('Could not load this car')
+        this.toast(tr('Could not load this car'))
         this.seek=true
       }).finally(()=>{
         this.request=this.loading=null

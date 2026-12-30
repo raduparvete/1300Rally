@@ -1,6 +1,6 @@
 import {battleTracks} from './tracks.js'
 import {raceWeather} from '../forecast.js'
-import {battleCars} from './cars.js'
+import {battleCars,battleDonor} from './cars.js'
 import {BattleRace} from './race.js'
 import {BattleTape} from './tape.js'
 import {BattleHud} from './hud.js'
@@ -16,7 +16,7 @@ export class BattleSession{
     this.store=store
     this.get=get
     const saved=get('battle.setup')
-    const car=battleCars.find(c=>c.id===saved.car)??battleCars.find(c=>c.baseId===donor.id)??battleCars[0]
+    const car=battleCars.find(c=>c.id===saved.car)??battleDonor(donor)??battleCars[0]
     const track=battleTracks.find(t=>t.id===saved.track)??battleTracks[0]
     const difficulty=Number.isInteger(saved.difficulty)&&difficulties[saved.difficulty]?saved.difficulty:1
     this.options={car,track,difficulty,dynamic:!!saved.dynamic,seed:Math.floor(Math.random()*4294967296)}
@@ -30,7 +30,7 @@ export class BattleSession{
     this.hud.clear()
     const {car,track,difficulty,dynamic}=this.options
     this.store('battle.setup',{car:car.id,track:track.id,difficulty,dynamic})
-    return battleMenu(this.options,this.get(battleKey(this.options)))
+    return battleMenu(this.options,this.get(battleKey(this.options)),this.get('settings').driving==='arcade')
   }
   choose(type,arg){
     const value=Number(arg),{car,track,difficulty}=this.options
@@ -46,17 +46,17 @@ export class BattleSession{
   }
   // Serialize asset uploads. Rapid left/right selections only prepare the
   // final grid, and Start waits for that exact set of chassis and scenery.
-  preview(){
+  preview(at=()=>{}){
     if(!this.loading){
       document.body.classList.add('gridBusy')
-      this.loading=this.prepare().finally(()=>{
+      this.loading=this.prepare(at).finally(()=>{
         document.body.classList.remove('gridBusy')
         this.loading=null
       })
     }
     return this.loading
   }
-  async prepare(){
+  async prepare(at){
     const view=this.view
     do{
       const pick=this.options
@@ -64,12 +64,14 @@ export class BattleSession{
       this.pack.detach()
       await view.setCar(pick.car)
       if(this.options!==pick)continue
-      await view.race(pick.track,raceWeather(pick.track,pick.dynamic))
+      await view.race(pick.track,raceWeather(pick.track,pick.dynamic),at)
       if(this.options!==pick)continue
       const race=this.create(pick,true)
       await this.pack.prepare(race)
       if(this.options!==pick)continue
       this.pack.bind(view,race)
+      await view.warm()
+      if(this.options!==pick)continue
       this.race=race
       this.ready=pick
       this.grid.age=0
@@ -103,10 +105,10 @@ export class BattleSession{
       const key=battleKey(this.options)
       const result=recordBattle(this.race,this.get(key))
       this.store(key,result)
-      this.scorecard=podium(this.race,result)
+      this.scorecard=result
     }
     this.draw(0,true)
-    return this.scorecard
+    return podium(this.race,this.scorecard)
   }
   dispose(){
     this.sound.dispose()

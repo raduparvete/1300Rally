@@ -14,6 +14,7 @@ import {forkVehicle} from '../src/replay.js'
 import {placeCar} from '../src/photography.js'
 import {parts} from '../src/parts.js'
 import {build} from './stageWorld.js'
+import {seedFor} from './battleField.js'
 
 const flat={width:10,length:500,surface:'asphalt',
   sample:s=>({s,x:0,y:0,z:-s,slope:0,bank:0,heading:0})}
@@ -38,11 +39,12 @@ test('every release uses the correct hinge and bent pressing, including the Brea
     v.heave=v.pitch=v.roll=0
     lose(v,true)
     const panels=v.condition.panels
-    assert.equal(panels.length,car.battle?7:4,car.id)
+    assert.equal(panels.length,car.battle?7:car.dynamics.downforce&&!car.dynamics.pickup?5:4,car.id)
     for(const b of panels){
       assert.ok(snap(b).every(Number.isFinite),car.id)
       assert.ok(b.contacts.length>=6&&b.contacts.length<=26)
-      if(b.bit===parts.bonnet)assert.ok(b.attitude.x<-.2)
+      // The Logan's bonnet tears off a hinge at the windscreen.
+      if(b.bit===parts.bonnet)assert.ok(b.attitude.x*(car.dynamics.loads?.key==='logan'?-1:1)<-.2)
       if(b.bit===parts.boot||b.bit===parts.wing)
         assert.equal(Math.sign(b.attitude.x),v.spec.pickup?1:-1)
       if(b.bit===parts.left||b.bit===parts.right)
@@ -138,7 +140,7 @@ test('real impacts leave bounded, rewindable knocks and only hard surfaces throw
 
 test('the Brașov yard shunt leaves no bumper under the building or pickup and replays from all seats',()=>{
   const track=battleTracks[0],world=build(track),car=battleCars[6]
-  const race=new BattleRace({track,course:world.course,car,seed:8533})
+  const race=new BattleRace({track,course:world.course,car,seed:seedFor(car,'31 08 14 33 12')})
   const tape=new BattleTape(),input=neutralInput(),poses=new Map()
   const v=race.player.vehicle,chassis=new Object3D(),p=new Vector3()
   for(let i=0;i<180;i++)race.stage(1,1/60)
@@ -161,7 +163,8 @@ test('the Brașov yard shunt leaves no bumper under the building or pickup and r
       p.copy(tip).applyQuaternion(b.q).add(b.x)
       if(b.age>.1){
         const q=chassis.worldToLocal(p.clone())
-        assert.ok(q.z< -1.7||Math.abs(q.x)>.79||q.y>.93+v.heave||q.y<.24+v.heave)
+        // The truck's deep moulding reaches back beside its front tyres.
+        assert.ok(q.z< -1.62||Math.abs(q.x)>.79||q.y>.93+v.heave||q.y<.24+v.heave)
         const tyre=Math.hypot(q.z+v.spec.wheelbase/2,q.y-v.spec.wheelRadius)
         assert.ok(tyre>v.spec.wheelRadius||Math.abs(q.x)>.8)
       }

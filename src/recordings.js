@@ -1,4 +1,3 @@
-import {assetBytes} from './assetBytes.js'
 import {waterSound} from './world/cindrel.js'
 import {cascadeSound} from './world/torrent.js'
 import {gateClips} from './loadBaySound.js'
@@ -9,39 +8,11 @@ import {cabinRecoil} from './cabinRecoil.js'
 import {powerEvents} from './powerSound.js'
 import {tyreVoices} from './surfaceSound.js'
 import {cabinAir} from './cabinSound.js'
-import {sampler} from './takes.js'
 import {landscape,detailSound,thunderSound} from './soundscape.js'
 import {underbodyMix} from './underbodySound.js'
-import {cues} from './soundBank.js'
-export {cues}
 
-export async function fetchRecordings(){
-  return assetBytes('/audio/garage.wav','Sound recordings unavailable')
-}
-
-export function instruments(ctx,data){
-  const header=new DataView(data)
-  const [offset,length]=Object.values(cues).at(-1)
-  if(data.byteLength!==44+2*(offset+length)||header.getUint32(0)!==0x52494646||
-     header.getUint32(8)!==0x57415645||header.getUint32(36)!==0x64617461||
-     header.getUint16(20,true)!==1||header.getUint16(22,true)!==1||
-     header.getUint32(24,true)!==24000||header.getUint16(34,true)!==16||
-     header.getUint32(40,true)!==data.byteLength-44)
-    throw Error('Expected the 1300Rally 24 kHz mono PCM bank')
-  const sounds={}
-  for(const [name,[start,n]] of Object.entries(cues)){
-    const clip=ctx.createBuffer(1,n,24000)
-    const a=clip.getChannelData(0)
-    for(let i=0;i<n;i++)a[i]=header.getInt16(44+2*(start+i),true)/32768
-    sounds[name]=clip
-  }
-  return sounds
-}
-
-export function loadVoices(sound,raw){
-  const clips=instruments(sound.ctx,raw)
+export function loadVoices(sound,clips){
   const takes=sound.takes
-  if(takes)sound.sampler=sampler(takes,clips)
   const start=sound.ctx.currentTime+.019
   const motor=sound.modelled?modelledPowertrain(sound):powertrain(sound,clips,start)
   const surface=tyreVoices(sound,clips,start)
@@ -100,8 +71,10 @@ export function loadVoices(sound,raw){
       const wet=v.wiper.turns<v.wiper.washTo?1:
         Math.min(1,v.climate.rain*(1-(v.cover||0))*(1+Math.abs(v.u)*.019))
       const dt=v.wiper.duration*.5
-      const clip=sound.sampler?.pick(wet<.21?'drywipe':'wiper',v.wiper.strokes)??(forward?clips.swish:clips.return)
-      const strength=cam===0?.081:cam===1?.037:.012
+      // A blade that carries snow drags and scrunches instead of squeaking.
+      const load=v.wiper.snowy?v.wiper.ahead:0
+      const clip=sound.sampler?.pick(load>.06?'snowWipe':wet<.21?'drywipe':'wiper',v.wiper.strokes)??(forward?clips.swish:clips.return)
+      const strength=(cam===0?.081:cam===1?.037:.012)*(load>.06?1+1.9*Math.min(1,load):1)
       sound.hit(clip,strength*(1-.38*wet),clip.duration/dt,0,forward?-.14:.13,sound.weatherBus,0)
       if(!forward)sound.hit(clips.park,strength*.57,1,dt-.049,.11,sound.weatherBus,0)
       else if(v.wiper.mode!==1)sound.hit(clips.relay,strength*.23,1,0,-.16,sound.weatherBus,0)

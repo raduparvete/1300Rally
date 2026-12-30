@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {liaisonLength} from './liaison.js'
@@ -54,6 +55,15 @@ export class RoadHistory{
     const row=Math.floor((wrap(s,this.loop)+this.pad)*this.along)
     const p=this.#pages[Math.floor(row/rows)]
     return p?p.ink[((row%rows)*columns+ix)*4+1]/255:0
+  }
+  // How firmly earlier wheels have pressed the snow here.
+  pressed(s,x){
+    if(!this.revision)return 0
+    const ix=Math.floor(x*this.across+columns/2)
+    if(ix<0||ix>=columns)return 0
+    const row=Math.floor((wrap(s,this.loop)+this.pad)*this.along)
+    const p=this.#pages[Math.floor(row/rows)]
+    return p?p.ink[((row%rows)*columns+ix)*4]/255:0
   }
   dab(s,x,rubber,grit,wet,spread=0){
     const column=x*this.across+columns/2-.5
@@ -112,13 +122,13 @@ export class RoadHistory{
 export function recordRoad(v,dt){
   const road=v.history
   road.land(v.elapsed)
-  if(v.excursion||v.field&&Math.abs(v.offset)>v.track.width*.5+2){
+  const winter=!!v.track.winter
+  if(v.excursion||v.field&&Math.abs(v.offset)>v.track.width*.5+(winter?3.3:2)){
     for(const t of v.tyres)t.lastPrint=null
     return
   }
-  const gravel=v.track.surface==='gravel'
   for(const t of v.tyres){
-    const s=t.station,x=t.across
+    const s=t.station,x=t.across,gravel=winter||isGravel(v.track,s)
     if(s==null||!Number.isFinite(x)||t.normal<.09||t.bare){
       t.lastPrint=null
       continue
@@ -135,7 +145,8 @@ export function recordRoad(v,dt){
     const speed=dist/dt,load=clamp((t.normal-.09)*1.48,0,1)
     const slide=smooth(.82,7.1,Math.abs((t.vx??0)-t.speed)+Math.abs(t.vy??0)*.73)
     const skid=load*(slide*(gravel?.44:1)+(gravel?.5+.24*t.wet:0))
-    const scoop=t.shoulder*load
+    // On a winter road the verge gives up snow, which the spray handles.
+    const scoop=winter?0:t.shoulder*load
     // Dirt sticks longer to a wet tyre. Only a shoulder cut can load the
     // tread, so driving through a previous mark cannot create more material.
     t.coating=clamp((t.coating||0)*(1-Math.min(1,dist*(.16-.079*t.wet)))+dist*scoop*.83,0,1)

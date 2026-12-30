@@ -189,7 +189,7 @@ test('a destroyed engine cuts fuel and torque, winds down, cannot be recovered o
     const v=make(i)
     v.u=25;v.rpm=4990;v.gear=3
     const litres=v.litres
-    hit(v,{x:0,nx:0,closing:22,delta:22,...(v.spec.rearEngine?{z:1.9,nz:-1}:{})})
+    hit(v,{x:0,nx:0,closing:22,delta:22,...(v.spec.rearEngine||v.spec.engineAt?{z:1.9,nz:-1}:{})})
     const reason=v.condition.failure
     assert.match(reason,/Engine/)
     const tape=new RallyTape(),gas={...neutralInput(),gas:1}
@@ -283,16 +283,18 @@ test('a breached cooling pack vents from the installed end at continuous times a
     for(let i=0;i<a.length;i+=16)if(a[i+2]>.0001)points.push([a[i+12],a[i+13],a[i+14]])
     return points
   }
-  for(const entry of cars){
+  // The radiator of the Vârf stands in its bed. Its own tests watch that one.
+  for(const entry of cars.filter(c=>c.dynamics.radiatorAt!=='bed')){
     const v=new Vehicle(stages[0],entry.dynamics)
-    const end=entry.rearEngine?1:-1
+    // Low behind its spoiler, the radiator of the Coastă steams below the lamps.
+    const nose=entry.dynamics.radiatorAt==='nose',end=entry.rearEngine&&!nose?1:-1
     hit(v,{x:.18,y:.62,z:1.955*end,nx:0,nz:-end,closing:12,delta:11})
     v.elapsed=.178
     rig.update(v,car)
     assert.ok(rig.steam.visible,entry.name)
     const plume=centres()
     assert.ok(plume.length>=5)
-    assert.ok(plume.every(([x,y,z])=>z*end>1.6&&x>0&&y>.77))
+    assert.ok(plume.every(([x,y,z])=>z*end>1.6&&x>0&&y>(nose?.37:.77)))
     v.elapsed=95.475
     rig.update(v,car)
     const first=Array.from(rig.steam.instanceMatrix.array)

@@ -23,8 +23,8 @@ function reader(parent,side,suit,m){
   }
 }
 
-export function navigator(parent,m,suit,leather){
-  const body=group(parent)
+export function navigator(parent,m,suit,leather,place=[0,0,0]){
+  const body=group(parent,...place)
   body.name='Co-driver'
   const head=helmet(body,m,true)
   const torso=harness(body,m,suit)
@@ -39,16 +39,17 @@ export function navigator(parent,m,suit,leather){
   return (view,lean,nod,bounce)=>{
     body.visible=!!view.shoulder
     if(!body.visible)return
-    const {steer=0,turnRate=0,time=0,roll=0,pitch=0,track,s=0}=view
+    const {steer=0,turnRate=0,time=0,roll=0,pitch=0,track,s=0,recoil}=view
     const turn=clamp(steer*.68+turnRate*.19,-.49,.49)
     const reading=smooth((Math.sin(time*1.98+.46)+.34)*1.32)*(1-.66*smooth(Math.abs(turnRate)))
     const dip=.03*Math.sin(time*2.7+.3)
     head.position.set(.788-lean*.77,-.022-bounce*.78-reading*.012,.187+nod-.043*reading)
-    head.rotation.set(-.133-.464*reading+pitch,.143-.24*turn+dip,lean*1.69,'YXZ')
+    head.rotation.set(-.133-.464*reading+pitch+(recoil?.pitch??0)*1.2,.143-.24*turn+dip,lean*1.69,'YXZ')
     torso.position.set(.762-.35*lean,-.023-.28*bounce,.084+.37*nod)
     legs.position.x=.729
     book.position.set(.702-.83*lean,-.329-bounce*.84+.007*reading,-.217+nod*.61)
-    book.rotation.set(-.56+dip+.53*pitch,-.074+dip,-.082+roll+.008*Math.cos(time*3.1),'YXZ')
+    book.rotation.set(-.56+dip+.53*pitch+(recoil?.pitch??0)*1.6,-.074+dip,
+      -.082+roll+(recoil?.roll??0)*1.4+.008*Math.cos(time*3.1),'YXZ')
     mark(track,s)
     for(const apply of reach)apply(book,torso)
   }

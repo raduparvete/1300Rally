@@ -2,18 +2,35 @@ import * as T from 'three'
 import {reflectionLayer} from './probe.js'
 import {sunVector} from '../climate.js'
 import {parangRange} from './parangRange.js'
+import {fagarasRange} from './vidraru/ranges.js'
+import {climbRange} from './climb/range.js'
+
+// How far to turn the photographed sky so that its sun stands where the light
+// comes from, and how much lower it was in the photograph.
+function sunTurn(track){
+  const [x,y,z]=sunVector(track),turn=Math.atan2(-74,117)-Math.atan2(z,x)
+  const wanted=Math.atan2(y,Math.hypot(x,z))*2/Math.PI,shown=.314
+  return new T.Vector3(turn/(2*Math.PI),(shown/wanted-wanted)/(1-wanted),.36)
+}
 
 // A distant mountain panorama stays at infinity while the near hills and
 // treeline parallax. Fade the base of the ridges into the stage's own haze.
 export function makeSky(w) {
   const dusk=w.track.id==='berca',works=w.track.id==='brasov'
-  const plateau=w.survey&&!w.alpine||dusk
-  const map=plateau?new T.TextureLoader(w.loader).load(w.steppe||dusk?'/env/steppe-sky.webp':'/env/meadow-sky.webp')
+  const {winter}=w.track
+  const plateau=w.survey&&!w.alpine&&!winter||dusk
+  const map=plateau?new T.TextureLoader(w.loader).load(w.steppe||dusk||w.track.hillclimb?'/env/steppe-sky.webp':'/env/meadow-sky.webp')
     :w.survey?null:new T.TextureLoader(w.loader).load('/env/ridges.webp')
   if(map){
     map.wrapS=T.RepeatWrapping
     if(!plateau)map.colorSpace=T.SRGBColorSpace
   }
+  if(plateau)w.skyMap=map
+  // The clear sky of the photograph is turned to the sun of a hillclimb, and
+  // takes its clouds from the other one.
+  const climb=w.track.hillclimb&&w.survey
+  const fleece=climb?new T.TextureLoader(w.loader).load('/env/meadow-sky.webp'):null
+  if(fleece)fleece.wrapS=T.RepeatWrapping
   const mat=new T.ShaderMaterial({
     defines:w.survey||dusk?{OPEN_SKY:1}:{},
     uniforms:{
@@ -24,6 +41,7 @@ export function makeSky(w) {
       cloudDeck:{value:new T.Vector4()},frontNoise:{value:null},
       opening:{value:0},
       haze:{value:w.scene.fog.color},
+      ...climb?{fleece:{value:fleece},sunTurn:{value:sunTurn(w.track)}}:{},
       reflectedAir:{value:0},
       altitude:{value:w.alpine?.039:.078},
       climate:{value:w.alpine?.65:w.forest?.84:works?.45:.08},
@@ -45,6 +63,10 @@ export function makeSky(w) {
       uniform vec3 skySun;
       uniform float opening,reflectedAir;
       uniform float altitude,climate,axis,daylight,capture,breeze;
+      #ifdef CLIMB
+        uniform sampler2D fleece;
+        uniform vec3 sunTurn;
+      #endif
       #ifdef MOVING_FRONT
         uniform sampler2D frontNoise;
         uniform vec4 cloudDeck;
@@ -63,12 +85,30 @@ export function makeSky(w) {
           // shadows. Compress the sky towards this lower solar elevation.
           st.y+=.81*st.y*(1.-st.y);
         #endif
+        #ifdef CLIMB
+          st.x+=sunTurn.x;
+          st.y*=sunTurn.y+(1.-sunTurn.y)*st.y;
+        #endif
         // Make the texture footprint continuous across the atan seam.
         vec2 du=dFdx(st),dv=dFdy(st);
         du.x-=floor(du.x+.5);
         dv.x-=floor(dv.x+.5);
         vec3 layer=(exp2(textureGrad(landscape,st,du,dv).rgb*8.)-1.)*.125;
         vec3 washed=layer*vec3(.92,.983,1.08);
+        #ifdef CLIMB
+          // Small fair-weather clouds. In the second photograph they stand out
+          // from the veil behind them by being less blue.
+          vec2 cs=vec2(azimuth*2.+sunTurn.z+breeze*.00021,clamp(h*3.1+.05,.01,.97));
+          vec2 cu=dFdx(cs),cv=dFdy(cs);
+          cu.x-=floor(cu.x+.5);cv.x-=floor(cv.x+.5);
+          vec3 fluff=(exp2(textureGrad(fleece,cs,cu,cv).rgb*8.)-1.)*.125;
+          float white=dot(fluff,vec3(.3,.5,.2)),warmth=fluff.r/max(.02,fluff.b);
+          float cover=smoothstep(.80,1.10,warmth)*smoothstep(.52,1.0,white);
+          cover*=smoothstep(.03,.12,h)*(1.-smoothstep(.28,.42,h));
+          float towardSun=max(0.,dot(ray,skySun));
+          vec3 lit=mix(vec3(.80,.87,.97),vec3(1.5,1.46,1.38),smoothstep(.45,1.25,white))*(.80+.4*pow(towardSun,6.));
+          washed=mix(washed,lit,cover*.9);
+        #endif
         #ifdef DAWN
           // Re-light the broken cloud cover. A single analytic source
           // also appears in glass and in the wet-road reflection pass.
@@ -99,12 +139,30 @@ export function makeSky(w) {
         float heading=azimuth+.25;
         vec2 st=vec2(fract(heading+.714+breeze*.000127),clamp(.596+h*.98,.581,.994));
         vec3 layer=texture2D(skyLight,st).rgb;
+        #ifdef SNOW_CLOUD
+          // Snow cloud has no edges, so look at the photographed sky softly.
+          const vec2 blur=vec2(.021,.024);
+          layer=.2*layer+.2*(texture2D(skyLight,st+blur*vec2(1.,.4)).rgb+texture2D(skyLight,st+blur*vec2(-.4,1.)).rgb
+            +texture2D(skyLight,st-blur*vec2(1.,.4)).rgb+texture2D(skyLight,st+blur*vec2(.4,-1.)).rgb);
+        #endif
         float cloudLuma=dot(layer,vec3(.24,.69,.07));
+        #ifdef SNOW_CLOUD
+          // An even deck of snow cloud. It thins a little round the low
+          // sun, and the lit snow below brightens its lower edge.
+          float sunward=max(0.,dot(ray,skySun));
+          vec3 deck=mix(vec3(.66,.695,.76),vec3(.45,.49,.565),smoothstep(.02,.40,h));
+          deck*=.70+.50*smoothstep(.22,1.2,cloudLuma);
+          deck+=vec3(.55,.37,.22)*pow(sunward,9.)+vec3(.27,.165,.085)*pow(sunward,2.6)*(1.-smoothstep(.04,.27,h));
+          vec3 cloudColor=mix(haze,deck,smoothstep(-.012,.088,h));
+          if(capture>.5)cloudColor=mix(vec3(.40,.42,.46),cloudColor,smoothstep(-.05,.05,ray.y));
+          gl_FragColor=vec4(cloudColor,1.);
+        #else
         vec3 storm=mix(layer,vec3(cloudLuma)*vec3(.94,1.,1.05),.78);
         storm=pow(max(vec3(.016),storm*.76),vec3(1.43));
         vec3 cloudColor=mix(haze,storm,smoothstep(-.037,.067,h));
         if(capture>.5)cloudColor=mix(vec3(.034,.033,.024),cloudColor,smoothstep(-.04,.063,ray.y));
         gl_FragColor=vec4(cloudColor,1.);
+        #endif
         #endif
         #else
         vec2 uv=vec2(azimuth+axis,.5+altitude+h*.71);
@@ -179,6 +237,8 @@ export function makeSky(w) {
     side:T.BackSide,depthWrite:false,depthTest:true,
   })
   if(plateau)mat.defines.PLATEAU=1
+  if(climb)mat.defines.CLIMB=1
+  if(winter)mat.defines.SNOW_CLOUD=1
   if(dusk)mat.defines.DUSK=1
   if(w.pass){
     mat.defines.DAWN=1
@@ -209,4 +269,6 @@ export function makeSky(w) {
   sky.frustumCulled=false;sky.renderOrder=900
   w.group.add(sky)
   if(w.pass&&w.survey?.ridges)parangRange(w,mat.uniforms)
+  if(w.track.dam&&w.survey?.ridges)fagarasRange(w,mat.uniforms)
+  if(w.track.hillclimb&&w.survey?.ridges)climbRange(w,mat.uniforms)
 }

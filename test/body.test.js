@@ -1,3 +1,4 @@
+import {steeringColumn} from '../src/cars/dacia1300/seating.js'
 import {Vehicle,stepSize} from '../src/physics.js'
 import {freshCondition,strike,conditionStep} from '../src/damage.js'
 import {Ghost,ghostLayer,ghostFade} from '../src/ghost.js'
@@ -5,11 +6,12 @@ import {stages} from '../src/stages.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {grip} from '../src/cars/dacia1300/crew.js'
-import {Box3, Quaternion, Vector3} from 'three'
+import {Box3, Quaternion, ShaderLib, Vector3} from 'three'
 import {createExterior,tireRadius} from '../src/cars/dacia1300/exterior.js'
 import {profiles,shellFor} from '../src/cars/coachworks/profiles.js'
 import {cars,inLivery} from '../src/cars/index.js'
-import {platePocket,deckSeam,windscreen,panelY} from '../src/cars/dacia1300/extBody.js'
+import {stance} from '../src/cars/wild/stance.js'
+import {platePocket,deckSeam,windscreen,panelY,rearEdge,saloon} from '../src/cars/dacia1300/extBody.js'
 import {backPanel} from '../src/cars/dacia1300/rear.js'
 import {PerspectiveCamera,Group,Raycaster} from 'three'
 import {rearStudy} from '../src/photography.js'
@@ -133,7 +135,8 @@ test('saloon has a recessed plate to the left of the filler, with reverse lenses
   near(platePocket(capX,capY),-.022,.001)
   near(platePocket(.621,.601),0,.001)
   assert.ok(clear.min.y>bumper.max.y&&clear.max.y<cluster.min.y)
-  near(cluster.max.x,.732,.002)
+  // The factory's plan view draws the tail in behind the rear wheels.
+  near(cluster.max.x,.686,.002)
   near(cluster.max.y-cluster.min.y,.094,.002)
   assert.ok(Math.abs(deckSeam(1.53)-deckSeam(2.17))<.01)
   for(const [name,light] of [['Tail lenses','tail'],['Stop lenses','stop'],['Reversing lights','reverse']]){
@@ -154,13 +157,40 @@ test('rear glazing, deck and lamp locations stay in proportion at the rear three
     near(640*(uv.x+1),x,margin)
     near(429*(1-uv.y),y,margin)
   }
-  check(windscreen(1,-.882,.038),444,357,16)
-  check(windscreen(1,.882,.038),884,412,16)
-  check(windscreen(1,-.882,.923),551,243,18)
-  check(windscreen(1,.882,.923),879,260,18)
+  const corner=(s,t)=>windscreen(1,s*(rearEdge(t)-.006),t)
+  check(corner(-1,.038),444,357,16)
+  check(corner(1,.038),884,412,16)
+  check(corner(-1,.923),551,243,18)
+  check(corner(1,.923),879,260,18)
   check(bounds(byName('Rear registration')).getCenter(new Vector3()).toArray(),463,605,15)
   check(cars[0].rearLights.reverse,774,707,16)
   check(cars[0].rearLights.tail,756,659,16)
+})
+
+test('the saloon follows the factory drawing in side view and in plan',()=>{
+  const v=new Vector3(),sheets=[]
+  car.root.updateMatrixWorld(true)
+  car.root.traverse(o=>{if(o.name==='Racing stripes')sheets.push(o)})
+  const skyline=at=>{
+    let top=0
+    for(const o of sheets){
+      const a=o.geometry.attributes.position
+      for(let i=0;i<a.count;i++){
+        v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld)
+        if(Math.abs(v.z-at)<.03)top=Math.max(top,v.y)
+      }
+    }
+    return top
+  }
+  // Height above the road, read from the side elevation.
+  for(const [z,y] of [[-1.5,.888],[-1.1,.929],[0,1.416],[.5,1.431],[1.7,.932],[1.9,.872],[2.1,.81]])near(skyline(z),y,.026)
+  // Half widths, read from the plan. The door pulls stand a little proud.
+  const side=byName('Driver’s livery').geometry.attributes.position
+  for(const [z,x] of [[-1.45,.797],[.6,.8],[1.45,.766],[1.65,.7505],[1.85,.736],[2,.727]]){
+    let wide=0
+    for(let i=0;i<side.count;i++)if(Math.abs(side.getZ(i)-z)<.03)wide=Math.max(wide,Math.abs(side.getX(i)))
+    near(wide,x,.014)
+  }
 })
 
 test('rear running lights, reversing lenses and stop lamps have independent circuits',()=>{
@@ -179,8 +209,31 @@ test('rear running lights, reversing lenses and stop lamps have independent circ
   assert.equal(signal('Reversing lights'),off)
 })
 
+test('the paint of every car takes the light of the lamps over it, chrome and glass do not',()=>{
+  const lit=/#ifndef METAL_TRIM[^#]*outgoingLight\+=diffuseColor\.rgb\*overhead/
+  for(const entry of cars){
+    const model=coachwork(entry.livery),found={}
+    model.root.traverse(o=>{
+      for(const mat of [o.material].flat())if(mat?.userData.roadCoat){
+        const {vertexShader,fragmentShader}=ShaderLib.physical
+        const shader={uniforms:{},vertexShader,fragmentShader}
+        mat.onBeforeCompile(shader)
+        if(!shader.uniforms.overhead)continue
+        const kind=/#define (CLEAR_PANE|METAL_TRIM)/.exec(shader.fragmentShader)?.[1]||(lit.test(shader.fragmentShader)?'paint':'plate')
+        ;(found[kind]??=[]).push(shader.uniforms.overhead.value)
+      }
+    })
+    assert.ok(found.paint?.length>=4&&found.CLEAR_PANE&&found.METAL_TRIM,`${entry.id}: ${Object.keys(found)}`)
+    model.setFinish(null,.3,.2,true,0,null,new Vector3(.4,.24,.1))
+    for(const light of found.paint)assert.deepEqual(light.toArray(),[.4,.24,.1],entry.id)
+    // The showroom has its own lamps.
+    model.setFinish()
+    for(const light of found.paint)assert.equal(light.length(),0,entry.id)
+  }
+})
+
 test('steering passes between gloved hands without a jump or two hands off the rim',()=>{
-  const radius=.188,center=new Vector3(-.35,1.016,-.195)
+  const {radius}=steeringColumn,center=new Vector3(...steeringColumn.centre)
   const a=new Vector3(),b=new Vector3(),last=new Vector3()
   let releases=0
   for(let i=0;i<3200;i++){
@@ -294,7 +347,7 @@ test('all three longitudinal engines fit under the skin and the latch rises clea
   for(const c of cars.filter(car=>!car.livery.family)){
     const ext=coachwork(c.livery),get=name=>ext.root.getObjectByName(name)
     ext.update({open:1,rpm:1200,crank:1})
-    const part=get(motors[c.dynamics.loads.key]),hood=get('Bonnet skin')
+    const part=get(c.dynamics.wild==='lup'?'2.0 16V • 1,998 cc':motors[c.dynamics.loads.key]),hood=get('Bonnet skin')
     assert.ok(part?.visible)
     ext.root.updateMatrixWorld(true)
     const fan=get('Water pump fan')
@@ -612,17 +665,22 @@ test('coachwork puts every tyre on its own contact point and preserves end-to-en
     const p=shellFor(entry.livery)
     const b=bounds(ext.root)
     // The intake is the highest point above the stock cab on the 1304 R.
-    const [length,height]=entry.raid?[4.72,1.614]:({sport:[4.151,1.35],eleven:[3.99,1.41],pickup:[4.674,1.55]})[entry.livery.family]
+    // The Papuc's length includes the tubular guard in front of its plate.
+    const [length,height]=entry.raid?[4.842,1.614]:entry.wild?{maxi:[4.29,1.356],varf:[4.923,1.853],coasta:[3.965,1.372]}[entry.wild]:({sport:[4.151,1.3],eleven:[3.99,1.41],pickup:[4.842,1.55],logan:[4.247,1.534]})[entry.livery.family]
     const box=ext.root.userData.shutterBounds
     assert.ok(box.z<b.min.z-.05&&box.w>b.max.z+.05)
     assert.ok(box.y>=b.max.y+.1&&box.x>Math.max(-b.min.x,b.max.x))
     near(b.max.z-b.min.z,length,.076)
-    near(b.max.y,height,.039)
+    // Published heights leave out the aerial on the Logan's roof.
+    near(p.logan?bounds(get(entry.name+' upper panels')).max.y:b.max.y,height,.039)
     near(b.min.y,0,.005)
     const ghost=new Ghost(ext,entry.dynamics),mesh=ghost.geometry
     mesh.computeBoundingBox()
-    near(mesh.boundingBox.max.y,b.max.y,.024)
-    near(mesh.boundingBox.max.z,b.max.z,.036)
+    // The ghost sinks onto its springs in the shader. It does without tow straps,
+    // and without the megaphone that ends behind the bumper of the Coastă.
+    near(mesh.boundingBox.max.y-(stance[entry.wild]?.drop??0),b.max.y,.024)
+    const back=entry.wild==='coasta'?bounds(get('Rear bumper assembly')):b
+    near(mesh.boundingBox.max.z,back.max.z,['varf','coasta'].includes(entry.wild)?.055:.036)
     near(mesh.boundingBox.min.z,b.min.z,.036)
     assert.ok(mesh.index.array instanceof Uint16Array)
     const {ink,position}=mesh.attributes
@@ -633,7 +691,7 @@ test('coachwork puts every tyre on its own contact point and preserves end-to-en
       if(ink.getY(i))rim=Math.max(rim,Math.abs(position.getX(i)))
     }
     assert.equal(tailLights.size,2)
-    near(2*rim,entry.dynamics.track+entry.dynamics.tyreWidth+.022,.001)
+    near(2*rim,entry.dynamics.track+(entry.dynamics.rearTyreWidth??entry.dynamics.tyreWidth)+.022,.001)
     ghost.dispose()
     for(const sign of [-1,1])for(const end of [-1,1]){
       const ax=get((end<0?'Front':'Rear')+(sign<0?' left':' right'))
@@ -703,14 +761,16 @@ test('sunlit doors, bonnet and roof face outwards under double-sided shadow rend
   }
 })
 
+// The Maxi's bay under the rear lid has tests of its own.
 test('the service view opens the correct end and clears the closed covers on all three engine layouts',()=>{
-  for(const entry of cars.filter(c=>c.livery.family)){
+  for(const entry of cars.filter(c=>c.livery.family&&!c.engineAt)){
     const ext=coachwork(entry.livery,car=>car.update({underside:true,open:0}))
     const p=shellFor(entry.livery)
     const get=n=>ext.root.getObjectByName(n)
     ext.root.updateMatrixWorld(true)
     const mount=get('Engine mounts'),pt=new Vector3()
-    for(const o of [mount.children[0],mount.parent,get('Water pump fan')]){
+    // Neither climber has a fan on its engine: the radiator is at the other end.
+    for(const o of [mount.children[0],mount.parent,...entry.dynamics.radiatorAt?[]:[get('Water pump fan')]]){
       const a=o.geometry.getAttribute('position')
       let gap=Infinity
       for(let i=0;i<a.count;i++){
@@ -723,7 +783,8 @@ test('the service view opens the correct end and clears the closed covers on all
     assert.ok((entry.rearEngine?1:-1)*bounds(mount).getCenter(pt).z>1)
     ext.update({inspection:true,open:1})
     const lid=get('Front bonnet hinges'),boot=get('Boot hinges')
-    near(lid.rotation.x,entry.rearEngine?0:-1.238,.0001)
+    // The Logan's bonnet hinges at the windscreen, the others at the nose.
+    near(lid.rotation.x,entry.rearEngine?0:p.logan?1.02:-1.238,.0001)
     near(boot.rotation.x,entry.rearEngine?-1.605:0,.0001)
     if(entry.pickup){
       const tail=get('Papuc tailgate')
@@ -755,23 +816,26 @@ test('pickup side mouldings clear the two wheel arches and both headlamps are un
     for(const x of [.444,.491,.582]){
       const ray=new Raycaster(new Vector3(x*side,.741,-3),new Vector3(0,0,1))
       const [hit]=ray.intersectObject(shell,true)
-      assert.equal(hit.object.name,'Fluted headlights')
+      assert.equal(hit.object.name,'Headlamp glass')
     }
   }
 })
 
 test('light sources of the newer bodies sit on the lamp glass, which is set back into the Sport mask',()=>{
-  const glass=['Fluted headlights','Driving lights','Auxiliary lights']
+  const glass=['Fluted headlights','Headlamp glass','Driving lights','Auxiliary lights','Clear lamp cover']
   for(const entry of cars.filter(c=>c.livery.family)){
     const ext=coachwork(entry.livery)
     ext.root.updateMatrixWorld(true)
     const front=(x,y)=>new Raycaster(new Vector3(x,y,-3),new Vector3(0,0,1),0,1.6).intersectObject(ext.root,true)
       .filter(h=>h.object.visible)[0]
-    for(const [x,y,z] of entry.headlights){
-      const hit=front(x,y)
+    // A car let down on its springs carries the lamps down with it.
+    const sunk=stance[entry.wild]?.drop??0
+    for(const [x,at,z] of entry.headlights){
+      const y=at-sunk,hit=front(x,y)
       assert.ok(glass.includes(hit.object.name),entry.name+' '+x+' '+hit.object.name)
       near(hit.point.z,z,.012)
-      if(entry.livery.family==='pickup')continue
+      // A shaped lamp has no middle to find: the Papuc's and the Logan's.
+      if(['pickup','logan'].includes(entry.livery.family))continue
       // Planar coordinates put the bulb in the middle of every round lamp.
       near(hit.uv.x,.5,.03);near(hit.uv.y,.5,.03)
     }
@@ -788,8 +852,10 @@ test('a folded rear valance keeps the frame, filler and radiator under the skin 
   for(const entry of cars.filter(c=>c.id==='1300-17'||c.livery.family)){
     const ext=coachwork(entry.livery,o=>o.prepareStage())
     const root=ext.root
-    const engine=root.getObjectByName('Engine bay, radiator and electrical system')
-    assert.ok(engine&&!engine.visible)
+    const engine=root.getObjectByName(entry.engineAt?'Maxi engine bay':'Engine bay, radiator and electrical system')
+    // The cover of the Coastă is always propped open.
+    const seen=entry.wild==='coasta'
+    assert.ok(engine&&engine.visible===seen)
     const ghost=new Ghost(ext,entry.dynamics)
     assert.ok(ghost.geometry.index.count<120000,entry.name+' timing car')
     assert.ok(ghost.geometry.index.array instanceof Uint16Array)
@@ -818,7 +884,7 @@ test('a folded rear valance keeps the frame, filler and radiator under the skin 
     assert.deepEqual(inspect(),before)
     assert.deepEqual(inspect(v.condition),dent)
     ext.update()
-    assert.ok(!engine.visible)
+    assert.ok(engine.visible===seen)
   }
 })
 
@@ -827,6 +893,14 @@ test('the three later bodies keep the proportions measured from photographs of r
   // Sport: 200 mm out of the floor, the R12 front overhang unchanged.
   near(sport.axle*2,2.24,.001)
   near(-sport.nose-sport.axle,1.988-1.2205,.002)
+  // Wings, bonnet and boot are the saloon's own pressings at either end.
+  for(const d of [0,.004,.02,.05,.12,.3,.6]){
+    for(const [z,from] of [[sport.nose+d,-1.988+d],[sport.tail-d,saloon.tail-d]]){
+      near(sport.halfWidth(z),saloon.halfWidth(from),1e-6)
+      near(sport.belt(z),saloon.belt(from),1e-6)
+      near(sport.top(z,.4),panelY(.4,from),1e-6)
+    }
+  }
   // 1100: the engine hangs well behind the rear axle, the nose is short.
   assert.ok(eleven.tail-eleven.axle>-eleven.nose-eleven.axle+.14)
   // The front lid is a clamshell. Its V is lowest between the lamps.

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {lightingMap} from './lightingMap.js'
-import {assetURL} from './assetBytes.js'
+import {loadScan} from './surfaceFiles.js'
 import {WetMirror} from './world/wetMirror.js'
 
 // Put the panoramic capture outside the turntable. Reproject rays from
@@ -63,7 +63,7 @@ const windowShadow=`
       float count=0.,gap=0.;
       for(int i=0;i<8;i++){
         vec2 st=p.xy+d*(.0035*float(i));
-        float delta=max(0.,p.z-unpackRGBAToDepth(texture2D(map,st)));
+        float delta=max(0.,p.z-textureLod(map,st,0.).r);
         gap+=delta;count+=step(.0001,delta);
         d=spin*d;
       }
@@ -72,7 +72,7 @@ const windowShadow=`
       float sum=0.;
       for(int i=0;i<24;i++){
         vec2 st=p.xy+d*(spread*sqrt((float(i)+.5)/24.));
-        sum+=step(p.z,unpackRGBAToDepth(texture2D(map,st)));
+        sum+=step(p.z,textureLod(map,st,0.).r);
         d=spin*d;
       }
       return mix(1.,sum/24.,strength*.87);
@@ -161,16 +161,16 @@ function turntable(photo,stain,normals,axles,hull,reflection){
 // exactly floor level, and keep the reflection out of the paint probe.
 function floorLight(scene,floor,mirror){
   const pose=new T.Matrix4(),lens=new T.Matrix4()
-  let model,gate,open
+  let model,gate,open,doors=0
   mirror.plane.setComponents(0,1,0,0)
   mirror.eye.layers.set(0)
-  return (renderer,camera,quality,car,panels)=>{
+  return (renderer,camera,quality,car,panels,moving=false)=>{
     if(!floor.parent.visible||quality!=='high'){
       mirror.reset()
       return
     }
     camera.updateWorldMatrix(true,false)
-    if(mirror.uniforms.reflectionStrength.value&&model===car&&gate===panels.gate&&open===panels.open&&
+    if(!moving&&mirror.uniforms.reflectionStrength.value&&model===car&&gate===panels.gate&&open===panels.open&&doors===(panels.swung||0)&&
       pose.equals(camera.matrixWorld)&&lens.equals(camera.projectionMatrix))return
     const strength=mirror.projectPlane(camera)
     mirror.reset()
@@ -186,7 +186,7 @@ function floorLight(scene,floor,mirror){
       renderer.render(scene,mirror.eye)
       mirror.uniforms.roadMatrix.value.copy(mirror.project)
       mirror.uniforms.reflectionStrength.value=strength
-      model=car;gate=panels.gate;open=panels.open
+      model=car;gate=panels.gate;open=panels.open;doors=panels.swung||0
       pose.copy(camera.matrixWorld);lens.copy(camera.projectionMatrix)
     }finally{
       floor.visible=true
@@ -226,11 +226,10 @@ function daylight(photo){
 }
 
 export async function lightWorkshop(studio){
-  const tiles=new T.TextureLoader(new T.LoadingManager().setURLModifier(assetURL))
   const [photo,stain,normals]=await Promise.all([
     lightingMap('/env/workshop.hdr'),
-    tiles.loadAsync('/ground/concrete_layers_diff.webp'),
-    tiles.loadAsync('/ground/concrete_layers_nor_gl.webp')
+    loadScan('/ground/concrete_layers_diff.ktx2'),
+    loadScan('/ground/concrete_layers_nor_gl.ktx2')
   ])
   daylight(photo)
   stain.colorSpace=T.SRGBColorSpace

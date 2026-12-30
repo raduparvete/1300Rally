@@ -1,7 +1,10 @@
+import {fitSurfaces} from './surfaceFiles.js'
 import {CarCache} from './carCache.js'
 import {graphicsContext} from './boot.js'
 import {DrivingMirrors} from './rearview.js'
 import {GaragePanels} from './garagePanels.js'
+import {doorStations} from './doorDamage.js'
+import {engineShot} from './inspection.js'
 import {lightWorkshop} from './workshopLight.js'
 import {followFall,liftEye} from './fieldCamera.js'
 import {ChaseClearance} from './chaseClearance.js'
@@ -14,6 +17,8 @@ import {lightingMap} from './lightingMap.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { spectatorLibrary } from './world/spectatorView.js'
 import { createWorld } from './world/index.js'
+import {warmUp} from './warmUp.js'
+import {inSteps,rest} from './steps.js'
 import { loadRange } from './world/relief.js'
 import { stoneLibrary } from './world/stone.js'
 import { woodLibrary } from './world/forestry.js'
@@ -22,11 +27,15 @@ import { crownLibrary } from './world/conifers.js'
 import { Spray } from './weather.js'
 import { Tailpipe } from './tailpipe.js'
 import { Drizzle } from './rain.js'
+import { Snowfall } from './world/winter/snowfall.js'
+import { SnowAir } from './world/winter/snowAir.js'
 import { LensBloom } from './lenses.js'
 import { TitleScene } from './title.js'
 import { Optics,FogLens,DirectPass } from './optics.js'
 import { clamp } from './stages.js'
+import { treadLook } from './tyreSets.js'
 import { localWeather,sunVector } from './climate.js'
+import { roofAt } from './surface.js'
 import { Daylight,shadowWindow } from './daylight.js'
 import { rearStudy,frameSubject,placeCar } from './photography.js'
 import { Still } from './still.js'
@@ -36,7 +45,7 @@ import { FrameBudget,outputSize,samplingPlan,samplingSupport } from './graphics.
 import { Ghost,ghostLayer } from './ghost.js'
 import {RoadsideProbe,reflectionLayer} from './world/probe.js'
 import {shadeLoose} from './world/vehicleShadows.js'
-import {setSunDisc} from './world/shadow.js'
+import {setSunDisc,shadowKind} from './world/shadow.js'
 
 const V=T.Vector3
 function lights(scene,garage=false){
@@ -54,7 +63,7 @@ function lights(scene,garage=false){
   return sun
 }
 const maps={bicaz:'/env/fields.hdr',dobrogea:'/env/steppe.hdr',balea:'/env/rainfront.hdr',
-  santa:'/env/autumn.hdr',apuseni:'/env/fields.hdr',transalpina:'/env/fields.hdr'}
+  santa:'/env/autumn.hdr',apuseni:'/env/fields.hdr',transalpina:'/env/fields.hdr',sighisoara:'/env/rainfront.hdr',vidraru:'/env/fields.hdr',costila:'/env/steppe.hdr',poiana:'/env/steppe.hdr'}
 const cache=new Map()
 function lighting(id){
   if(!cache.has(id)){
@@ -148,10 +157,11 @@ export class RallyRenderer {
   constructor(canvas,light=false,preset='auto',resolution='auto',antialias='auto'){
     const context=graphicsContext(canvas,light)
     const r=this.r=new T.WebGLRenderer({canvas,context,alpha:true})
+    fitSurfaces(r)
     this.maxSide=Math.min(8192,r.capabilities.maxTextureSize,context.getParameter(context.MAX_RENDERBUFFER_SIZE))
     this.light=light
     r.autoClear=false;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
-    r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
+    r.shadowMap.enabled=true;r.shadowMap.type=shadowKind
     this.cam=new T.PerspectiveCamera(63,1,.13,1500)
     this.cam.layers.enable(ghostLayer)
     this.support=samplingSupport(context,r.extensions.has('EXT_color_buffer_float'))
@@ -247,10 +257,15 @@ export class RallyRenderer {
       return
     }
     this.garage=false
+    this.ext.fitTyres?.()
     if(this.support.hdr)this.optics??=new Optics(this.aa)
     await this.title.show(this.r,this.ext,this.car,this.env,this.optics,this.quality)
   }
-  drawCover(dt){
+  drawCover(dt,raised=false){
+    if(raised!==!!this.title.raised){
+      this.title.raised=raised
+      this.title.dirty=true
+    }
     if(!this.light)return this.title.draw(this.r,this.aspect,dt)
     // Same driveable car, without allocating a second world for the menu.
     if(!this.title.dirty&&!this.title.photo)return
@@ -260,7 +275,7 @@ export class RallyRenderer {
     cam.position.set(-5.09,1.52,-8.19)
     cam.lookAt(0,.68,0)
     cam.fov=2*T.MathUtils.radToDeg(Math.atan(Math.max(wide?length/a:5.54/a,3.98)/19.35))
-    cam.setViewOffset(a,1,wide?-.178*a:-.015*a,wide?.032:-.11,a,1)
+    cam.setViewOffset(a,1,wide?-.178*a:-.015*a,wide?.032:raised?.04:-.11,a,1)
     this.studioFrame(cam)
     this.title.dirty=this.title.photo=false
   }
@@ -314,13 +329,16 @@ export class RallyRenderer {
       this.panels=new GaragePanels()
       this.fixed=0;this.orbit=-.82;this.orbitY=.015;this.zoom=1;this.pan=0
     }
+    // Another car or colour rolls in with its doors shut.
+    this.panels.setDoors(doorStations(this.car.dynamics).length>1?[0,1,2,3]:[0,2])
     this.ext.setFinish?.()
+    this.ext.fitTyres?.()
     this.lastInteraction=performance.now()/1000
     this.studio.add(this.ext.root)
     this.studio.userData.footprint.set(this.car.dynamics.track/2,this.car.dynamics.wheelbase/2)
-    const {halfWidth,halfLength,tyreWidth}=this.car.dynamics
+    const {halfWidth,halfLength,tyreWidth,rearTyreWidth=tyreWidth}=this.car.dynamics
     const bounds=this.ext.root.userData.shutterBounds
-    this.studio.userData.hull.set(halfWidth,halfLength,bounds?(bounds.w+bounds.z)*.5:0,tyreWidth)
+    this.studio.userData.hull.set(halfWidth,halfLength,bounds?(bounds.w+bounds.z)*.5:0,rearTyreWidth)
     this.ext.root.visible=true;this.ext.root.position.set(0,-.002,0);this.ext.root.rotation.set(0,0,0)
 
     this.ext.update({...this.panels.pose,steer:this.fixed?0:.12,occupied:false})
@@ -337,8 +355,43 @@ export class RallyRenderer {
     this.ext.update({...this.panels.pose,steer:0,occupied:false})
     document.querySelectorAll('.angles button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.act==='angle:'+angle)))
   }
+  // The setup screen keeps the figures on one side and the car on the
+  // other. It looks along the front tyre, or back at the whole stance.
+  openBench(close){
+    this.showroom()
+    this.fixed=9
+    this.orbit=this.orbitY=0
+    this.closeUp=+close
+  }
+  drawBench(dt,state,close,look){
+    this.closeUp+=(+close-this.closeUp)*(1-Math.exp(-dt*4.2))
+    this.ext.fitTyres?.(look)
+    this.drawGarage(dt,state)
+  }
+  benchView(state){
+    const cam=this.benchCamera??=new T.PerspectiveCamera(30,1,.05,40)
+    const {track,wheelbase}=this.car.dynamics
+    const f=this.closeUp*this.closeUp*(3-2*this.closeUp),mix=(a,b)=>a+(b-a)*f
+    const wide=this.aspect>1.05,fit=wide?Math.max(1,1.78/this.aspect):mix(1.2,.94)/this.aspect
+    const bearing=mix(-1.06,-.79)+this.orbit,rise=clamp(mix(.075,.13)+this.orbitY,.012,1.2)
+    const distance=mix(this.car.pickup?9.5:8.75,2.72)*fit*this.zoom
+    const aim=new V(mix(0,-track*.5-.02),mix(.56,.34),mix(.05,-wheelbase*.5+.04))
+    this.ext.update({...state,...this.panels.pose,occupied:false})
+    cam.position.set(Math.sin(bearing)*Math.cos(rise),Math.sin(rise),-Math.cos(bearing)*Math.cos(rise)).multiplyScalar(distance).add(aim)
+    cam.lookAt(aim)
+    cam.aspect=this.aspect
+    cam.setViewOffset(this.aspect,1,wide?-mix(.207,.184)*this.aspect:-mix(.075,.05)*this.aspect,wide?mix(.092,.078):mix(.283,.29),this.aspect,1)
+    cam.updateProjectionMatrix()
+    this.studioFrame(cam)
+  }
+  // Put the car back on the stage it was taken from.
+  leaveStudio(){
+    this.garage=false
+    this.chaseHeading=null;this.frame=0
+    this.scene.add(this.ext.root)
+  }
   studioFrame(cam){
-    this.studio.userData.floorLight?.(this.r,cam,this.quality,this.ext.root,this.panels.pose)
+    this.studio.userData.floorLight?.(this.r,cam,this.quality,this.ext.root,this.panels.pose,this.fixed===9)
     if(this.optics&&this.quality==='high'){
       this.r.clear()
       this.optics.drawInterior(this.r,this.studio,cam,true)
@@ -351,18 +404,18 @@ export class RallyRenderer {
     const pose=this.panels.pose,open=pose.open
     this.ext.update({...state,...pose,underside:!engine,occupied:false})
     cam.aspect=this.aspect
-    const dpr=Math.max(1,1.36/this.aspect)
-    const elev=engine?clamp(1.075+this.orbitY,.46,1.53):clamp(1.32+this.orbitY,.69,1.555)
-    const bearing=a-Math.PI
-    const {rearEngine,pickup}=this.car
-    const distance=engine?((rearEngine?1.67:1.88)+.76*(1-open))*dpr*this.zoom:
-      Math.max(3.82,(pickup?7.88:7.27)/this.aspect)*this.zoom
-    const radius=distance*Math.cos(elev)
-    const target=engine?new V(.029,pickup?.79:.711,(rearEngine?1.476:pickup?-1.587:-1.46)+this.pan):
-      new V(.02,.261,.052+this.pan)
-    cam.position.set(Math.sin(a)*radius,distance*Math.sin(elev)*(engine?1:-1),-Math.cos(a)*radius).add(target)
+    const target=new V(.02,.261,.052+this.pan)
     cam.up.set(0,1,0)
-    if(!engine)cam.up.set(Math.sin(bearing),0,-Math.cos(bearing))
+    if(engine){
+      const shot=engineShot(this.car,{orbit:a,orbitY:this.orbitY,zoom:this.zoom,pan:this.pan,open,aspect:this.aspect})
+      cam.position.set(...shot.position)
+      target.set(...shot.target)
+    }else{
+      const elev=clamp(1.32+this.orbitY,.69,1.555),bearing=a-Math.PI
+      const distance=Math.max(3.82,(this.car.pickup?7.88:7.27)/this.aspect)*this.zoom,radius=distance*Math.cos(elev)
+      cam.position.set(Math.sin(a)*radius,-distance*Math.sin(elev),-Math.cos(a)*radius).add(target)
+      cam.up.set(Math.sin(bearing),0,-Math.cos(bearing))
+    }
     cam.lookAt(target)
     cam.setViewOffset(this.aspect*1000,1000,(engine?-27:this.aspect>1.3?-62:-38)*this.aspect,engine?6:9,this.aspect*1000,1000)
     cam.updateProjectionMatrix()
@@ -388,7 +441,9 @@ export class RallyRenderer {
     this.studioFrame(cam)
   }
   drawGarage(dt,state=null){
-    const moving=this.panels.advance(dt,this.garageSound)
+    // A door on the car's right is on the left when seen from the front.
+    const across=this.fixed===4?.75*Math.cos(this.orbit):-.6*Math.cos(this.orbit)
+    const moving=this.panels.advance(dt,(cue,side=0)=>this.garageSound?.(cue,side*across))
     const {key,rim,lift,photo,room,neutral}=this.studio.userData
     const engine=this.fixed===6,below=this.fixed===7
     this.studio.environmentIntensity=below?.36:engine?.42:.653
@@ -409,6 +464,13 @@ export class RallyRenderer {
         rim.position.set(-2.51,1.78,3.54)
         rim.intensity=engine?1.52:.88
       }else rim.position.set(1,1,1.8)
+    }
+    if(this.fixed===9){
+      // The windows are behind this side of the car. A lamp on a stand
+      // ahead of the wing shows the tread.
+      key.position.set(-2.7,3.1,-4.3)
+      key.intensity=2.05;rim.intensity=.7
+      return this.benchView(state)
     }
     if(this.fixed===8){
       key.position.set(-2.12,1.79,4.3)
@@ -442,7 +504,7 @@ export class RallyRenderer {
       car.scene.backgroundIntensity=photo?.39:.64
       car.scene.environmentRotation.y=0
       car.lightCabin?.(key.position,1.66,key.color,1.32)
-      car.update({steeringAngle:.274,shake:0})
+      car.update({steeringAngle:.274,shake:0,doors:this.panels.pose.doors})
       car.mirror.visible=false
       if(car.outside)car.outside.visible=false
       if(this.optics&&this.quality==='high'){
@@ -482,13 +544,15 @@ export class RallyRenderer {
     cam.fov=30;cam.lookAt(0,this.car.pickup?.632:.55,0);cam.updateProjectionMatrix()
     this.studioFrame(cam)
   }
-  async race(track,climate=localWeather(track)){
+  // `at` hears how far the work has come, from 0 to 1, by the time it takes.
+  async race(track,climate=localWeather(track),at=()=>{}){
     this.garage=false;this.chaseHeading=null;this.frame=0
     // The Medium title scene also uses the full lighting path.
     if(this.quality!=='high')this.optics?.release()
     this.budget.reset()
     if(this.track!==track||this.climate!==climate){
       this.climate=climate
+      this.track=null
       this.world?.dispose?.()
       this.sun?.shadow.dispose()
       this.crash?.dispose()
@@ -496,11 +560,13 @@ export class RallyRenderer {
       const scene=this.scene=new T.Scene()
       const forest=track.id==='santa'
       scene.fog=new T.FogExp2(climate.fog,climate.density)
+      if(track.winter)scene.fog.color=new SnowAir(climate.fog,this.r)
       scene.background=scene.fog.color
       const [lightMap,elevation,stones,wood,trees,yards,faces]=await Promise.all([
         this.light?this.studio.environment:lighting(track.id==='brasov'?'balea':track.id==='berca'?'dobrogea':track.id),loadRange(track),stoneLibrary(),forest?woodLibrary():null,
         crownLibrary(),track.id==='apuseni'?yardLibrary():null,track.layby?null:spectatorLibrary()
       ])
+      at(.3)
       scene.environment=lightMap
       this.cam.far=elevation?4600:1500
       this.mirrorFar=elevation?4600:380
@@ -519,16 +585,20 @@ export class RallyRenderer {
       bounce.intensity=climate.bounce
       if(this.support.hdr)this.optics??=new Optics(this.aa)
       this.illumination=new Daylight(track,climate,scene,this.sun,bounce)
-      this.world=createWorld(scene,track,this.illumination.live,{survey:elevation,stones,wood,trees,yards,faces});this.track=track
+      this.world=await createWorld(scene,track,this.illumination.live,{survey:elevation,stones,wood,trees,yards,faces,at:done=>at(.3+.5*done)});this.track=track
       this.aimSun=shadowWindow(this.sun,this.sunVector,this.world.shadowCentre)
       this.roadAhead=new V()
       // Image decoding finishes before the timed countdown begins.
       await this.world.ready
-      this.world.prepare(this.r)
+      at(.8)
+      await this.world.prepare(this.r)
+      at(.82)
+      await rest()
       this.spray=new Spray(scene,this.illumination.live,this.car.dynamics)
       this.crash=new CrashEffects(scene,this.world)
       this.halos=null
-      this.drizzle=climate.rain||climate.dynamic?new Drizzle(scene,climate,false,track):null
+      this.drizzle=climate.winter?new Snowfall(scene,climate,track,this.world):
+        climate.rain||climate.dynamic?new Drizzle(scene,climate,false,track):null
     }
     if(!this.halos||this.stageCar!==this.car){
       this.halos?.dispose()
@@ -536,9 +606,11 @@ export class RallyRenderer {
       this.world.fitLighting(this.car,this.ext.root)
       this.halos=new LensBloom(this.scene,this.car)
     }
+    await rest()
     this.cockpit.scene.environment=this.scene.environment
     this.cockpit.scene.environmentIntensity=.24
-    this.ext.prepareStage?.()
+    await inSteps(this.ext.stageSteps())
+    at(.86)
     this.ext.loose?.clear()
     this.spray.clear()
     this.scene.add(this.ext.root)
@@ -546,6 +618,21 @@ export class RallyRenderer {
       this.ghost.root.visible=false
       this.scene.add(this.ghost.root)
     }
+    await this.warm(at)
+    at(1)
+  }
+  // Send whatever is new in the stage and the cabin to the graphics chip.
+  async warm(at=()=>{}){
+    const {direct,cabin,samples}=this.aa,high=!!this.optics&&this.quality==='high'
+    const mist=this.climate.inversion||this.climate.dynamic
+    const on=this.track.sample(5)
+    this.cam.position.set(on.x,on.y+2.4,on.z)
+    this.cam.updateMatrixWorld()
+    // Ground and road read the wide shadow map. Without one they do not draw.
+    this.world.updateSun?.(this.r,this.cam.position,this.quality)
+    await warmUp(this.r,[{scene:this.scene,camera:this.cam}],high||mist||direct!==null,high?samples:direct??0)
+    at(.95)
+    await warmUp(this.r,[{scene:this.cockpit.scene,camera:this.cockpit.camera}],high||direct!==null,high?cabin:direct??0)
   }
   draw(vehicle,requested,dt,shake=1,shot=null,realTime=dt,pace=null){
     const falling=!!vehicle.excursion
@@ -554,6 +641,7 @@ export class RallyRenderer {
     const cut=shoulder!==this.lastShoulder||this.wasFalling!==falling
     this.wasFalling=falling
     const {track,s,yaw}=vehicle,c=this.cam,r=this.r
+    this.ext.fitTyres?.(treadLook(track,vehicle.tyreSet))
     const car=this.ext.root,p=placeCar(car,vehicle),root=car.position
     if(pace&&!this.ghost&&this.ext.silhouette){
       this.ghost=new Ghost(this.ext,this.car.dynamics)
@@ -571,7 +659,8 @@ export class RallyRenderer {
     const rumble=mode?vehicle.impact*Math.sin(vehicle.elapsed*76)*.067+
       (vehicle.scrape||0)*Math.sin(vehicle.elapsed*123)*.006:0
     const jounce=mode?vehicle.shake*.061+vehicle.bump*Math.sin(vehicle.elapsed*78)*.012:0
-    const vibration=(rumble+vehicle.heave*1.16+jounce)*shake
+    const lift=vehicle.spec.rideLift||0
+    const vibration=(rumble+(vehicle.heave-lift)*1.16+jounce)*shake
     car.visible=mode!==0
 
     this.roadAhead.set(root.x+Math.sin(heading)*13,root.y,root.z-Math.cos(heading)*13)
@@ -618,7 +707,7 @@ export class RallyRenderer {
         else local.x+=driverEye.x
       }
       c.position.copy(local.applyQuaternion(car.quaternion).add(root))
-      c.position.y+=vibration
+      c.position.y+=vibration+lift
       const look=hood?this.car.hood.tilt:shoulder?mount.pitch:driverEye.pitch
       c.rotation.set(slope-look+view.pitch*(hood||shoulder?.88:.51)*shake+vibration*.28,
         -heading-(hood?0:shoulder?mount.yaw:glance)+jounce*.087*vehicle.bumpSide*shake,
@@ -636,6 +725,8 @@ export class RallyRenderer {
     const daylight=this.illumination.sample(s,view.rainClock,vehicle.climate)
     const shade=this.bodyShade??=new V()
     this.world.lightAt(root,shade,r.shadowMap.enabled)
+    const glow=this.roofLamps??=new V()
+    this.world.lampsAt?.(root,s,vehicle.offset,glow)
     view.rearCabin=!!shot?.rearCabin
     view.pipe=(this.tailpipe??=new Tailpipe()).step(vehicle,this.car.sound)
     this.pack?.update(this,dt)
@@ -647,7 +738,7 @@ export class RallyRenderer {
     const rearPass=mode?0:this.mirrors.pass(this.frame,this.quality,cut||this.lastMode!==mode)
     if((car.visible||rearPass)&&this.probe){
       const soil=.21+.86*view.film.rear
-      this.ext.setFinish?.(reflection,daylight.wetness,soil,lamps,view.cover,shade)
+      this.ext.setFinish?.(reflection,daylight.wetness,soil,lamps,roofAt(track,s),shade,glow)
     }
     this.ext.update(view,!!rearPass)
     if(this.ext.loose){
@@ -658,9 +749,10 @@ export class RallyRenderer {
     if(this.world.lamps)shadeLoose(this.world.lamps,vehicle,this.pack?.race?.entries,c.position,
       film?shot.ray.time:0,this.ext.loose?.panels)
     this.crash?.update(vehicle,car,film?shot.ray.time:0,this.pack,this.ext.loose)
-    this.drizzle?.update(c,dt,this.quality,r,car,vehicle,lamps,film?shot.ray:null,shot?.broadcast,this.world.lamps)
-    this.halos?.update(car,c,daylight.wetness,view,mode,lamps)
     const post=!!this.optics&&this.quality==='high'
+    this.drizzle?.update(c,dt,this.quality,r,car,vehicle,lamps,film?shot.ray:null,shot?.broadcast,this.world.lamps,
+      post?this.spray?.flecks.layer:null)
+    this.halos?.update(car,c,daylight.wetness,view,mode,lamps)
     this.spray?.update(car,vehicle,mode,dt,r.domElement,c,this.sunVector,post,this.quality,this.pack)
     if(this.spray){
       const pipes=this.pack?.pipes()??[]
@@ -678,7 +770,7 @@ export class RallyRenderer {
     // The cockpit hides the shell but shed parts can still fly across
     // the road. Cache scenery again as soon as the last piece settles.
     r.shadowMap.autoUpdate=refresh||mode!==0||this.lastMode!==mode||!!this.pack||!!this.ext.loose?.changed||!!sceneryMoved
-    const band=!mode&&this.cropCabin!==false?windscreenBand(shoulder,this.aspect,glance):null
+    const band=!mode&&this.cropCabin!==false?windscreenBand(shoulder,this.aspect,glance,vehicle.spec.loads?.key==='logan'):null
     if(post){
       if(cut||mode!==this.lastMode)this.budget.restart()
       const level=this.preset==='auto'&&(!shot||shot.broadcast)?this.budget.observe(realTime):0
@@ -687,7 +779,7 @@ export class RallyRenderer {
         rivals:this.pack?.rivals,lamps:this.world.lamps,
         reset:!!film||!this.frame||cut||shot!==this.lastShot,film
       })
-      this.spray.draw(r,c,this.optics.resolved.texture)
+      this.spray.draw(r,c,this.optics.resolved.texture,this.climate.winter?this.drizzle:null)
       if(film)film.add(r,c)
     }else if(daylight.inversion||daylight.dynamic){
       this.fogLens??=new FogLens(r,this.optics?.mist)
@@ -706,7 +798,7 @@ export class RallyRenderer {
       if(this.cockpit.lightCabin){
         const forest=track.id==='santa',climate=daylight
         const light=this.sunVector.clone().applyQuaternion(car.quaternion.clone().invert())
-        const roof=view.cover||0
+        const roof=roofAt(track,s)
         this.cockpit.lightCabin(light,climate.sun*.89*(1-.88*roof)*(1-shade.y),this.sun.color,
           climate.bounce*(forest?.87:1.04)*(1-.69*roof)*(1-.68*shade.x),
           {car,climate,reflection,shadow:r.shadowMap.enabled?this.sun.shadow:null})

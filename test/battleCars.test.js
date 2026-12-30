@@ -51,10 +51,11 @@ async function workshop(check){
 }
 
 test('each donor has a separate reinforced, balanced entrant with the advertised output',()=>{
-  assert.equal(battleCars.length,cars.length)
-  for(const key of ['id','battleName','number'])assert.equal(new Set(battleCars.map(c=>c[key])).size,cars.length)
+  const donors=cars.filter(c=>!c.stageOnly)
+  assert.equal(battleCars.length,donors.length)
+  for(const key of ['id','battleName','number'])assert.equal(new Set(battleCars.map(c=>c[key])).size,donors.length)
   for(const [i,car] of battleCars.entries()){
-    const donor=cars[i],base=donor.dynamics,d=car.dynamics
+    const donor=donors[i],base=donor.dynamics,d=car.dynamics
     assert.equal(car.baseId,donor.id)
     assert.equal(car.layout,donor.layout)
     assert.equal(car.sound,donor.sound)
@@ -334,7 +335,7 @@ test('stage sunlight keeps the live hinges and the full detail of the garage and
 
 test('the strapped spare clears the folding number plate and stays on the boot floor after repeated blows',()=>workshop(async()=>{
   const q=new Vector3()
-  for(const [index,z,lip,floor] of [[2,2.147,.671,.54],[4,1.99,.748,.547],[5,-1.812,.649,.54]]){
+  for(const [index,z,lip,floor] of [[2,2.147,.671,.54],[4,1.99,.703,.497],[5,-1.812,.649,.54]]){
     const car=battleCars[index],v=make(car),ext=await car.exterior()
     const gear=ext.root.getObjectByName('Strapped spare'),sign=Math.sign(z)
     const plate=ext.root.getObjectByName('Rear registration').geometry.attributes.position

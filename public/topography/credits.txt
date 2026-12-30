@@ -18,6 +18,14 @@ is sampled in polar coordinates and its relief is exaggerated in game.
 bicaz.bin uses tile Copernicus_DSM_COG_10_N46_00_E025_00_DEM.
 dobrogea.bin uses tiles Copernicus_DSM_COG_10_N44_00_E028_00_DEM and
 Copernicus_DSM_COG_10_N45_00_E028_00_DEM.
+sighisoara.bin uses tile Copernicus_DSM_COG_10_N46_00_E024_00_DEM. Roofs and
+tree tops are filtered out of the surface model by tools/sighisoara/hills.mjs.
+vidraru.bin and vidraru-ridges.bin use tile
+Copernicus_DSM_COG_10_N45_00_E024_00_DEM, joined to the road, the gorge
+and the lake bed by tools/vidraru/land.mjs.
+costila.bin, costila-ridges.bin, poiana.bin and poiana-ridges.bin use tile
+Copernicus_DSM_COG_10_N45_00_E025_00_DEM, joined to the roads by
+tools/hillclimbs/land.mjs. Tree tops are filtered out beside Drumul Poienii.
 The centreline, detailed relief and route features are artistic interpretations.
 These stages should not be used for navigation.
 
@@ -29,3 +37,52 @@ S2A_34TGR_20240731_0_L2A (Rânca, Transalpina)
 and S2A_35TPK_20240824_0_L2A (Dobrogea). Cropped and reprojected
 to the local landscape. No online map or imagery service is used during play.
 https://registry.opendata.aws/sentinel-2-l2a-cogs/
+
+Sighișoara
+© OpenStreetMap contributors
+The outlines of buildings, walls, streets and water in sighisoara-town.json,
+the ground cover in sighisoara-land.bin and the route in
+src/route/sighisoara.js are derived from OpenStreetMap data and are
+available under the Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Points were projected to local metres, simplified and moved to the frame of
+the stage by the scripts in tools/sighisoara. Heights, colours, roofs,
+windows and street furniture are original work.
+
+Vidraru
+© OpenStreetMap contributors
+The shore of the lake and the rivers in vidraru-water.json, the ground
+cover in vidraru-land.bin and the road, bridges, tunnels and dam in
+src/route/vidraru.js and tools/vidraru/road.json are derived from
+OpenStreetMap data. So are the river beds, the lake and the line of the
+road in the heights of vidraru.bin. All of these files are available under
+the Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Points were projected to local metres, simplified and moved to the frame of
+the stage by the scripts in tools/vidraru. The concrete, rock faces, tunnel
+linings, walls and trees are original work.
+
+Coștila and Drumul Poienii
+© OpenStreetMap contributors
+The roads in src/route/costila.js, src/route/poiana.js,
+tools/hillclimbs/costila-road.json and tools/hillclimbs/poiana-road.json, the
+line of those roads in the heights of costila.bin and poiana.bin, the ground
+cover in costila-land.bin and poiana-land.bin, and the buildings, streets and
+town walls in poiana-town.json are derived from OpenStreetMap data. All of
+these files are available under the Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Points were projected to local metres, simplified and moved to the frame of
+the stage by the scripts in tools/hillclimbs.
+costila-rocks.bin holds the Sphinx and the rocks of Babele. They are original
+models by tools/hillclimbs/rocks.mjs, shaped by eye after photographs that are
+not included:
+https://en.wikipedia.org/wiki/Sphinx_(Romania)
+https://commons.wikimedia.org/wiki/Category:Babele
+The relay station, the chalet, both towers, the old town of Brașov, walls,
+signs and trees are original work after photographs in these categories:
+https://commons.wikimedia.org/wiki/Category:Coștila_Peak
+https://commons.wikimedia.org/wiki/Category:Black_Tower,_Brașov
+https://commons.wikimedia.org/wiki/Category:White_Tower,_Brașov

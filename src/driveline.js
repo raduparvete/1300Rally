@@ -1,5 +1,7 @@
+import {isGravel} from './surfaces.js'
 import {clamp,mix} from './stages.js'
 import {smooth} from './surface.js'
+import {turboTorque} from './turbo.js'
 
 const rpmPerRad=30/Math.PI
 
@@ -35,9 +37,12 @@ export function selectDrive(v,hand){
     d.coupled=!hand
     return hand?'front':'4x4'
   }
-  if(hand||speed>=40/3.6)d.coupled=false
-  else if(!d.coupled&&speed<34/3.6){
-    const lowGrip=v.track.surface==='gravel'||t.some(w=>w.loose>.4||w.wet>.15||w.water>.15)
+  // Snow lets the axles slip against each other, so the coupling can stay in
+  // for longer than on a hard road.
+  const snow=v.track.winter?30/3.6:0
+  if(hand||speed>=40/3.6+snow)d.coupled=false
+  else if(!d.coupled&&speed<34/3.6+snow){
+    const lowGrip=!!snow||isGravel(v.track,v.s)||t.some(w=>w.loose>.4||w.wet>.15||w.water>.15)
     const mismatch=Math.abs(t[0].speed+t[2].speed-t[1].speed-t[3].speed)*.5
     d.coupled=lowGrip&&mismatch<.85
   }
@@ -57,8 +62,9 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake)){
   const engagement=1-smooth(0,.162,v.clutch)
   const throttle=v.gas*(.03+.97*engagement)
   // Start with a slipping clutch. The throttle pedal sets launch revs,
-  // then the clutch takes the full load once the road catches up.
-  const launch=clamp((rpm-c.idle)/(175+1370*v.gas),0,1.36)
+  // then the clutch takes the full load once the road catches up. A turbo
+  // engine is slipped higher up, where it has something to give.
+  const launch=clamp((rpm-c.idle)/((175+1370*v.gas)*(c.clutchSlip??1)),0,1.36)
   const catchUp=smooth(c.idle-100,c.idle+980,roadRpm)
   const damage=v.condition
   const capacity=mix(104*launch,145,catchUp)*engagement*((c.clutchCapacity??145)/145)*
@@ -68,7 +74,7 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake)){
   if(rpm<c.redline-174)v.limiting=false
   const drag=(6+rpm*.0024)*smooth(c.idle,c.idle+550,rpm)
   const power=v.limiting?0:throttle*(v.condition?.power??1)
-  const torque=power*engineTorque(rpm,c.torque)-(1-power)*drag
+  const torque=power*engineTorque(rpm,c.torque)*(c.turbo?turboTorque(v,rpm):1)-(1-power)*drag
   const flywheel=c.flywheelInertia??.105
   // Correcting one rad/s of difference requires this angular impulse.
   // Transmission losses act on the output when driving, input on overrun.

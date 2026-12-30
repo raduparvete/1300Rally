@@ -1,3 +1,4 @@
+import {isGravel} from '../surfaces.js'
 import * as T from 'three'
 import {stagePoint,clamp} from '../stages.js'
 import {roadHeight,jointHeight} from '../surface.js'
@@ -84,7 +85,7 @@ export function cuttings(w,prints){
   const track=w.track,half=track.width/2
   w.group.add(mesh)
   function point(s,x){
-    const base=stagePoint(track,s,x,roadHeight(x,s,half,w.gravel,track)+jointHeight(track,s))
+    const base=stagePoint(track,s,x,roadHeight(x,s,half,isGravel(track,s),track)+jointHeight(track,s))
     if(Math.abs(x)>half&&w.ground)base.y=Math.max(base.y,w.ground(base.x,base.z))
     return new T.Vector3(base.x,base.y,base.z)
   }

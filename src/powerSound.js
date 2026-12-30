@@ -1,3 +1,4 @@
+import {racing} from './soundProfile.js'
 import {hash} from './variation.js'
 
 const sat=x=>Math.min(1,Math.max(0,x))
@@ -68,7 +69,7 @@ export function powerEvents(s){
       return
     }
     const inside=cam===0,hood=cam===1
-    const race=!!(profile.twinCarbs||profile.sixteenValve)
+    const race=racing(profile)
     const rev=sat((v.rpm-v.spec.idle)/(v.spec.redline-v.spec.idle))
     const strength=sat((v.rpm-1560)/(v.spec.redline*.75-1560))
     const at=Math.round(t*120)+v.gear*4721+(v.soundSeed||0)
@@ -76,7 +77,9 @@ export function powerEvents(s){
     const box=s.space?.shift??s.engineBus
     const open=s.space?.pipe??s.pipe
     // Big carburettors and a short pipe crackle. A road car only mutters.
-    const crack=race?1.9:.85
+    // The Logans are fuel-injected: no gulp, and the catalyst keeps it quiet.
+    const injected=!!profile.logan,cup=profile.logan==='cupa'
+    const crack=race?1.9:cup?.95:injected?.24:.85
     const intake=(inside?1.03:hood?1.28:.65+.27*field.front)*field.inlet
     const exhaust=(inside?.93:hood?.69:1.27-.42*field.front)*field.pipe*(race?1.22:1)
     const mechanical=inside?.81:hood?.49:.31
@@ -130,7 +133,7 @@ export function powerEvents(s){
       const snap=opening>3.5
       if(snap&&!profile.sixteenValve&&r(51)<.74)
         hit('butterfly',.096*gain,1.09,.001,s.inlet,11)
-      hit(profile.twinCarbs?'chokes':'draw',gain*(race?.222:.201),.77+.39*rev,.004,s.inlet,4)
+      hit(profile.twinCarbs||profile.race?'chokes':'draw',gain*(race?.222:injected?cup?.085:.05:.201),.77+.39*rev,.004,s.inlet,4)
       if(snap&&r(52)<.81)
         hit('tipIn',gain*(.105+.072*r(12)),.89+.31*rev,.016+.033*r(7),s.space?.inlet??s.inlet,5)
       opened=t;low=now;drawing=true

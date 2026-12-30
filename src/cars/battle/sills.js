@@ -1,4 +1,5 @@
 import {mix,seq,pi,smooth} from '../dacia1300/extSurface.js'
+import {loganRail} from '../logan/armour.js'
 
 // Four pickup points for jacking and recovery, tucked under the door
 // shuts. The pressed rails can shear from their own side of the floor.
@@ -65,7 +66,8 @@ function slider(b,m,p,s){
 }
 
 export function rubRail(b,m,p,s){
-  if(p?.pickup)slider(b,m,p,s)
+  if(p?.logan)loganRail(b,m,s)
+  else if(p?.pickup)slider(b,m,p,s)
   else rocker(b,m,p,s)
 }
 

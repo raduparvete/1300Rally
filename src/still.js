@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {tr} from './language.js'
 import {OrbitShot,frameSubject} from './photography.js'
 import {clamp} from './stages.js'
 import {PhotoFilm,cameraRay,pupil} from './film.js'
@@ -199,7 +200,7 @@ export class Still extends OrbitShot{
     if(complete&&this.requested){
       this.requested=false
       const label=vehicle.track.name+' '+Math.round(vehicle.s)+'m '+Math.round(this.focal)+'mm'
-      saveFrame(canvas,label,ok=>toast(ok?'Photo captured':'Capture unavailable'))
+      saveFrame(canvas,label,ok=>toast(tr(ok?'Photo captured':'Capture unavailable')))
     }
   }
   dispose(){

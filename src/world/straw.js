@@ -6,8 +6,8 @@ import {point,geometry,noise,color,random} from './core.js'
 import {reflectionLayer} from './probe.js'
 
 export function strawMaterial(w){
-  const mat=new T.MeshStandardMaterial({map:w.texture('/ground/straw.webp'),roughness:.96,
-    normalMap:w.texture('/ground/straw_nor.webp',true),vertexColors:true,side:T.DoubleSide})
+  const mat=new T.MeshStandardMaterial({map:w.texture('/ground/straw.ktx2'),roughness:.96,
+    normalMap:w.texture('/ground/straw_nor.ktx2',true),vertexColors:true,side:T.DoubleSide})
   mat.normalScale.setScalar(.91)
   mat.onBeforeCompile=shader=>receiveLamps(shader,w,1.3)
   return mat

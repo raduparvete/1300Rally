@@ -1,7 +1,11 @@
 import {liveAxle,springPack,propShaft,swingArm,rearDisc} from '../coachworks/axleParts.js'
 import {shellFor} from '../coachworks/profiles.js'
+import {trailingArm,twistBeam,springPan} from '../logan/under.js'
 import {exposedBrake,placeBrake,brokenBall,rearBeamPose} from '../exposedBrake.js'
 import {stubRadius} from '../../hubs.js'
+import {wildBrake} from '../wild/brakes.js'
+import {coilAxle} from '../wild/lup/axle.js'
+import {stance} from '../wild/stance.js'
 import * as T from 'three'
 import {axle} from './extBody.js'
 import {foundry,iron,bright,rubber,galvanised,casting,graphite,alloy,enamel} from './machining.js'
@@ -29,9 +33,9 @@ function rearBeam(){
 }
 
 // X is outboard in the wheel basis. The upright steers without spinning.
-function brakes(front,sport,raid,battle){
+function brakes(front,sport,raid,battle,logan){
   const b=foundry(front?'Front upright and caliper':'Rear hub and backplate')
-  const radius=raid?(front?.14:.127):battle?(front?.127:.111):front?.114:sport?.113:.09
+  const radius=logan?(front?.1295:.1085):raid?(front?.14:.127):battle?(front?.127:.111):front?.114:sport?.113:.09
   if(battle){
     // The open Battle wheels expose the hub and pad carrier. The carrier
     // steers with this upright, clear of the spinning rim and spokes.
@@ -101,20 +105,26 @@ function shaft(){
   return b.finish(.85)
 }
 
-const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),up=vec(0,1,0)
+const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),up=vec(0,1,0),ahead=vec(0,0,1),right=vec(1,0,0)
+const armLength=.42
 const cylinder=new T.CylinderGeometry(1,1,1,9)
 export function articulate(root,shell,wheels,entry){
   const shape=shellFor(entry)
-  const truck=shape?.pickup,swing=shape?.eleven,halfBase=shape?.axle||axle
+  const truck=shape?.pickup,swing=shape?.eleven,twist=shape?.logan,mid=shape?.engineAt==='middle',halfBase=shape?.axle||axle
+  const lup=entry?.wild==='lup',track=lup?stance.lup.track:shape?.track||1.312
   const lift=truck?.079:0,dx=swing?-.034:0
-  const beam=swing?null:truck?liveAxle(shape.track):rearBeam()
+  const beam=swing||twist||mid?null:truck?liveAxle(shape.track):lup?coilAxle(track):rearBeam()
+  // Struts in front, two trailing arms joined by a beam that twists behind.
+  const arms=twist?[-1,1].map(()=>trailingArm(armLength)):null,cross=twist?twistBeam():null,pans=twist?[springPan(),springPan()]:null
   const strut=[coiledStrut(true),truck?null:coiledStrut(false)]
-  const brake=[brakes(true,entry?.works,shape?.raid,entry?.battle),
-    swing?rearDisc():brakes(false,entry?.gordini||truck,shape?.raid,entry?.battle)]
+  const brake=mid||shape?.wild==='varf'?[wildBrake(true),wildBrake(false,!mid)]:[brakes(true,entry?.works,shape?.raid,entry?.battle,twist),
+    swing?rearDisc():brakes(false,entry?.gordini||truck,shape?.raid,entry?.battle,twist)]
   const bare=[exposedBrake(entry,true),exposedBrake(entry,false)]
   const drive=swing?swingArm():shaft()
   const packs=truck?[springPack(-1),springPack(1)]:null
-  const cardan=truck?[propShaft('Forward propeller shaft'),propShaft('Rear propeller shaft')]:null
+  // Gearbox flange and centre bearing, in the body.
+  const line=truck?[[0,.354,-.715],[0,.357,.14]]:lup?[[0,.32,-.611],[0,.29,.06]]:null
+  const cardan=line?[propShaft('Forward propeller shaft'),propShaft('Rear propeller shaft')]:null
   const moving=new T.Group()
   moving.name='Suspension and steering'
   const rods=new T.InstancedMesh(cylinder,new T.MeshStandardMaterial({metalness:.59,roughness:.43}),48)
@@ -124,12 +134,13 @@ export function articulate(root,shell,wheels,entry){
   rods.frustumCulled=false
   moving.add(rods)
   if(beam)moving.add(beam)
+  if(twist)moving.add(...arms,cross,...pans)
   if(cardan)moving.add(...cardan)
   root.add(moving)
   const rack=wheels.map(({hub,end,s})=>{
     const coil=strut[+(end>0)]?.clone()
     const leaves=truck&&end>0?packs.map(part=>part.clone()):null
-    const half=(swing?end>0:end<0)?drive.clone():null
+    const half=(swing||mid?end>0:end<0)?drive.clone():null
     const clamp=brake[+(end>0)].clone()
     const stub=bare[+(end>0)].clone()
     // Left-hand wheel has a 180° rotation. Keep both steering arms aft.
@@ -142,7 +153,7 @@ export function articulate(root,shell,wheels,entry){
   })
   const mat=new T.Matrix4(),transform=new T.Matrix4()
   const v=vec(),centre=vec(),scale=vec(),q=new T.Quaternion(),A=vec(),B=vec(),C=vec()
-  const shaftRoll=new T.Quaternion(),pin=vec()
+  const shaftRoll=new T.Quaternion(),pin=vec(),low=vec(),ends=[vec(),vec()]
   let at=0,painted=false
   const body=(p,x,y,z)=>p.set(x,y,z).applyMatrix4(transform)
   const mount=(piece,a,b)=>{
@@ -170,12 +181,12 @@ export function articulate(root,shell,wheels,entry){
     pivot.updateMatrix()
     shell.updateMatrix()
     transform.multiplyMatrices(pivot.matrix,shell.matrix)
-    if(beam)rearBeamPose(beam,wheels,shape?.track||1.312)
-    if(truck){
+    if(beam)rearBeamPose(beam,wheels,track)
+    if(cardan){
       pin.set(0,0,-.19).applyMatrix4(beam.matrix)
       const phase=(wheels[1].rolling.rotation.x-wheels[3].rolling.rotation.x)*.5*41/9
       shaftRoll.setFromAxisAngle(up,phase)
-      mount(cardan[0],body(A,0,.354,-.715),body(B,0,.357,.14))
+      mount(cardan[0],body(A,...line[0]),body(B,...line[1]))
       mount(cardan[1],B,pin)
       for(const shaft of cardan)shaft.quaternion.multiply(shaftRoll)
     }
@@ -188,7 +199,25 @@ export function articulate(root,shell,wheels,entry){
       if(end<0){
         hub.updateMatrix()
         const wheel=(x,y,z)=>B.set(-x,y,z*s).applyMatrix4(hub.matrix)
-        if(half)mount(half,body(A,s*.167,.297+lift,-halfBase),wheel(.094,0,0))
+        if(half)mount(half,twist?body(A,s<0?-.268:.02,.315,-1.36):body(A,s*.167,.297+lift,-halfBase),wheel(.094,0,0))
+        if(twist){
+          // Pressed lower arm, ball joint, strut with its coil, track rod and
+          // the drop link of the anti-roll bar.
+          wheel(.085,stub.visible?brokenBall:-.088,0)
+          // With the wheel gone the car rests on its hub. The arm stays off the road.
+          const least=stub.visible?hub.position.y-stubRadius+.03:-1
+          const inboard=z=>{body(A,s*.42,.226,z);A.y=Math.max(A.y,least);return A}
+          for(const z of [-1.4,-1.23])link(inboard(z),B,z<-1.3?.015:.019,pressed)
+          inboard(-1.315);link(A,C.copy(A).lerp(B,.6),.024,pressed)
+          wheel(.098,.03,.0);body(A,s*.56,.86,-1.3)
+          const foot=low.copy(B)
+          link(foot,C.copy(foot).lerp(A,.52),.026,enamel);link(A,C.copy(A).lerp(foot,.52),.011,bright)
+          mount(coil,C.copy(foot).lerp(A,.5),A)
+          wheel(.09,.03,.122);link(body(A,s*(.43)+.07*Math.sin(hub.rotation.y-(s<0?Math.PI:0)),.318,-1.17),B,.0085,galvanised)
+          link(C.copy(foot).lerp(body(A,s*.56,.86,-1.3),.12),body(A,s*.47,.25,-1.2),.006,galvanised)
+          if(s<0)link(body(A,-.47,.25,-1.2),body(B,.47,.25,-1.2),.011,pressed)
+          continue
+        }
         for(const upper of [false,true]){
           const y=upper?.11:stub.visible?brokenBall:-.11,h=upper?.424:.202,z=upper?.136:.177
           wheel(.099,y,y*.062)
@@ -214,6 +243,51 @@ export function articulate(root,shell,wheels,entry){
         body(A,s*(.443+dx),.735+lift,-halfBase)
         mount(coil,B,A)
         shock(B,A,.021)
+      }else if(mid){
+        // Double wishbones, a toe link and a coil-over ahead of the shaft. The
+        // front leg of the lower arm bends outwards to carry the coil.
+        hub.updateMatrix()
+        const wheel=(x,y,z)=>B.set(-x,y,z*s).applyMatrix4(hub.matrix)
+        mount(half,body(A,s*.167,.297,halfBase),wheel(.094,0,0))
+        const least=stub.visible?hub.position.y-stubRadius+.024:-1
+        for(const upper of [false,true]){
+          wheel(.099,upper?.11:stub.visible?brokenBall:-.11,0)
+          for(const d of [-1,1]){
+            body(A,s*(upper?.36:.33),upper?.4:.205,halfBase+d*(upper?.12:.17))
+            if(!upper)A.y=Math.max(A.y,least)
+            if(upper||d>0){link(A,B,upper?.016:.0205,pressed);continue}
+            low.copy(B).lerp(A,.35);low.z-=.07
+            link(A,low,.0205,pressed)
+            link(low,B,.0205,pressed)
+          }
+        }
+        body(A,s*.34,.27,halfBase+.19)
+        wheel(.103,-.02,.127)
+        link(A,B,.0097,galvanised)
+        low.y+=.02
+        mount(coil,low,body(A,s*.478,.7,halfBase-.13))
+        shock(low,A,.021)
+      }else if(twist){
+        const n=+(s>0),bush=body(A,s*.575,.292,.9)
+        hub.updateMatrix()
+        B.set(-.127,0,0).applyMatrix4(hub.matrix)
+        const arm=arms[n]
+        arm.position.copy(bush)
+        arm.quaternion.setFromUnitVectors(ahead,v.subVectors(B,bush).normalize())
+        arm.scale.z=bush.distanceTo(B)/armLength
+        // Spring seat on the inside of the arm, damper behind the wheel.
+        ends[n].copy(bush).lerp(B,.34)
+        low.copy(bush).lerp(B,.52);low.x-=s*.1;low.y-=.03
+        pans[n].position.copy(low)
+        link(low,C.copy(bush).lerp(B,.5),.022,pressed)
+        mount(coil,low,body(A,s*.456,.44,1.115))
+        C.copy(B);C.x-=s*.03;C.z+=.05;C.y-=.03
+        shock(C,body(A,s*.545,.66,1.31),.021)
+        if(n){
+          v.subVectors(ends[1],ends[0])
+          cross.position.copy(ends[0]);cross.scale.x=v.length()
+          cross.quaternion.setFromUnitVectors(right,v.normalize())
+        }
       }else if(swing){
         // No connecting beam. Ride and camber move each stub around the
         // trunnion at the side of the transaxle.
@@ -244,7 +318,8 @@ export function articulate(root,shell,wheels,entry){
         mount(coil,B,body(A,s*.454,.431,1.21))
         B.set(.51*s,-.04,.013).applyMatrix4(beam.matrix)
         shock(B,body(A,s*.494,.516,1.327),.018)
-        B.set(s*.061,-.003,-.051).applyMatrix4(beam.matrix)
+        if(lup)B.set(s*.061,.052,-.062).applyMatrix4(beam.matrix)
+        else B.set(s*.061,-.003,-.051).applyMatrix4(beam.matrix)
         link(B,body(A,s*.245,.303,.786),.018)
       }
     }

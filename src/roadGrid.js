@@ -1,6 +1,8 @@
 import {mix} from './stages.js'
 import {liaisonLength} from './liaison.js'
-import {smooth,bedSample,roadHeight,jointHeight,hollowDepth} from './surface.js'
+import {isGravel} from './surfaces.js'
+import {smooth,deckAt,bedSample,roadHeight,jointHeight,hollowDepth} from './surface.js'
+import {snowDepth} from './snow.js'
 
 export function cavity(h,d,s,base,gravel,out={}){
   const {bowl,depth,lip}=hollowDepth(h,d,s,gravel,out)
@@ -39,15 +41,17 @@ function spans(a,b){
 // No dependency on a scene or a mesh. The road builder and the loose-part
 // solver request the same rows and vertices independently.
 export function roadGrid(track,damage){
-  const gravel=track.surface==='gravel',half=track.width*.5
-  const N=gravel?36:track.circuit?28:14
+  const half=track.width*.5
+  const N=track.surface!=='asphalt'?36:track.circuit?28:14
   const lanes=Array.from({length:N+1},(_,i)=>half*(2*i/N-1))
-  const across=[-half-2.4,-half-1.6,-half-.93,-half-.32,...lanes,
-    half+.32,half+.93,half+1.6,half+2.4]
+  // Ploughed banks need more columns than a trimmed verge.
+  const beyond=track.winter?[.15,.3,.46,.62,.8,.98,1.18,1.4,1.64,1.95,2.4]:[.32,.93,1.6,2.4]
+  const across=[...beyond.map(t=>-half-t).reverse(),...lanes,...beyond.map(t=>half+t)]
   const uniform=spans(across,across)
   function join(a,b){
     return a===across&&b===across?uniform:spans(a,b)
   }
+  // In the order that the surface is laid: gives [start,end] of each length.
   function strips(emit){
     const apron=track.circuit?0:88
     for(let s=track.circuit?0:-82;s<track.length+apron;s+=184)
@@ -72,11 +76,11 @@ export function roadGrid(track,damage){
     const p=track.sample(s)
     const local=holes.filter(h=>Math.abs(h.s-s)<h.b*1.71)
     const columns=local.length?subdivide(across,local,'d','a',-half,half):across
-    const span=track.bridge
-    const deck=span?smooth(-1.5,0,Math.min(s-span[0],span[1]-s)):0
+    const deck=deckAt(track,s)
     return {s,p,local,columns,deck,co:Math.cos(p.heading),si:Math.sin(p.heading)}
   }
   function vertex({s,p,local,deck,co,si},d,ground,out={}){
+    const gravel=isGravel(track,s)
     bedSample(s,d,half,gravel,out,track)
     if(track.layby){
       const bowl=((d+1.44-.13*Math.sin(1.6*s))/1.37)**2+((s-1.08)/4.2)**2
@@ -91,7 +95,8 @@ export function roadGrid(track,damage){
       const base=roadHeight(Math.sign(d)*half,s,half,gravel,track)
       y=y+base-.028*edge
       const blend=smooth(.5,2.22,edge)*(1-deck)
-      if(ground&&blend)y=mix(y,ground(x,z)-.04,blend)
+      // The steep banks of the hillclimbs need it deeper to stay covered.
+      if(ground&&blend)y=mix(y,ground(x,z)-(track.hillclimb?.17:.04),blend)
       // Bury the final row beyond the visible circuit shoulder.
       if(track.circuit&&edge>2.2)y-=.1
     }else y+=out.height+jointHeight(track,s)
@@ -103,6 +108,7 @@ export function roadGrid(track,damage){
       out.y=y
       out.bowl=out.rim=out.pool=0
     }
+    if(track.winter)out.y+=h?Math.min(.012,snowDepth(track,s,d)):snowDepth(track,s,d)
     return out
   }
   return {N,across,join,strips,section,row,vertex}

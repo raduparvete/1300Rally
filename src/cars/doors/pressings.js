@@ -22,14 +22,17 @@ export function apertures(p){
       [1.098,.721],[1.104,.849],[1.075,.94]])
     return {bottom,front,centre,back}
   }
-  const bottom=p.floor(0)+(p.sill||.061),a=p.front[0],z=p.post[0]
-  const start=d=>p.eleven?Math.max(a-.04,a-d):a-d
+  if(p.apertures)return p.apertures
+  if(p.cuts){
+    // Above the fold the wing ahead of the door belongs to the front lid.
+    const {front,centre,back}=p.cuts
+    return {bottom:front[0][1],front:reveal(front),centre:reveal(centre),back:back?reveal(back):null,lid:p.fold}
+  }
+  const bottom=p.floor(0)+(p.sill||.061),a=p.front[0],z=p.post[0],start=d=>a-d
   const front=reveal([[a-.019,bottom],[start(.048),bottom+.056],
     [start(.059),p.crease(a)-.021],[start(.048),p.crease(a)+.061],[a,p.belt(a)]])
   const centre=reveal([[z-.031,bottom],[z+.008,bottom+.028],[z+.022,p.crease(z)],[z,p.belt(z)]])
-  const back=p.eleven?reveal([[.655,bottom],[.697,bottom+.034],[.724,.35],[.768,.466],[.808,.579],
-    [.832,.69],[.833,.79],[p.quarter[0]+.023,p.belt(p.quarter[0])]]):null
-  return {bottom,front,centre,back}
+  return {bottom,front,centre,back:null}
 }
 
 // Keep the panel's original chart, vertex normals and diagonals. Cutting
@@ -83,7 +86,7 @@ function patch(){
       g.setAttribute('uv',new Float32BufferAttribute(uv,2))
       g.normalizeNormals()
       g.setIndex(index)
-      if(low.length)g.userData.doorLOD=low
+      if(low.length)g.userData.far=low
       b.add(mat,g)
     }
   }
@@ -95,7 +98,7 @@ function select(list,max){
 }
 
 export function divide(body,slots,profile,compact,mat,columns,rows,point,texture,normal){
-  const {bottom,front,centre,back}=profile
+  const {bottom,front,centre,back,lid}=profile
   const fixed=patch(),forward=patch(),rear=patch()
   const tri=(a,b,c,far)=>{
     const points=[a,b,c]
@@ -105,7 +108,7 @@ export function divide(body,slots,profile,compact,mat,columns,rows,point,texture
     for(const key of [8,9,10]){
       if(poly.every(v=>v[key]>=0))continue
       const [inside,outside]=split(poly,key)
-      fixed.put(outside,far)
+      if(key!==9||!lid||outside.some(v=>v[1]<lid(v[2])-.0002))fixed.put(outside,far)
       if(inside.length<3)return
       poly=inside
     }

@@ -108,15 +108,15 @@ const air=/*glsl*/`
 `
 
 export function shadePastures(mat,w){
-  mat.map=w.texture('/ground/leafy_grass_diff.webp')
-  mat.normalMap=w.texture('/ground/leafy_grass_nor_gl.webp',true)
+  mat.map=w.texture('/ground/leafy_grass_diff.ktx2')
+  mat.normalMap=w.texture('/ground/leafy_grass_nor_gl.ktx2',true)
   mat.normalScale.set(.66,.66)
   const uniforms={
-    pastureDetail:{value:w.texture('/ground/grass_ground_diff.webp')},
-    cutHay:{value:w.texture('/ground/withered_grass_diff.webp')},
-    hayN:{value:w.texture('/ground/withered_grass_nor_gl.webp',true)},
-    laneBase:{value:w.texture('/ground/grass_path_3_diff.webp')},
-    laneDetail:{value:w.texture('/ground/grass_path_3_nor_gl.webp',true)},
+    pastureDetail:{value:w.texture('/ground/grass_ground_diff.ktx2')},
+    cutHay:{value:w.texture('/ground/withered_grass_diff.ktx2')},
+    hayN:{value:w.texture('/ground/withered_grass_nor_gl.ktx2',true)},
+    laneBase:{value:w.texture('/ground/grass_path_3_diff.ktx2')},
+    laneDetail:{value:w.texture('/ground/grass_path_3_nor_gl.ktx2',true)},
     heathNoise:{value:weatherField(w)},localLand:{value:coverTexture(w)}
   }
   mat.onBeforeCompile=shader=>{

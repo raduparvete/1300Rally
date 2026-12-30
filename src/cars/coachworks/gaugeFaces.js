@@ -12,14 +12,14 @@ export function reading([lo,hi,a,b],value){
   return grad*(a+(b-a)*Math.max(0,Math.min(1,(value-lo)/(hi-lo))))
 }
 const ink='#e1ddc6',alert='#c5563a'
-function drawArc(c,r,start,end,w,col){
+export function drawArc(c,r,start,end,w,col){
   c.strokeStyle=col
   c.lineWidth=w
   c.beginPath()
   c.arc(0,0,r,(start-90)*grad,(end-90)*grad)
   c.stroke()
 }
-function letters(c,text,x,y,size,color=ink,bold=false){
+export function letters(c,text,x,y,size,color=ink,bold=false){
   c.textAlign='center'
   c.textBaseline='middle'
   c.font=(bold?'bold ':'')+size+'px Arial, sans-serif'

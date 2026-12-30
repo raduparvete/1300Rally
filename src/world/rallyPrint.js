@@ -79,14 +79,14 @@ export function rallyPrint(track){
     })
     tile('route',cream,()=>{
       rect(21,22,989,12,red)
-      text(track.circuit?'CUPA':'RALIUL',68,128,255,68,red,bold)
+      text(track.circuit||track.hillclimb?'CUPA':'RALIUL',68,128,255,68,red,bold)
       text(track.circuit?name:'CARPAȚILOR',363,128,591,67,navy,bold)
       rect(68,164,894,6,red)
       rect(68,184,898,10,navy)
     })
     tile('club',cream,()=>{
       rect(14,15,597,211,red)
-      text('P.S. '+track.number,160,84,301,52,cream,bold)
+      text((track.hillclimb?'COASTĂ ':'P.S. ')+track.number,160,84,301,52,cream,bold)
       text(name,33,185,550,78,cream)
     })
     tile('flag',cream,(w,h)=>stripes.forEach((v,i)=>rect(Math.floor(i*w/3),0,w/3+1,h,v)))

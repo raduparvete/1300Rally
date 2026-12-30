@@ -1,3 +1,4 @@
+import {aft} from './soundProfile.js'
 import {hash,drift} from './takes.js'
 import {bedGain} from './placeCues.js'
 const sat=x=>Math.min(1,Math.max(0,x))
@@ -7,32 +8,36 @@ const sat=x=>Math.min(1,Math.max(0,x))
 // The Păltiniș creek already follows the listener via waterSound.
 export const landscapes={
   balea:'alp',transalpina:'pass',santa:'forest',brasov:'woods',
-  apuseni:'pasture',bicaz:'gorge',dobrogea:'steppe',berca:'hills'
+  apuseni:'pasture',bicaz:'gorge',dobrogea:'steppe',berca:'hills',sighisoara:'winter',vidraru:'beech',costila:'plateau',poiana:'october'
 }
+// At Vidraru the road leaves the trees for the open crest of the dam.
+export const landscapeAt=(track,s=0)=>track.dam&&s>track.dam.crest[0]&&s<track.dam.crest[1]+8?'lake':landscapes[track.id]
 // Wind keeps blowing in the rain. Birds, bells and crickets fall quiet.
-const windy=new Set(['alp','pass'])
+const windy=new Set(['alp','pass','lake','beech','plateau'])
 
 export function landscape(s,route){
-  const sounds=new Map()
   // Both ears start on one audio sample and share one rate from then on.
   function open(name){
-    if(!sounds.has(name)){
-      const pair=s.takes.places?.[name]?.[0]
-      const now=s.renderTime??s.ctx.currentTime
-      sounds.set(name,pair?.map((buffer,i)=>s.loop(buffer,route(i?.93:-.93),now)))
-    }
-    return sounds.get(name)
+    const pair=s.takes.places?.[name]?.[0]
+    const now=s.renderTime??s.ctx.currentTime
+    return pair?.map((buffer,i)=>s.loop(buffer,route(i?.93:-.93),now))
   }
   let previous,bed
   return (set,ear,inside,time,rain,speed)=>{
-    const scene=landscapes[ear.track.id]
+    const scene=landscapeAt(ear.track,ear.s)
     if(scene!==previous){
-      if(bed)for(const voice of bed)set(voice.gain,0,.16)
+      if(bed)for(const voice of bed){
+        set(voice.gain,0,.16)
+        voice.stop?.((s.renderTime??s.ctx.currentTime)+1)
+      }
       previous=scene
-      bed=scene&&open(scene)
+      bed=null
     }
+    // The recording can arrive a moment after the stage.
+    if(scene&&!bed)bed=open(scene)
     if(!bed)return
-    const base=bedGain*(inside?.047:.121)*(1-.68*speed)*(1-.82*(ear.cover||0))
+    // Nothing breaks the wind up there. It is the loudest thing around.
+    const base=(scene==='lake'?1.55:1)*bedGain*(inside?.047:.121)*(1-.68*speed)*(1-.82*(ear.cover||0))
     const seed=7182+(ear.soundSeed||0)
     const sway=drift(time*.149+(ear.s||0)*.006,seed)
     const wind=windy.has(scene),weather=wind?.68+.44*rain:1-.74*rain
@@ -123,19 +128,22 @@ export function detailSound(s){
       // Avoid peppering the entire road with ticks. A damp rut traps fines
       // and the physical arch hit already contains its own shower of chips.
       const near=v.elapsed-v.roadContacts?.archAt?.[arch>>1]<.18
+      const c=w.snow,white=c?.5*(c.packed+c.loose)+.3*c.ice:0
+      const loose=c?c.mud+(c.kind==='gravel'?c.bare:0)+white:w.loose
       const grit=detail&&!near&&!w.bare&&!v.excursion?
-        w.loose*sat(w.normal)*(1-w.lift)*sat(Math.abs(w.speed)/28):0
+        loose*sat(w.normal)*(1-w.lift)*sat(Math.abs(w.speed)/28):0
       const scatter=(1-.7*(w.bed?.rut||0))*(1-.65*w.wet)
       if(r<.127*grit*scatter){
         const scale=.028+.078*hash(seed+16)**3
-        play(w.wet>.52?'stones':'grit',seed,detail*scale*(inside?1:.73),
+        const snowy=c&&hash(seed+33)*loose<white
+        play(snowy?'clod':w.wet>.52?'stones':'grit',seed,detail*scale*(inside?1:.73)*(snowy?.8:1),
           .85+.33*hash(seed+27),lag+.029*hash(seed+26),s.contactBus,0,arch)
       }
       if(!mic&&rain>0&&hash(seed+108)<.109*rain)
         play('drops',seed,(inside?.061:.023)*(.37+.85*hash(seed+54)),.87+.28*hash(seed+71),
           lag+.036*hash(seed+229),space?.roof??s.weatherBus)
       if(failed&&speed<.12&&r<.043&&v.elapsed-v.condition.failedAt<24)
-        play('ticking',seed,inside?.032:.081,.93,lag,s.roadBus,0,profile.rearEngine?1:0)
+        play('ticking',seed,inside?.032:.081,.93,lag,s.roadBus,0,aft(profile)?1:0)
     }
     if(!mic&&v.track.id!=='workshop'&&!v.track.circuit&&speed<.23&&rain<.36&&!v.cover){
       // A call can fall anywhere inside the slot, with enough space on
@@ -144,7 +152,8 @@ export function detailSound(s){
       const seed=(v.soundSeed||0)+v.track.length+slot*191
       const at=slot*7+1.6+3.8*hash(seed+11)
       if(from<at&&at<=t&&hash(seed)<.73){
-        const alp=v.track.id==='transalpina'||v.track.id==='balea'
+        // Jackdaws and ravens stay on the towers all winter.
+        const alp=v.track.id==='transalpina'||v.track.id==='balea'||v.track.winter
         const gain=(inside?.038:.103)*(1-2.8*speed)*(.59+.56*hash(seed+17))
         play(alp?'raven':'bird',seed,gain,.91+.18*hash(seed+23),0,s.weatherBus,hash(seed+31)*1.6-.8)
       }

@@ -1,7 +1,11 @@
 import {tank} from '../../mass.js'
 import {runningChassis} from '../coachworks/floors.js'
 import {shellFor} from '../coachworks/profiles.js'
+import {exhaustLayout} from '../../exhaustDamage.js'
 import {seq,clamp,smooth,mix,tau} from './extSurface.js'
+import {loganFloor} from '../logan/under.js'
+import {maxiFloor} from '../wild/maxi/floor.js'
+import {lupExhaust,lupTunnel,shaftHump,shaftTunnel} from '../wild/lup/floor.js'
 import {foundry,alloy,iron,bright,rubber,galvanised,casting,graphite,brass,baked,enamel,cavity} from './machining.js'
 
 // Looking forwards from behind, the exhaust passes to the left of the tank.
@@ -12,12 +16,12 @@ const fuelLine=alloy(0x937961,.45,.52)
 const sides=[-1,1]
 const bump=(x,w)=>1-smooth(Math.abs(x)/w)
 
-function stampFloor(b,paint){
+function stampFloor(b,paint,shafts){
   // Continuous corrugations between the sills with shallow swages around
   // the seat bases and a narrow, deep arch over the shift rod and pipe.
   const profile=(x,z)=>{
     const a=Math.abs(x)
-    const tunnel=smooth((.154-a)/.080)
+    const tunnel=shafts?shaftTunnel(a,z):smooth((.154-a)/.080)
     const reach=smooth((.80-Math.abs(z))/.15)
     const pan=smooth((a-.176)/.035)*smooth((.588-a)/.038)
     const stiffener=Math.cos((a-.238)*61)
@@ -41,9 +45,13 @@ function stampFloor(b,paint){
     const x=(u-.5)*1.15
     return [x,y,relieve(x,z)]
   })
-  b.grid(paint,22,[[.878,.334],[.943,.408],[1.013,.456],[1.338,.456],[1.453,.416],
+  const boot=shafts?.463:.456
+  b.grid(paint,shafts?46:22,[[.878,.334],[.943,.408],[1.013,boot],[1.338,boot],[1.453,.416],
     [1.667,.402],[1.812,.392],[1.913,.386],[1.973,.383],[2.035,.382],[2.068,.43]],
-    (u,[z,y])=>[(u-.5)*(.824+.196*smooth((z-1.597)/.21)),y,z])
+    (u,[z,y])=>{
+      const x=(u-.5)*(.824+.196*smooth((z-1.597)/.21))
+      return [x,shafts?shaftHump(x,y,z):y,z]
+    })
   for(const s of sides){
     // Outriggers and welded flange on the sill.
     b.box(shellac,[s*.669,.294,.004],[.136,.098,1.683],.012)
@@ -54,8 +62,8 @@ function stampFloor(b,paint){
       b.cyl(cavity,[s*.666,.212,z],.016,.002)
     }
     const railPath=[[-1.913,.363],[-1.866,.281],[-1.81,.247],[-1.642,.241],[-1.414,.232],[-.853,.232],
-      [-.68,.207],[-.49,.207],[.556,.208],[.671,.225],[.917,.326],[1.02,.37],[1.158,.398],
-      [1.341,.388],[1.489,.334],[1.796,.315],[1.935,.333],[2.064,.355]]
+      [-.68,.207],[-.49,.207],[.556,.208],[.671,.225],[.917,.326],[1.02,shafts?.382:.37],[1.158,shafts?.41:.398],
+      [1.341,shafts?.403:.388],[1.489,.334],[1.796,.315],[1.935,.333],[2.064,.355]]
     const section=[[-.064,.072],[-.048,.072],[-.042,.059],[-.039,.012],[-.033,.001],
       [.033,.001],[.039,.012],[.042,.059],[.048,.072],[.064,.072]]
     const railX=z=>.388+.041*smooth((z+.87)/.22)-.047*smooth((z-.7)/.235)
@@ -85,7 +93,9 @@ function stampFloor(b,paint){
     b.cyl(rubber,[s*.347,.246,-1.22],.025,.328,'z')
   }
   for(const [z,y,w] of [[-.837,.258,.882],[.765,.287,.825],[1.435,.36,.83],[-1.786,.259,.84]]){
-    b.box(pressed,[0,y,z],[w,.078,.074],.012)
+    // The propeller shaft of a 4×4 needs the middle of the one behind the seats.
+    if(shafts&&z===.765)for(const s of sides)b.box(pressed,[s*(w*.25+.065),y,z],[w*.5-.13,.078,.074],.012)
+    else b.box(pressed,[0,y,z],[w,.078,.074],.012)
     for(const s of sides)b.bolt([.363*s,y-.04,z],.009,'y',galvanised,true)
   }
   for(const h of [-1,0,1]){
@@ -94,6 +104,7 @@ function stampFloor(b,paint){
       [x,.219,-.505],[x,.216,.512],[x,.246,.701],[.379,.319,.814],[.29,.392,1.098],[.294,.405,1.48]],.0033,32,5)
   }
   for(const z of [-.453,-.013,.378])b.box(iron,[.539,.213,z],[.066,.008,.021],.003)
+  if(shafts)return lupTunnel(b)
   // Handbrake equaliser and Bowden sheaths.
   b.box(iron,[0,.299,.396],[.224,.022,.035],.005)
   b.rod(galvanised,[0,.299,.096],[0,.299,.457],.006)
@@ -167,9 +178,10 @@ function transaxle(b,sport){
   b.grid(casting,26,section,gearbox)
   for(const [z,r] of section.slice(1,-1))b.cyl(casting,[0,.32,gearbox(0,[z,r])[2]],r+.004,.008,'z',22)
   for(let i=0;i<13;i++)b.line(casting,section.map(k=>gearbox(i/13,k)),.005,5,16)
-  b.box(casting,[0,.32,sport?-1.003:-1.042],[.021,.17,sport?.92:.76],.01)
+  const long=sport&&sport!=='shafts'
+  b.box(casting,[0,.32,long?-1.003:-1.042],[.021,.17,long?.92:.76],.01)
   b.cyl(iron,[0,.32,sport?-.639:-.71],.056,.054,'z',12)
-  if(sport!=='51C'){
+  if(sport!=='51C'&&sport!=='shafts'){
     b.rod(graphite,[0,.312,-.727],[-.028,.303,.094],.013)
     // A leather gaiter protects the rod as it enters the transmission tunnel.
     for(let n=0;n<6;n++)b.cyl(graphite,[-.025,.302,-.019+n*.021],.024+n*.003,.017,'z',14)
@@ -203,14 +215,18 @@ function transaxle(b,sport){
 
 export function runningFloor(entry){
   const p=shellFor(entry)
+  if(p?.logan)return loganFloor(entry)
+  if(p?.wild==='maxi')return maxiFloor(entry,p,transaxle)
   if(p?.pickup||p?.eleven)return runningChassis(entry,p,transaxle)
-  const b=foundry('Pressed floor, tank, exhaust and transaxle',.103)
+  const lup=entry?.wild==='lup'
+  const b=foundry(lup?'Lup floor, tank, exhaust and transaxle':'Pressed floor, tank, exhaust and transaxle',.103)
   const colour=alloy(entry?.colour||'#efe2ce',.65,.21)
   const sport=entry?.works&&(entry.gordini?'gordini':'r100')
-  stampFloor(b,colour)
+  stampFloor(b,colour,lup)
   fuelSystem(b,entry)
-  exhaust(b,sport)
-  transaxle(b,sport)
+  if(lup)lupExhaust(b,exhaustLayout(entry))
+  else exhaust(b,sport)
+  transaxle(b,lup?'shafts':sport)
   const floor=b.finish((x,y,z)=>mix(.96,.35,smooth((y-.18)/.21))*(.88+.12*clamp(Math.abs(x)*2.1)),-1)
   if(entry?.family==='sport'){
     const a=floor.geometry.attributes.position

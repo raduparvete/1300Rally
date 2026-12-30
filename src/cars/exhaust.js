@@ -1,5 +1,6 @@
 import {Group,Object3D,Vector3} from 'three'
 import {exhaustLayout,sportPoint} from '../exhaustDamage.js'
+import {megaphone} from './wild/coasta/road.js'
 import {foundry,alloy,iron,bright,baked,casting,galvanised,cavity} from './dacia1300/machining.js'
 
 const tau=Math.PI*2
@@ -8,9 +9,9 @@ const oxide=alloy(0x6a4834,.69,.32)
 
 // A hollow, sooted mouth with a turned-over steel lip. The outer edge of
 // the lip is the rim that contacts the road, including on the short Sport.
-function outlet(b,m,form,length){
+function outlet(b,m,form,length,plain=false){
   const [x,y,z]=form.tip,r=form.radius
-  const tube=m?.pipe||steel,dark=m?.grille||cavity
+  const tube=m?.pipe||(plain?baked:steel),dark=m?.grille||cavity
   const n=m?9:26
   const skin=(mat,a,bottom,radius)=>b.grid(mat,n,1,(u,t)=>
     [x+radius*Math.cos(u*tau),y+radius*Math.sin(u*tau),z+a+(bottom-a)*t])
@@ -18,7 +19,8 @@ function outlet(b,m,form,length){
   skin(dark,0,-.061,r-.004)
   b.cyl(dark,[x,y,z-.061],r-.003,.001,'z',n)
   if(m)return
-  b.ring(bright,[x,y,z],r-.002,.002,'z',n)
+  b.ring(plain?oxide:bright,[x,y,z],r-.002,.002,'z',n)
+  if(plain)return
   b.ring(oxide,[x,y,z-length+.012],r-.001,.0018,'z',n)
   skin(iron,-length+.017,-length+.026,r-.0005)
 }
@@ -77,6 +79,48 @@ function utility(b,m,form){
   outlet(b,m,form,.115)
 }
 
+// Wide, flat silencer beside the spare wheel and a plain cut pipe.
+function saddle(b,m,form){
+  b.line(m?.steel||baked,[form.hinge,[-.41,.288,1.36],[-.428,.29,1.42],[-.436,.293,1.46]],.0215,12,12)
+  const can=[[1.432,.3],[1.442,.84],[1.456,.98],[1.468,1],[1.782,1],[1.794,.98],[1.808,.84],[1.818,.3]]
+  b.grid(m?.pipe||tin,m?14:34,m?can.filter((_,i)=>i%2):can,(u,[z,r])=>{
+    const c=Math.cos(u*tau),s=Math.sin(u*tau),p=.72,x=-.436-.022*(z-1.45)/.36
+    return [x+.082*r*Math.sign(c)*Math.abs(c)**p,.296+.047*r*Math.sign(s)*Math.abs(s)**p,z]
+  })
+  const [x,y,z]=form.tip,wide=form.radius
+  b.line(m?.steel||baked,[[-.457,.3,1.808],[-.445,.302,1.86],[-.418,y-.028,1.94],[x-.003,y-.008,2.0],[x,y,z-.052]],wide-.001,m?8:18,m?10:18)
+  if(!m){
+    for(const z of [1.52,1.74]){b.rod(iron,[-.44,.34,z],[-.44,.372,z],.005);b.box(casting,[-.44,.35,z],[.05,.012,.02],.003)}
+    b.rod(iron,[-.418,.336,1.94],[-.36,.36,1.94],.005)
+  }
+  outlet(b,m,form,.06,wide<.03)
+}
+
+// Short and wide, from a box across the back of the gearbox.
+function racing(b,m,form){
+  const [x,y,z]=form.tip,r=form.radius
+  b.line(m?.steel||baked,[form.hinge,[0,.326,1.61],[0,.31,1.68]],.034,14,10)
+  b.cyl(m?.pipe||tin,[0,.31,1.82],.078,.3,'z',26)
+  for(const a of [1.67,1.97])b.blob(m?.steel||casting,[0,.31,a],[.078,.078,.014],null,24)
+  if(!m)for(const a of [1.74,1.9]){b.ring(galvanised,[0,.31,a],.079,.004,'z',24);b.rod(iron,[0,.388,a],[0,.45,a],.007)}
+  b.line(m?.steel||baked,[[0,.31,1.97],[0,.314,2.05],[x,y,z-.09]],r-.004,20,10)
+  outlet(b,m,form,.1)
+}
+
+// Under the cab floor to the left and out through the sill, cut off square.
+function sidePipe(b,m,form){
+  const [x,y,z]=form.tip,r=form.radius,tube=m?.pipe||steel,dark=m?.grille||cavity,n=m?10:30
+  b.line(m?.steel||tin,[form.hinge,[-.385,.252,.42],[-.47,.258,.56],[-.58,.264,.67],[-.69,y,z],[-.78,y,z]],r-.003,m?14:36,m?9:18)
+  const skin=(mat,a,c,radius)=>b.grid(mat,n,1,(u,t)=>[x+a+(c-a)*t,y+radius*Math.cos(u*tau),z+radius*Math.sin(u*tau)])
+  skin(tube,.13,.001,r-.0015);skin(dark,0,.075,r-.004)
+  b.cyl(dark,[x+.075,y,z],r-.003,.001,'x',n)
+  if(m)return
+  b.ring(bright,[x,y,z],r-.002,.002,'x',n)
+  b.ring(oxide,[x+.115,y,z],r-.001,.0022,'x',n)
+  b.ring(galvanised,[-.47,.258,.56],r+.002,.0045,'x',n)
+  b.rod(iron,[-.56,.3,.66],[-.56,.345,.66],.006);b.cyl(galvanised,[-.56,.345,.66],.014,.03,'y',10)
+}
+
 // A heavy shunt can move the fixed pipe several centimetres towards the
 // axle. Connect that displaced socket to the rigid assembly with a ribbed
 // flex. The mount follows the very same vertices used for dents and rewind.
@@ -121,7 +165,11 @@ export function fitExhaust(shell,entry,{m,lightBatch,floor}={}){
     const [x,y,z]=form.hinge
     b.rod(m.steel,form.hinge,[x,y+.108,z-.064],.029)
   }
-  if(form.transverse)transverse(b,m,form)
+  if(form.side)sidePipe(b,m,form)
+  else if(form.transverse)transverse(b,m,form)
+  else if(entry?.wild==='maxi')racing(b,m,form)
+  else if(entry?.wild==='coasta')megaphone(b,m,form)
+  else if(entry?.family==='logan')saddle(b,m,form)
   else if(entry?.family==='pickup')utility(b,m,form)
   else longitudinal(b,m,form,entry)
   const part=m?b.finish():b.finish((x,y)=>.96-.55*Math.max(0,y-.16),-1)
@@ -133,6 +181,7 @@ export function fitExhaust(shell,entry,{m,lightBatch,floor}={}){
   const mouth=new Object3D()
   mouth.name='Tailpipe mouth'
   mouth.position.set(...form.tip).sub(pivot.position)
+  if(form.side)mouth.rotation.y=-Math.PI/2
   pivot.add(part,mouth)
   shell.add(pivot)
   const connect=floor&&coupling(shell,floor,form)

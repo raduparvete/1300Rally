@@ -7,7 +7,7 @@
 // This function is also sent as text to the audio thread. Keep everything
 // it needs inside it. No imports and no outer constants.
 export function motorReplay(rate,spec,shelf){
-  const {seed=1,tail='road',inlet='boxed',cabin='cabin',idle='puffs',tick='ticks',idleTop=1500,far=0,size=1,level=1,rasp=0}=spec
+  const {seed=1,tail='road',inlet='boxed',cabin='cabin',idle='puffs',tick='ticks',idleTop=1500,far=0,size=1,level=1,rasp=0,tickover=1,carry=1}=spec
   const native=shelf.rate,every=shelf.step,thin=shelf.thin,points=64
   let state=(Math.imul(seed|0,0x9e3779b1)^0x6d2b79f5)|0||1
   const random=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}
@@ -187,10 +187,10 @@ export function motorReplay(rate,spec,shelf){
       const alive=run*(1-.86*cut)
       const still=1-sat((rpm-(idleTop-420))/420),moving=Math.sqrt(1-still),rest=Math.sqrt(still)
       const drive=Math.sin(sat(charge*1.18)*Math.PI/2),coast=Math.cos(sat(charge*1.18)*Math.PI/2)
-      const T=curve(curves.tail,rpm,charge)*size*level*alive
+      const T=curve(curves.tail,rpm,charge)*size*level*(far?carry:1)*alive
       const I=far?0:curve(curves.inlet,rpm,Math.min(charge,throttle+.05))*level*alive
       const B=far?0:curve(curves.block,rpm,charge)*level*run*(1-.4*cut)
-      const want=[T*moving*drive,T*moving*coast,T*rest,I,B*moving,B*rest]
+      const want=[T*moving*drive,T*moving*coast,T*rest*tickover,I,B*moving,B*rest]
       for(let i=0;i<all.length;i++){
         const l=all[i]
         if(!l)continue

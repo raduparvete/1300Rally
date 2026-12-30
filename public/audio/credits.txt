@@ -2,17 +2,29 @@
 
 ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3)
 
-Generated for 1300Rally through the ElevenLabs MCP and packed as 32 kHz,
-16-bit FLAC, mono except for places.flac. The first 758 selected source
-takes supply 1,358 edits. A further 251 takes supply the engines, events,
-landscapes and landmarks. Cue lengths and complete firing counts are in
+Generated for 1300Rally through the ElevenLabs MCP and edited as 32 kHz,
+16-bit FLAC, mono except for places.flac, winterAir.flac, lakeAir.flac and
+climbAir.flac. The files named
+here are those originals, in masters/audio. The game ships the engines as
+FLAC (engines.flac as it is) and all other sounds as Opus, in the packs
+listed in src/soundPacks.js. The first
+758 selected source takes supply 1,358 edits. A further 280 takes supply
+the engines, events, landscapes and landmarks, 53 more the winter
+stage, 3 more the Vidraru stage and 6 more the two hillclimbs. Cue lengths and complete firing counts are in
 src/rallyCues.js, src/floorCues.js, src/powerCues.js,
 src/tractionCues.js, src/impactsCues.js, src/cabinCues.js,
-src/engineCues.js, src/eventCues.js, src/placeCues.js and
-src/siteCues.js.
+src/turboCues.js,
+src/engineCues.js, src/eventCues.js, src/placeCues.js,
+src/siteCues.js, src/winterCues.js, src/lakeCues.js and
+src/climbCues.js.
 
-engines.flac contains 87 cuts from 53 takes of engines pulling and
-lifting off, with the crank speed traced through each one.
+engines.flac contains 219 cuts from 86 takes of engines pulling and
+lifting off, with the crank speed traced through each one. 24 belong to
+the 1410 Maxi: 8 from its own 4 takes, and 16 cut again from the earlier
+racing engines and matched to its tone. Another 36 belong to the 1304
+Vârf: 10 from its own 4 takes, the others matched in the same way. The
+last 44 belong to the 1100 S Coastă: 33 for its exhaust, 15 of them from
+its own 4 takes, and 11 for its four open trumpets, 7 of them from 2 more.
 src/motorReplay.js plays them in step with the simulated crankshaft.
 impulses.flac and continuous.flac contain 487 edits from 148 takes of backfires, crashes, barrier
 strikes, glass, debris, landings, water, gravel, stones, spectators,
@@ -28,6 +40,16 @@ from the earlier ambience.
 sites.flac contains 63 edits from 27 takes of the places beside the road:
 church bells, farm dogs, sheep, cattle, a rooster, chainsaws, the cable
 car, oil pumps, drop hammers, furnaces and the crowd at the finish.
+winter.flac contains 115 edits of tyres on cobbles, setts, packed snow,
+powder and slush, studs on stone and ice, sliding on snow and ice, snow
+banks, thrown snow and ice, a wiper pushing snow and the bell of a tower
+clock. winterAir.flac is the stereo landscape of a still winter town.
+lakeAir.flac contains two stereo landscapes, a beech forest and the wind
+on the crest of a dam. lake.flac is the water leaving the foot of the dam.
+climbAir.flac contains two more, the wind on a bare plateau and a dry
+October forest. climb.flac contains a relay station with its cables, coarse
+gravel under a tyre, a city heard from above and dry leaves in the draught
+of a car.
 
 motors.flac contains the crank-aligned exhaust, carburettor, valve
 gear, intake air, differential and gearbox recordings. The engine loops
@@ -48,16 +70,21 @@ The floor resonance uses the impact recordings filtered through low
 resonances and shaped to decay inside the car.
 cabin.flac contains 82 edits from 30 takes of seat runners, webbing,
 buckles, door hardware, side glass, dash trim, vents and shell flex.
+turbo.flac contains the compressor and the dump valve of the 1410 Maxi, 6
+edits from 2 takes.
 
 The edits use measured firing intervals, filtering,
 level matching, short attack edits and overlapping loop joins. Long
 engine takes retain the variations between firing strokes. The
 game places these sounds around the listener and adds reflections.
 
+garage.wav also contains 4 edits from 3 takes of an old car's doors
+being opened and shut.
+
 OpenAI Sound
 
-Created with OpenAI Sound and edited for 1300Rally. The 100 cues in
-garage.wav come from 38 generated effects. A take of loose sheet metal
+Created with OpenAI Sound and edited for 1300Rally. The other 100 cues
+in garage.wav come from 38 generated effects. A take of loose sheet metal
 supplies five separate impacts. Dirt landings also use gravel from the
 wheel recordings.
 Three short reactions come from an outdoor crowd take. The washer uses
@@ -75,4 +102,13 @@ generated material. The stereo rain pair retains a shared time base.
 The original bank is packed as local mono 16-bit 24 kHz PCM.
 The cue offsets and firing counts are in src/soundBank.js.
 
-There is no music or spoken navigation in the game.
+Co-driver
+
+copilot.webm holds 217 Romanian lines in 436 takes. They were generated
+with ElevenLabs Eleven v4 in the voice Oliver S. from the ElevenLabs
+voice library and edited for 1300Rally. tools/copilot.mjs adds the radio:
+the band of a small loudspeaker, its distortion, hiss, and the engine
+and road from the recordings above in the open microphone. The lines
+and take lengths are in src/copilotCues.js.
+
+There is no music in the game.

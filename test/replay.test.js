@@ -23,7 +23,7 @@ test('random access reproduces all 120 Hz tyre, chassis and drivetrain states on
     const v=make(track),tape=new RallyTape(),map=new Map()
     v.stage(.82,1.3)
     let wetHits=0
-    while(!v.finished&&v.elapsed<300){
+    while(!v.finished&&v.elapsed<(track.winter||track.hillclimb?500:300)){
       const t=tape.tick
       if(t===1160||t===4141||t===17300)v.wiper.cycle()
       if(t===501||t===9001)v.lights=!v.lights

@@ -1,3 +1,4 @@
+import {tr,decimal} from './language.js'
 import {clipPlan,fps} from './clip.js'
 import {ticksPerSecond} from './replay.js'
 import {time} from './timing.js'
@@ -11,32 +12,32 @@ function controls(replay){
   const lengths=[5,10,15].filter((n,i)=>i===0||n-5<max)
   return `
     <header>
-      <h2>Save clip</h2>
-      <p>${replay.vehicle.track.name} <i></i> ${replay.camera.textContent} · ${replay.rate}×</p>
+      <h2>${tr('Save clip')}</h2>
+      <p>${replay.vehicle.track.name} <i></i> ${replay.camera.textContent} · ${decimal(replay.rate)}×</p>
     </header>
     <div class="clipPreview" hidden></div>
     <div class="clipPanel">
       <div class="clipRange" aria-live="polite"></div>
       <div class="clipOptions">
         <div>
-          <strong>Length</strong>
-          <div class="clipButtons">${lengths.map(n=>`<button data-length="${n}" aria-pressed="${n===5}">${n>max?'Full':n+' s'}</button>`).join('')}</div>
+          <strong>${tr('Length')}</strong>
+          <div class="clipButtons">${lengths.map(n=>`<button data-length="${n}" aria-pressed="${n===5}">${n>max?tr('Full'):n+' s'}</button>`).join('')}</div>
         </div>
         <div>
-          <strong>Resolution</strong>
+          <strong>${tr('Resolution')}</strong>
           <div class="clipButtons">${sizes.map((s,i)=>`<button data-size="${i}" aria-pressed="${i===0}">${s.height}p</button>`).join('')}</div>
         </div>
         <div>
-          <strong>Game audio</strong>
+          <strong>${tr('Game audio')}</strong>
           <div class="clipButtons"><button data-mix></button></div>
         </div>
       </div>
-      <div class="clipProgress" hidden><progress value="0" max="1" aria-label="Export progress"></progress></div>
+      <div class="clipProgress" hidden><progress value="0" max="1" aria-label="${tr('Export progress')}"></progress></div>
       <div class="clipActions">
-        <button data-close><kbd>Esc</kbd> <b>Back</b></button>
+        <button data-close><kbd>Esc</kbd> <b>${tr('Back')}</b></button>
         <span role="status"></span>
-        <button class="gold" data-make><span>${icon('movie')} Create clip</span></button>
-        <a class="gold" hidden><span>${icon('go')} Save video</span></a>
+        <button class="gold" data-make><span>${icon('movie')} ${tr('Create clip')}</span></button>
+        <a class="gold" hidden><span>${icon('go')} ${tr('Save video')}</span></a>
       </div>
     </div>`
 }
@@ -48,7 +49,7 @@ export class ClipDesk{
     this.replay=replay
     const box=this.box=document.createElement('dialog')
     box.className='clipDesk'
-    box.setAttribute('aria-label','Save replay clip')
+    box.setAttribute('aria-label',tr('Save replay clip'))
     box.innerHTML=controls(replay)
     this.length=5
     this.size=0
@@ -92,22 +93,22 @@ export class ClipDesk{
     const r=this.replay
     this.plan=clipPlan(r.tape,r.tick,this.length,r.rate)
     const {plan}=this
-    this.get('.clipRange').textContent=stamp(plan.start)+' – '+stamp(plan.until)+'   /   '+plan.duration.toFixed(1)+' s'
+    this.get('.clipRange').textContent=stamp(plan.start)+' – '+stamp(plan.until)+'   /   '+decimal(plan.duration.toFixed(1))+' s'
     for(const b of this.box.querySelectorAll('[data-length]'))b.setAttribute('aria-pressed',String(+b.dataset.length===this.length))
     for(const b of this.box.querySelectorAll('[data-size]'))b.setAttribute('aria-pressed',String(+b.dataset.size===this.size))
     const mix=this.get('[data-mix]')
     mix.setAttribute('aria-pressed',String(this.audio))
     mix.disabled=!this.canMix
-    mix.textContent=!this.canMix?'Muted':this.audio?'On':'Off'
+    mix.textContent=tr(!this.canMix?'Muted':this.audio?'On':'Off')
     const status=this.get('[role=status]'),make=this.get('[data-make]')
     make.disabled=true
-    status.textContent='Checking encoder…'
+    status.textContent=tr('Checking encoder…')
     try{
       const api=await import('./clipEncoder.js')
       const format=await api.clipFormat(sizes[this.size],this.audio)
       if(this.plan!==plan||this.abort.signal.aborted)return
       if(!format){
-        status.textContent=this.audio?'No compatible encoder. Try audio off.':'No compatible video encoder in this browser.'
+        status.textContent=tr(this.audio?'No compatible encoder. Try audio off.':'No compatible video encoder in this browser.')
         return
       }
       const first=!this.format
@@ -117,13 +118,13 @@ export class ClipDesk{
       make.disabled=false
       if(this.box===document.activeElement||first&&document.activeElement===this.get('[data-length]'))make.focus()
     }catch{
-      if(this.plan===plan)status.textContent='Video export unavailable in this browser.'
+      if(this.plan===plan)status.textContent=tr('Video export unavailable in this browser.')
     }
   }
   close(){
     if(this.working){
       this.abort.abort()
-      this.get('[role=status]').textContent='Cancelling…'
+      this.get('[role=status]').textContent=tr('Cancelling…')
       return
     }
     this.abort.abort()
@@ -144,7 +145,7 @@ export class ClipDesk{
     button.hidden=this.get('.clipOptions').hidden=true
     this.get('.clipProgress').hidden=false
     this.box.classList.add('rendering')
-    quit.textContent='Cancel'
+    quit.textContent=tr('Cancel')
     const {signal}=this.abort
     try{
       const report=(progress,message)=>{
@@ -152,7 +153,7 @@ export class ClipDesk{
         this.get('progress').value=progress
         status.textContent=message
       }
-      report(0,'Preparing clip…')
+      report(0,tr('Preparing clip…'))
       const blob=await this.encode(this.replay,this.plan,this.format,this.audio,signal,report)
       signal.throwIfAborted()
       const video=document.createElement('video')
@@ -160,11 +161,11 @@ export class ClipDesk{
       video.playsInline=true
       video.src=this.url=URL.createObjectURL(blob)
       video.addEventListener('error',()=>{
-        if(this.url&&!signal.aborted)status.textContent='Preview unavailable. Save to watch locally.'
+        if(this.url&&!signal.aborted)status.textContent=tr('Preview unavailable. Save to watch locally.')
       })
       const preview=this.get('.clipPreview')
       preview.append(video)
-      this.get('h2').textContent='Clip ready'
+      this.get('h2').textContent=tr('Clip ready')
       preview.hidden=false
       const {view,vehicle:v}=this.replay
       const link=this.get('a'),ext=this.format.ext
@@ -172,18 +173,18 @@ export class ClipDesk{
       link.download=`1300Rally - ${view.car.name} - ${view.car.livery.name} - ${v.track.name} ${Math.round(v.s)}m.${ext}`
       link.hidden=false
       link.focus()
-      status.textContent=ext.toUpperCase()+' · '+sizes[this.size].height+'p · '+(blob.size/1e6).toFixed(1)+' MB'
+      status.textContent=ext.toUpperCase()+' · '+sizes[this.size].height+'p · '+decimal((blob.size/1e6).toFixed(1))+' MB'
     }catch(err){
       if(!signal.aborted){
         console.warn('Clip export failed',err)
-        status.textContent='Export failed. Try a shorter clip or 720p.'
+        status.textContent=tr('Export failed. Try a shorter clip or 720p.')
         button.hidden=this.get('.clipOptions').hidden=false
       }
     }finally{
       this.working=false
       this.box.classList.remove('rendering')
       this.get('.clipProgress').hidden=true
-      quit.textContent='Back'
+      quit.textContent=tr('Back')
       if(signal.aborted)this.close()
     }
   }

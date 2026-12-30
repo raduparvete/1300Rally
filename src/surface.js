@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {noise} from './noise.js'
 import {clamp} from './stages.js'
 
@@ -10,7 +11,25 @@ export const smooth=(a,b,v)=>{
 // dries out over a few metres. Match the same gradient in the road shader.
 export function coverAt(track,s){
   const span=track.gallery
-  return span?smooth(-1.6,4.6,Math.min(s-span[0],span[1]-s)):0
+  if(span)return smooth(-1.6,4.6,Math.min(s-span[0],span[1]-s))
+  let cover=0
+  if(track.tunnels)for(const {from,to} of track.tunnels)cover=Math.max(cover,smooth(-1.6,4.6,Math.min(s-from,to-s)))
+  if(track.passages)for(const {from,to} of track.passages)cover=Math.max(cover,smooth(-.8,1.6,Math.min(s-from,to-s)))
+  return cover
+}
+// Daylight that a roof keeps off the car on top of the shade that its
+// surroundings cast on it anyway. The houses around a town gate are part of
+// that shade, so driving under one of them must not dim the paint twice.
+export const roofAt=(track,s)=>track.gallery||track.tunnels?coverAt(track,s):0
+// Tunnels, bridges and the crest have no soft edge to plant or to post.
+export const noVerge=(track,s,margin=1)=>!!track.decks&&
+  (track.tunnels.some(t=>s>t.from-margin&&s<t.to+margin)||track.decks.some(b=>s>b.from-margin&&s<b.to+margin))
+// 1 where a bridge or the crest of the dam carries the road clear of the ground.
+export function deckAt(track,s){
+  if(track.bridge)return smooth(-1.5,0,Math.min(s-track.bridge[0],track.bridge[1]-s))
+  let deck=0
+  if(track.decks)for(const {from,to} of track.decks)deck=Math.max(deck,smooth(-1.5,0,Math.min(s-from,to-s)))
+  return deck
 }
 // Station, lateral centre, radii, skew and level of the two remaining
 // flows above the cloud. The film and the deeper survey use the same beds.
@@ -42,7 +61,7 @@ function ridgeFilm(s,d){
 
 export function roadWetness(track,s,d,wet){
   if(track.id==='transalpina')return wet*ridgeFilm(s,clamp(d,-track.width*.5,track.width*.5))
-  const dry=track.id==='bicaz'?.943:.81-.52*smooth(1.8,5.2,-d)
+  const dry=track.id==='bicaz'||track.tunnels?.943:.81-.52*smooth(1.8,5.2,-d)
   return wet*(1-coverAt(track,s)*dry)
 }
 
@@ -135,10 +154,9 @@ export function hollowDepth(h,d,s,gravel,out={}){
 // Water drains over the low side of a banked road. A deep depression can
 // retain a level pool while an identical one on a steep grade stays empty.
 export function damageSites(track,wet){
-  const forest=track.surface==='gravel'
   const height=(d,s)=>{
     const p=track.sample(s);
-    return p.y+d*p.bank+roadHeight(d,s,track.width*.5,forest,track);
+    return p.y+d*p.bank+roadHeight(d,s,track.width*.5,isGravel(track,s),track);
   };
   return (track.potholes||[]).map(h=>{
     let level=-Infinity;

@@ -2,6 +2,7 @@ import {assetBytes} from '../assetBytes.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {audience,personalSpace} from '../scatter.js'
+import {scanMap} from '../surfaceFiles.js'
 import {canvas} from './core.js'
 import {receiveLamps} from './lamps.js'
 import {waterLayer} from './wetMirror.js'
@@ -65,10 +66,10 @@ export function crowdOutfit(style,profiles){
 
 // A group shares its wardrobe with other viewing spots. A pose is always
 // individual, even in the lower detail meshes in the mirror or far away.
-export function makeSpectators(w,profiles){
+export function* makeSpectators(w,profiles){
   const plan=w.course.crowd,ground=w.course.ground
   if(!plan.people.length)return
-  const map=new T.TextureLoader(w.loader).load('/people/terrace.webp')
+  const map=scanMap('/people/terrace.ktx2',w.loader)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
   const cloth=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.846,vertexColors:true})
@@ -78,12 +79,14 @@ export function makeSpectators(w,profiles){
   const initial=audience(plan)
   const shade=contacts(w,plan.people.length)
   const props=crowdProps(w)
-  const actors=plan.people.map(p=>{
+  const actors=[]
+  for(const p of plan.people){
+    yield
     const role=p.role==='wave'?'watch':p.role
     const index=role==='watch'?p.id%14:role==='camera'?p.group%6:p.id%3
     const key=role+index
     if(!wardrobe.has(key)){
-      const style=outfit(p.seed,role,w.forest||w.alpine)
+      const style=outfit(p.seed,role,w.forest||w.alpine||w.track.winter,!!w.track.winter)
       // Construct each uniform only once while the stage is loading.
       // Avoid building thousands of skin weights as a fast car goes by.
       wardrobe.set(key,crowdOutfit(style,profiles))
@@ -101,8 +104,8 @@ export function makeSpectators(w,profiles){
     mesh.layers.enable(waterLayer)
     mesh.visible=false
     w.group.add(mesh)
-    return {p,mesh,rig,kit,prop:props(p),select:select(mesh)}
-  })
+    actors.push({p,mesh,rig,kit,prop:props(p),select:select(mesh)})
+  }
 
   const up=new T.Vector3(0,1,0),normal=new T.Vector3(),mark=new T.Object3D()
   function footprint(x,z,r,d,yaw){

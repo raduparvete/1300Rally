@@ -11,7 +11,7 @@ const al=alloy(0xb8b7b2,.441,.687),hose=alloy(0x15296d,.42,.019)
 const moly=alloy(0x999995,.579,.615),steel=alloy(0x9e8776,.436,.71)
 const gold=alloy(0xd0a76e,.41,.69),lead=alloy(0x202021,.8,.036)
 
-function twinCam(b){
+export function twinCam(b){
   b.box(ox,[0,.466,mid],[.214,.22,.388],.017)
   for(const z of centres)b.cyl(iron,[0,.49,z],.081,.19,'y',14)
   b.box(iron,[0,.565,mid],[.243,.016,.41],.004)
@@ -52,7 +52,7 @@ function twinCam(b){
   b.bolt([-.174,.464,-1.193],.009,'z',brass)
 }
 
-function loom(b){
+export function loom(b,dipstick=true){
   // One pencil coil and plug per cylinder. The harness returns to a
   // sealed multipin connector on the scuttle, beside the battery.
   for(const z of centres){
@@ -75,6 +75,7 @@ function loom(b){
     const a=tau*i/12
     b.cyl(yellow,[x+.032*Math.sin(a),.76,z+.032*Math.cos(a)],.003,.015,'y',6)
   }
+  if(!dipstick)return
   b.pipe(bright,[[-.128,.448,-1.454],[-.165,.558,-1.447],[-.25,.643,-1.506],[-.25,.745,-1.56]],.006,16,6)
   b.cyl(yellow,[-.25,.746,-1.56],.008,.025,'y',9)
   b.ring(yellow,[-.25,.773,-1.56],.019,.005,'z',16)
@@ -122,7 +123,7 @@ function manifold(b){
   for(const h of [-.018,-.003,.012])b.box(red,[.049,.825,-1.449+h],[.05,.003,.008])
 }
 
-function induction(b){
+export function induction(b){
   // Reinforced intake elbow behind the cylinder head and two sprung
   // clips on the service side of the panel filter.
   b.pipe(rubber,[[.061,.783,-1.349],[.061,.783,-1.313],[.015,.782,-1.27],
@@ -154,7 +155,7 @@ function induction(b){
   b.box(rubber,[-.38,.644,-1.863],[.125,.079,.062],.015)
 }
 
-function exhaust(b){
+export function primaries(b){
   // Separate primaries join 1+4 and 2+3 before the second collector.
   // Its outlet matches the kick over the crossmember under the 1304.
   b.box(baked,[.144,.608,mid],[.019,.067,.368],.005)
@@ -176,6 +177,9 @@ function exhaust(b){
   b.cyl(bright,[.233,.438,-1.418],.033,.018,'y',18)
   b.cyl(brass,[.306,.516,-1.546],.01,.047,[0,0,-1.23],8)
   b.pipe(lead,[[.322,.521,-1.546],[.344,.553,-1.462],[.331,.616,-1.25],[.298,.693,-1.106]],.0033,18,6)
+}
+
+function oilCooler(b){
   // Remote oil cooler feed and return.
   for(const side of [-1,1]){
     const x=-.177+side*.019
@@ -192,5 +196,6 @@ export function k4m(b){
   loom(b)
   manifold(b)
   induction(b)
-  exhaust(b)
+  primaries(b)
+  oilCooler(b)
 }

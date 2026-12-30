@@ -58,6 +58,26 @@ export function mark(c,e,x,y,w,dye,ground){
         cut(-10,33,0,13,16,33)
         for(let i=-1;i<=1;i++)cut(i*16,-28,i*27-5,-42,i*27+5,-45)
         break
+      case 'logan':
+        // A ram's head: two curled horns either side of a long face.
+        for(const s of [-1,1])place(c,0,0,s,1,()=>{
+          cut(8,-34,30,-42,49,-30,54,-8,44,12,27,16,17,5,20,-8,31,-11,35,-3,40,-10,37,-22,26,-27,10,-19)
+        })
+        cut(-15,-30,15,-30,19,-6,11,34,0,45,-11,34,-19,-6)
+        for(const s of [-1,1])box(c,ground,s*9-4,-10,8,5)
+        break
+      case 'logan-cupa':
+        // A bison from the front: short horns, a broad woolly brow, a beard.
+        for(const s of [-1,1])place(c,0,0,s,1,()=>{
+          cut(19,-25,33,-23,41,-32,39,-49,52,-36,53,-19,42,-8,22,-7)
+          cut(22,-6,41,-1,37,8,20,7)
+        })
+        cut(-28,-29,-21,-41,-11,-39,-7,-48,0,-42,7,-48,11,-39,21,-41,28,-29,29,-5,21,15,16,33,9,38,6,48,0,53,-6,48,-9,38,-16,33,-21,15,-29,-5)
+        for(const s of [-1,1]){
+          hole(s*9,-1,s*20,-8,s*20,-1,s*12,4)
+          hole(s*3,25,s*10,21,s*9,28)
+        }
+        break
     }
   })
 }
@@ -70,7 +90,9 @@ const faces={
   '1410-sport':['SĂGEATA',-.28,'900 100px Georgia, serif'],
   '1100-s':['VIESPEA',-.12],
   '1304-4x4':['F I E R A R',0],
-  '1304-r':['VULCAN',-.22]
+  '1304-r':['VULCAN',-.22],
+  logan:['BERBECUL',-.12],
+  'logan-cupa':['ZIMBRUL',-.12]
 }
 export function nameplate(c,e,x,y,w,h,dye=ivory){
   const [name,rake,font]=faces[e.design]
@@ -82,7 +104,7 @@ export function nameplate(c,e,x,y,w,h,dye=ivory){
 export function bannerPaint(c,w,h,e){
   box(c,ink,0,0,w,h)
   place(c,0,0,w/1256,h/120,()=>{
-    const light=['1300-17','1300-r100','1300-break','1410-sport'].includes(e.design)
+    const light=['1300-17','1300-r100','1300-break','1410-sport','logan','logan-cupa'].includes(e.design)
     const field=light?e.colour:e.accent,tone=light?e.accent:e.colour
     box(c,field,0,0,1056,120)
     box(c,tone,0,110,1056,10)

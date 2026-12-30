@@ -12,8 +12,14 @@ export const passBays=[
   [1746,-1,3],[1882,1,3],[2203,-1,4],[2363,-1,3],[2660,1,5],
   [2825,-1,4],[3027,1,3],[3369,1,4],[3692,-1,3],[3855,1,4]
 ]
+// Small pull-offs cut into the slope of the gorge below the dam.
+export const gorgeBays=[
+  [186,-1,4],[466,-1,4],[1204,-1,5],[1470,-1,4],[1722,-1,4],[2196,-1,5],[2432,-1,4]
+]
 const lookouts={
   transalpina:passBays,
+  vidraru:[...gorgeBays,[700,-1,4],[758,-1,5],[896,-1,4],[1066,-1,5],[3046,-1,4],[3112,-1,3],
+    [3142,1,4],[3373,1,4],[3408,1,5],[-62,1,4]],
   brasov:[[-20,-1,5],[-8,-1,4],[12,1,6],[24,-1,5],[69,-1,4],[164,-1,5],
     [267,1,4],[384,1,5],[491,-1,4],[562,-1,5],[676,1,3],[792,-1,6],[946,1,4],[1018,-1,4]],
   berca:[[-26,-1,4],[-13,1,4],[9,-1,5],[28,1,6],[68,1,3],[131,1,5],
@@ -28,7 +34,17 @@ const lookouts={
     [1501,1,4],[1664,-1,3],[1887,1,4],[2219,1,4],[2372,-1,5],[2746,-1,3],[3221,1,4],[-109,-1,3]],
   apuseni:[[39,1,3],[148,-1,4],[229,1,3],[445,1,4],[574,-1,4],[765,1,5],
     [1134,-1,3],[1283,1,3],[1473,-1,4],[1794,1,5],[1922,-1,2],[2139,1,4],
-    [2402,-1,4],[2689,-1,3],[2893,1,4],[3015,1,3],[3169,1,4],[3307,-1,5],[-117,1,3]]
+    [2402,-1,4],[2689,-1,3],[2893,1,4],[3015,1,3],[3169,1,4],[3307,-1,5],[-117,1,3]],
+  sighisoara:[[58,1,3],[263,-1,3],[512,1,4],[873,-1,3],[1071,1,5],[1141,-1,3],[1386,1,3],[1614,-1,4],
+    [1784,-1,5],[1938,-1,5],[2204,1,3],[2316,1,4],[2412,-1,4],[2698,1,3],[2904,-1,3],[3022,1,4],
+    [3182,1,6],[3214,-1,5],[3392,-1,4],[3447,1,6],[3552,1,5],[3631,-1,4],[3689,1,5],[3736,-1,6],[-24,1,3]],
+  // Hikers at the rocks and the chalet, and the few who climbed to the hairpins.
+  costila:[[41,1,4],[232,-1,5],[291,1,4],[356,-1,3],[471,-1,5],[551,1,6],[616,-1,3],[1019,-1,5],[1141,1,4],[1271,-1,5],
+    [1391,1,4],[1742,1,3],[2068,-1,3],[2566,-1,5],[2731,1,4],[3307,-1,5],[3716,1,3],[4266,1,4],[4553,-1,5],[4627,1,4],[4764,-1,5],[-62,1,4]],
+  // Townspeople at the first bends and the hairpin, walkers up in the forest.
+  poiana:[[44,-1,5],[128,1,4],[212,-1,5],[372,1,4],[640,1,3],[868,-1,5],[1010,1,6],[1062,1,5],[1172,1,4],[1384,1,3],[1548,-1,4],
+    [1724,-1,3],[1922,1,5],[2230,-1,4],[2452,1,4],[2664,-1,3],[2836,1,4],[3246,1,6],[3288,-1,4],[3560,1,3],[3672,-1,5],[4066,-1,5],
+    [4170,-1,4],[4390,1,4],[4604,-1,4],[4668,1,6],[4742,-1,3],[4826,1,5],[-58,1,4]]
 }
 
 const gap=.655
@@ -49,6 +65,22 @@ function occupied(course,x,z,y,pad=.47){
   return false
 }
 
+// Is anything solid in the way of someone at a who looks at b?
+function hidden(course,a,b){
+  for(const k of [0,.5,1])for(const o of course.near(a.x+(b.x-a.x)*k,a.z+(b.z-a.z)*k)||[]){
+    if(o.radius)continue
+    const x=a.x-o.x,z=a.z-o.z,dx=b.x-a.x,dz=b.z-a.z
+    let from=0,to=1
+    for(const [p,d,half] of [[x*o.co+z*o.si,dx*o.co+dz*o.si,o.a],[z*o.co-x*o.si,dz*o.co-dx*o.si,o.b]]){
+      if(Math.abs(d)<1e-9){if(Math.abs(p)>half)to=-1;continue}
+      const q=(-half-p)/d,r=(half-p)/d
+      from=Math.max(from,Math.min(q,r));to=Math.min(to,Math.max(q,r))
+    }
+    if(to>from&&o.y+o.h>a.y+(b.y-a.y)*(b.y<a.y?to:from))return true
+  }
+  return false
+}
+
 function terraces(track,course,s,side){
   const ground=course.ground,places=new Array(width*depth)
   const half=track.width*.5
@@ -61,13 +93,16 @@ function terraces(track,course,s,side){
       if(1-side*p.curvature*lateral<.62)continue
       const x=p.x+side*co*lateral,z=p.z+side*si*lateral
       const y=ground(x,z)
-      if(!Number.isFinite(y)||y<p.y-1.6||y>p.y+5||occupied(course,x,z,y))continue
+      if(!Number.isFinite(y)||y<p.y-1.6||y>p.y+5||occupied(course,x,z,y)||course.indoors?.(x,z))continue
       const sx=(ground(x+.216,z)-ground(x-.216,z))/.432
       const sz=(ground(x,z+.216)-ground(x,z-.216))/.432
       const slope=Math.hypot(sx,sz)
       if(slope>.68)continue
       const n=i+width*j
       places[n]={i,j,n,x,y,z,slope,sx,sz,links:[]}
+      // In a town a yard wall may stand between the place and the road. Show
+      // people down to their belts.
+      if(course.indoors&&j<=4)places[n].blind=hidden(course,{x,y:y+1.1,z},{x:p.x,y:p.y+1.05,z:p.z})
     }
   }
   for(const a of places){
@@ -110,7 +145,7 @@ function openLane(nodes,start){
 function stand(track,course,s,side,count,seed,desk){
   const nodes=terraces(track,course,s,side),rand=random(seed)
   const homes=[]
-  const available=nodes.filter(a=>a&&a.j<=4&&a.slope<.51&&a.links.length>=3&&Math.abs(a.i-12)<10)
+  const available=nodes.filter(a=>a&&a.j<=4&&!a.blind&&a.slope<.51&&a.links.length>=3&&Math.abs(a.i-12)<10)
   const p=track.sample(s)
   for(let k=0;k<count;k++){
     const i=12+(k-(count-1)*.5)*1.76,j=rand()*1.97

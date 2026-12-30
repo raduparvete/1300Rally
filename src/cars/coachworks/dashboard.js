@@ -96,7 +96,7 @@ function ledge(shell,m,x,y,z,width){
 function earlyDash(shell,m){
   const face=group(shell,.335,-.246,-.77,-.204)
   block(face,m.seam,1.554,.255,.116,0,0,-.081,.031)
-  block(face,veneer(),1.474,.147,.019,0,0,-.009,.008)
+  block(face,m.veneer||veneer(),1.474,.147,.019,0,0,-.009,.008)
   block(face,m.bakelite,1.501,.044,.08,0,-.078,.011,.021)
   block(face,m.black,1.513,.037,.08,0,.087,.013,.018)
   for(const s of [-1,1]){

@@ -49,14 +49,14 @@ function ducktail(b,m,race){
 const blade=[[-.52,0],[-.509,.048],[-.46,.076],[-.325,.091],[-.065,.104],
   [.21,.137],[.487,.195],[.512,.19],[.502,.16],[.27,.064],[-.012,-.015],[-.29,-.056],[-.481,-.043]]
 function wing(b,m,p){
-  const sport=p?.sport
-  const half=sport?.726:.65,chord=sport?.239:.184
-  const height=sport?1.118:1.003,z=sport?1.974:2.069
+  const sport=p?.sport||p?.logan
+  // Half span, chord, height, station and spread of the uprights.
+  const [half,chord,height,z,uprights]=p?.logan?[.59,.196,1.232,1.992,.43]:
+    sport?[.726,.239,1.037,1.974,.452]:[.65,.184,1.003,2.069,.488]
   const foil=(t,a,h)=>[t*half,height+h*chord+.011*(1-t*t),z+(a+.11*t*t)*chord]
   loft(b,sport?m.slats:m.ivory,blade,foil)
   loft(b,m.stripe,[[.384,.161],[.48,.19],[.502,.21],[.524,.215],[.526,.151],[.477,.145]],foil)
   const deck=(x,d)=>p?p.top(d,x):panelY(x,d)
-  const uprights=sport?.452:.488
   for(const s of sides){
     const x=s*uprights
     const base=z-(sport?.103:.064)
@@ -74,7 +74,7 @@ function wing(b,m,p){
     if(sport){
       for(const web of [[[-.052,.008],[-.062,1],[-.036,1],[-.016,.008]],
         [[.008,.012],[.035,1],[.069,1],[.055,.012]]])loft(b,m.trim,web,stay,2)
-      const pin=[s*.27,deck(.27,base-.009),base-.009]
+      const inner=p.logan?.25:.27,pin=[s*inner,deck(inner,base-.009),base-.009]
       b.box(m.slats,pin,[.049,.021,.063],.005)
       b.rod(m.slats,[x-.003*s,height-.012,z+.046],pin,.008,7)
     }else{
@@ -131,7 +131,7 @@ function gateCap(b,m,p){
   const end=p.tail
   if(p.raid){
     // Slotted aluminium trailing blade across the exposed bed.
-    const ridge=(t,d,h)=>[t*.623,1.018+h,end+d-.017*t**6]
+    const ridge=(t,d,h)=>[t*.623,1.056+h,end+d-.017*t**6]
     loft(b,m.stripe,[[-.135,.018],[-.131,.031],[.02,.083],[.064,.113],
       [.065,.083],[.047,.063],[-.082,.019]],ridge)
     loft(b,m.ivory,[[.048,.095],[.064,.106],[.064,.125],[.055,.123]],ridge)
@@ -142,22 +142,22 @@ function gateCap(b,m,p){
     // A folded wear plate with two tie-down handles. It leaves the
     // tailgate latches, lettering, rear lights and centre line unobstructed.
     loft(b,m.slats,[[-.044,-.026],[-.052,.006],[-.039,.02],[.021,.02],[.026,.007],
-      [.026,-.036],[.014,-.036],[-.004,-.009]],(t,d,h)=>[.617*t,1.017+h,end+d])
+      [.026,-.036],[.014,-.036],[-.004,-.009]],(t,d,h)=>[.617*t,1.055+h,end+d])
     for(const s of sides){
       const x=s*.367
-      b.line(m.trim,[[x-.122,1.029,end],[x-.104,1.08,end],[x-.062,1.087,end],
-        [x+.066,1.087,end],[x+.104,1.08,end],[x+.122,1.029,end]],.013,8,18)
-      b.rod(m.stripe,[x-.07,1.087,end],[x+.07,1.087,end],.016,10)
+      b.line(m.trim,[[x-.122,1.067,end],[x-.104,1.118,end],[x-.062,1.125,end],
+        [x+.066,1.125,end],[x+.104,1.118,end],[x+.122,1.067,end]],.013,8,18)
+      b.rod(m.stripe,[x-.07,1.125,end],[x+.07,1.125,end],.016,10)
       for(const a of [-.128,.128]){
-        b.box(m.stripe,[x+a,1.036,end],[.057,.011,.052],.004)
-        b.cyl(m.trim,[x+a,1.015,end+.027],.009,.008,'z',6)
+        b.box(m.stripe,[x+a,1.074,end],[.057,.011,.052],.004)
+        b.cyl(m.trim,[x+a,1.053,end+.027],.009,.008,'z',6)
       }
     }
   }
 }
 
 export function spoiler(b,m,p){
-  if(p?.sport||m.works&&!m.gordini)return wing(b,m,p)
+  if(p?.sport||p?.logan||m.works&&!m.gordini)return wing(b,m,p)
   if(p?.pickup)gateCap(b,m,p)
   else if(m.estate)deflector(b,m)
   else if(p?.eleven)cooler(b,m,p)

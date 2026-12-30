@@ -56,14 +56,14 @@ const color=/*glsl*/`
   diffuseColor.rgb=albedo*light;
 `
 export function shadeRavine(mat,w){
-  mat.map=w.texture('/ground/leafy_grass_diff.webp')
-  mat.normalMap=w.texture('/ground/leaves_forest_ground_nor_gl.webp',true)
+  mat.map=w.texture('/ground/leafy_grass_diff.ktx2')
+  mat.normalMap=w.texture('/ground/leaves_forest_ground_nor_gl.ktx2',true)
   mat.normalScale.set(.79,.79)
   const uniforms={
-    debrisMap:{value:w.texture('/ground/leaves_forest_ground_diff.webp')},
-    mossMap:{value:w.texture('/ground/mossy_rock_diff.webp')},
-    cragMap:{value:w.texture('/ground/marble_cliff_06_diff.webp')},
-    cragN:{value:w.texture('/ground/marble_cliff_06_nor_gl.webp',true)},
+    debrisMap:{value:w.texture('/ground/leaves_forest_ground_diff.ktx2')},
+    mossMap:{value:w.texture('/ground/mossy_rock_diff.ktx2')},
+    cragMap:{value:w.texture('/ground/marble_cliff_06_diff.ktx2')},
+    cragN:{value:w.texture('/ground/marble_cliff_06_nor_gl.ktx2',true)},
     heathNoise:{value:weatherField(w)},localLand:{value:coverTexture(w)}
   }
   mat.onBeforeCompile=shader=>{

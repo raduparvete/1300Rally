@@ -1,3 +1,5 @@
+import {whole} from '../steps.js'
+import {isScan,scanMap} from '../surfaceFiles.js'
 import {steppeRelief,shadeSteppe} from './steppe.js';
 import {shadeRavine} from './ravine.js';
 import {shadePass} from './parang.js';
@@ -20,6 +22,14 @@ import {controlArea} from './controlArea.js';
 import {circuitLand} from './circuitLand.js';
 import {yardSurface} from './yardSurface.js';
 import {creekCourse,cutting,forestSites,oppositeBank} from './cindrel.js';
+import {aprons,builtUp,inTown,openGround} from './sighisoara/relief.js';
+import {snowGround} from './winter/snowGround.js';
+import {damGround} from './vidraru/ground.js';
+import {fine} from './vidraru/sites.js';
+import {lakeAndRivers} from './vidraru/water.js';
+import {shadeSlopes} from './vidraru/slopes.js';
+import {plateauGround,shadePlateau,fine as plateauFine} from './bucegi/plateau.js';
+import {cityGround,shadeAutumn,fine as cityFine} from './poiana/ground.js';
 import { clamp, geometry, mix, noise, smooth } from './core.js';
 
 const size=48;
@@ -35,6 +45,9 @@ function surface(w) {
   const end=track.length+margin+(track.circuit?stride:12);
   for(let s=-margin;s<end;s+=stride)samples.push(track.sample(s));
   const pad=track.width*.5;
+  const winter=track.winter;
+  const apron=winter?aprons(track,margin+12):null;
+  if(winter)for(const a of samples)a.lift=a.y-survey(a.x,a.z);
   const valley=forest&&track.bridge?oppositeBank(track):null;
   const plateau=track.id==='apuseni'&&!track.layby;
   function coarse(i,j) {
@@ -42,15 +55,16 @@ function surface(w) {
     let p=lattice.get(k);
     if(p)return p;
     const x=i*size,z=j*size;
-    let min=Infinity,meanX=0,meanY=0,meanZ=0,weight=0;
+    let min=Infinity,meanX=0,meanY=0,meanZ=0,lift=0,weight=0;
     for(let n=0;n<samples.length;n+=3){
       const a=samples[n],dx=a.x-x,dz=a.z-z,d=dx*dx+dz*dz;
       min=Math.min(min,d);
       const q=1/(d+2500);
       const wt=q*q;
       meanX+=a.x*wt;meanY+=a.y*wt;meanZ+=a.z*wt;weight+=wt;
+      if(winter)lift+=a.lift*wt;
     }
-    p={x:meanX/weight,y:meanY/weight,z:meanZ/weight,d:Math.sqrt(min)};
+    p={x:meanX/weight,y:meanY/weight,z:meanZ/weight,d:Math.sqrt(min),lift:lift/weight};
     lattice.set(k,p);
     return p;
   }
@@ -71,12 +85,22 @@ function surface(w) {
     cells.set(k,segments);
     return segments;
   }
+  // Every point of the ground asks several times, so the road is also held in
+  // plain arrays and the last answer is kept.
+  const roadX=Float64Array.from(samples,p=>p.x),roadZ=Float64Array.from(samples,p=>p.z);
+  let atX=NaN,atZ=NaN,last;
   function nearest(x,z){
+    if(x===atX&&z===atZ)return last;
+    atX=x;atZ=z;
+    return last=search(x,z);
+  }
+  function search(x,z){
     let best=Infinity,t=0,m=0;
-    for(const n of nearby(Math.floor(x/16),Math.floor(z/16))){
-      const a=samples[n], b=samples[n+1],dx=b.x-a.x,dz=b.z-a.z;
-      const frac=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));
-      const d=(x-a.x-frac*dx)**2+(z-a.z-frac*dz)**2;
+    const list=nearby(Math.floor(x/16),Math.floor(z/16));
+    for(let k=0;k<list.length;k++){
+      const n=list[k],ax=roadX[n],az=roadZ[n],dx=roadX[n+1]-ax,dz=roadZ[n+1]-az;
+      const frac=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1));
+      const d=(x-ax-frac*dx)**2+(z-az-frac*dz)**2;
       if(d<best){best=d;m=n;t=frac;}
     }
     const a=samples[m],b=samples[m+1];
@@ -124,7 +148,54 @@ function surface(w) {
     }
     return height/weight;
   }
+  // Level ground on both sides of a street, taken from every length of road
+  // nearby so that it stays whole inside a hairpin.
+  const side={y:0,apron:0,town:0};
+  const kerbs=winter?samples.map((a,n)=>{
+    const s=-margin+n*stride;
+    return {y:a.y,co:Math.cos(a.heading),si:Math.sin(a.heading),left:apron(s,false),right:apron(s,true),town:inTown(s)};
+  }):null;
+  function kerbside(x,z,dist){
+    const reach=dist+30,limit=reach*reach,list=nearby(Math.floor(x/16),Math.floor(z/16));
+    let height=0,level=0,town=0,weight=0;
+    for(let k=0;k<list.length;k++){
+      const n=list[k],dx=x-roadX[n],dz=z-roadZ[n],r2=dx*dx+dz*dz;
+      if(r2>=limit)continue;
+      const q=1-r2/limit,wt=q*q*q/((r2+9)*(r2+9)),a=kerbs[n];
+      height+=wt*a.y;level+=wt*(dx*a.co+dz*a.si>0?a.right:a.left);town+=wt*a.town;weight+=wt;
+    }
+    side.y=height/weight;side.apron=level/weight;side.town=town/weight;
+    return side;
+  }
+  function winterGround(x,z){
+    const natural=survey(x,z)+openGround(x,z)*(1-(w.builtUp?.(x,z)??0));
+    if(w.farFromRoad(x,z))return natural;
+    const i=Math.floor(x/size),j=Math.floor(z/size),u=x/size-i,v=z/size-j;
+    const a=coarse(i,j),b=coarse(i+1,j),c=coarse(i,j+1),d=coarse(i+1,j+1);
+    const approx=mix(mix(a.d,b.d,u),mix(c.d,d.d,u),v);
+    const h=natural+mix(mix(a.lift,b.lift,u),mix(c.lift,d.lift,u),v)*(1-smooth(70,330,approx));
+    if(approx>=110)return h;
+    const close=nearest(x,z),edge=close.d-pad;
+    if(edge>=46)return h;
+    const {y,apron:level,town}=kerbside(x,z,close.d);
+    // Outside town a shallow ditch runs beside the track.
+    const ditch=(1-town)*(.2*smooth(1.2,2.6,edge)*(1-smooth(3,5.6,edge))-.16*smooth(2.6,6,edge));
+    // A higher bank is cut back further, so none is steeper than snow can lie.
+    const cut=clamp(4+2.6*Math.abs(h-y),11,42);
+    const flat=mix(y+.055*town-ditch,h,smooth(level,level+mix(cut,17,town),edge));
+    return mix(close.y-.095,flat,smooth(1.5,2.5,edge));
+  }
+  function approach(x,z){
+    if(w.farFromRoad(x,z))return Infinity;
+    const i=Math.floor(x/size),j=Math.floor(z/size),u=x/size-i,v=z/size-j;
+    const a=coarse(i,j),b=coarse(i+1,j),c=coarse(i,j+1),d=coarse(i+1,j+1);
+    return mix(mix(a.d,b.d,u),mix(c.d,d.d,u),v);
+  }
+  const shaped=track.dam?damGround:w.bucegi?plateauGround:w.poiana?cityGround:null;
+  const gorge=shaped?w.valley=shaped({track,survey,samples,stride,margin,nearby,approach,pad}):null;
   function elevation(x,z) {
+    if(winter)return winterGround(x,z);
+    if(gorge)return gorge.elevation(x,z);
     if(survey&&w.farFromRoad(x,z))return range(x,z);
     const i=Math.floor(x/size),j=Math.floor(z/size),u=x/size-i,v=z/size-j;
     const a=coarse(i,j),b=coarse(i+1,j),c=coarse(i,j+1),d=coarse(i+1,j+1);
@@ -289,7 +360,8 @@ function stageTextures(w,material){
   });
   w.texture=(url,data=false)=>{
     if(textures.has(url))return textures.get(url);
-    const tex=globalThis.document?.createElementNS ? loader.load(url) : new T.Texture();
+    const tex=isScan(url)?scanMap(url,w.loader):
+      globalThis.document?.createElementNS ? loader.load(url) : new T.Texture();
     if(!data)tex.colorSpace=T.SRGBColorSpace;
     tex.wrapS=tex.wrapT=T.RepeatWrapping;
     tex.anisotropy=4;
@@ -298,15 +370,34 @@ function stageTextures(w,material){
   };
 }
 
-function turfMaterial(w) {
-  const mat=new T.MeshLambertMaterial({vertexColors:true});
+function* turfMaterial(w) {
+  // Snow takes as much light from the sky as from the sun. Shade it the
+  // same way as the road, so the two meet without a step in brightness.
+  const mat=w.track.winter?new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}):
+    new T.MeshLambertMaterial({vertexColors:true});
   stageTextures(w,mat);
+  if(w.track.winter){
+    yield* snowGround(mat,w);
+    return mat;
+  }
   if(w.pass){
     shadePass(mat,w);
     return mat;
   }
   if(w.gorge){
     shadeRavine(mat,w);
+    return mat;
+  }
+  if(w.dam){
+    shadeSlopes(mat,w);
+    return mat;
+  }
+  if(w.bucegi){
+    shadePlateau(mat,w);
+    return mat;
+  }
+  if(w.poiana){
+    shadeAutumn(mat,w);
     return mat;
   }
   if(w.steppe){
@@ -317,17 +408,17 @@ function turfMaterial(w) {
     shadePastures(mat,w);
     return mat;
   }
-  const cliff=w.forest?w.texture('/ground/mossy_rock_diff.webp'):w.texture('/ground/cliff_side_diff.webp');
-  const cliffN=w.forest?w.texture('/ground/mossy_rock_nor_gl.webp',true):w.texture('/ground/cliff_side_nor_gl.webp',true);
-  const turf=w.forest?null:w.texture('/ground/aerial_grass_rock_diff.webp');
+  const cliff=w.forest?w.texture('/ground/mossy_rock_diff.ktx2'):w.texture('/ground/cliff_side_diff.ktx2');
+  const cliffN=w.forest?w.texture('/ground/mossy_rock_nor_gl.ktx2',true):w.texture('/ground/cliff_side_nor_gl.ktx2',true);
+  const turf=w.forest?null:w.texture('/ground/aerial_grass_rock_diff.ktx2');
   const soil=w.forest?forestMaterials(w):null;
   const highlands=w.survey?highlandMaterials(w):null;
   const apron=yardSurface(w);
-  mat.map=w.forest ? w.texture('/ground/leaves_forest_ground_diff.webp')
-    : w.alpine ? turf : w.texture('/ground/grass_ground_diff.webp');
-  mat.normalMap=w.forest ? w.texture('/ground/leaves_forest_ground_nor_gl.webp',true)
-    : w.alpine ? w.texture('/ground/aerial_grass_rock_nor_gl.webp',true)
-    : w.texture('/ground/grass_ground_nor_gl.webp',true);
+  mat.map=w.forest ? w.texture('/ground/leaves_forest_ground_diff.ktx2')
+    : w.alpine ? turf : w.texture('/ground/grass_ground_diff.ktx2');
+  mat.normalMap=w.forest ? w.texture('/ground/leaves_forest_ground_nor_gl.ktx2',true)
+    : w.alpine ? w.texture('/ground/aerial_grass_rock_nor_gl.ktx2',true)
+    : w.texture('/ground/grass_ground_nor_gl.ktx2',true);
   mat.normalScale.setScalar(.81);
   mat.onBeforeCompile=shader=>{
     receiveLamps(shader,w,1,true);
@@ -375,17 +466,18 @@ function turfMaterial(w) {
 // A much coarser copy of the same relief goes in the glass and clear coat.
 // Retain the silhouette, sun-facing slopes and local fog without running the
 // full ground shader in the six directions of every reflection capture.
-function reflectedHills(w,tiles,groundMesh,visibility){
+function* reflectedHills(w,tiles,groundMesh,visibility){
   if(w.track.layby)return;
   const material=new T.MeshLambertMaterial({vertexColors:true});
   const regions=new Map(),patches=new Map();
-  const meadow=new T.Color(w.gorge?0x414c2c:w.forest?0x3e3826:w.alpine?0x605e35:0x857a3c);
-  const crag=new T.Color(w.alpine?0x626568:0x535046);
+  const meadow=new T.Color(w.track.winter?0xc3c8d2:w.lush?0x414c2c:w.forest?0x3e3826:w.poiana?0x5a4522:w.alpine||w.bucegi?0x605e35:0x857a3c);
+  const crag=new T.Color(w.track.winter?0x8d8a8c:w.alpine?0x626568:w.bucegi?0x8f897c:0x535046);
   const paint=new T.Color();
   const count=t=>Math.max(1,t.n/4);
   for(const t of tiles.values()){
     const {i,j,h,n}=t;
     if(!w.survey&&n<=2)continue;
+    yield;
     const grid=count(t),step=size/grid,stride=n/grid;
     const region=key(Math.floor(i/16),Math.floor(j/16));
     if(!regions.has(region))regions.set(region,{pos:[],idx:[],col:[],norm:[]});
@@ -416,8 +508,10 @@ function reflectedHills(w,tiles,groundMesh,visibility){
       col.push(paint.r,paint.g,paint.b);
     }
   }
+  yield;
   stitchTiles(patches,key,visibility?.reflection);
   for(const {pos,idx,col,norm,ranges} of regions.values()){
+    yield;
     const o=new T.Mesh(geometry(pos,idx,col,null,norm),material);
     o.name='Slope reflection';
     o.layers.set(reflectionLayer);
@@ -426,13 +520,21 @@ function reflectedHills(w,tiles,groundMesh,visibility){
   }
 }
 
-export function makeGround(w) {
+export const makeGround=whole(groundSteps);
+export function* groundSteps(w) {
   const {track,alpine,forest}=w;
   w.gorge=track.id==='bicaz';
   w.pass=track.id==='transalpina';
   w.steppe=track.id==='dobrogea';
+  w.dam=!!track.dam;
+  w.bucegi=track.id==='costila';
+  w.poiana=track.id==='poiana';
+  // Deep green valleys: the same humid planting, on limestone or on schist.
+  w.lush=w.gorge||w.dam;
   if(w.steppe)w.waterLevel=.91-track.startAltitude;
+  if(track.winter)w.builtUp=builtUp(w.survey);
   const model=surface(w),tiles=new Map(),batches=new Map();
+  w.nearest=model.nearest;
   if(track.circuit)w.plots=circuitLand(w,model);
   const control=track.layby||track.circuit?null:controlArea(track);
   if(control){
@@ -447,7 +549,7 @@ export function makeGround(w) {
   const {creek}=w;
   // Only the waterline and level pads need the finest mesh. Carve the
   // wider valley into its coarser neighbours as well, including tile seams.
-  const channelTiles=new Set(),details=new Set(),rapids=new Set();
+  const channelTiles=new Set(),details=new Set(),rapids=new Set(),built=new Set();
   function cover(set,p,span){
     for(let i=Math.floor((p.x-span)/size);i<=Math.floor((p.x+span)/size);i++)
       for(let j=Math.floor((p.z-span)/size);j<=Math.floor((p.z+span)/size);j++)
@@ -458,6 +560,11 @@ export function makeGround(w) {
   }
   if(control)for(const d of [0,track.length])cover(details,track.sample(d),26);
   for(const bay of control?.bays||[])cover(details,bay,19);
+  // The mouths of the tunnels and the ends of the bridges and the dam.
+  for(const {from,to} of [...track.tunnels||[],...track.spans||[]])for(const s of [from,to])cover(details,track.sample(s),9);
+  if(track.winter)for(let s=1760;s<track.length+140;s+=12)cover(details,track.sample(s),11);
+  if(track.dam)for(const [x,z] of fine)cover(built,{x,z},17);
+  if(w.bucegi||w.poiana)for(const [x,z,r] of w.poiana?cityFine:plateauFine)cover(r<17?details:built,{x,z},r);
   if(track.falls){
     w.cascade=torrent(track);
     for(let i=0;i<w.cascade.rows.length;i+=13){
@@ -494,7 +601,7 @@ export function makeGround(w) {
     return stream?creek.channel(x,z,h,road):h;
   }
   const max=w.survey?3590:alpine?1110:forest?385:785;
-  const material=turfMaterial(w);
+  const material=w.groundMaterial=yield* turfMaterial(w);
   const from=track.sample(0);
   let minX=from.x,maxX=from.x,minZ=from.z,maxZ=from.z;
   const outer=track.circuit?0:track.layby?80:liaisonLength+6;
@@ -506,18 +613,20 @@ export function makeGround(w) {
   const distanceToBounds=(x,z)=>Math.max(minX-x,x-maxX,minZ-z,z-maxZ);
   w.farFromRoad=(x,z)=>distanceToBounds(x,z)>342;
   for(let i=Math.floor((minX-max)/size);i<(maxX+max)/size;i++){
+    yield;
     for(let j=Math.floor((minZ-max)/size);j<(maxZ+max)/size;j++){
       const bounds=distanceToBounds((i+.5)*size,(j+.5)*size);
       const d=w.survey&&bounds>370?bounds:model.coarse(i+.5,j+.5).d;
       if(d>max)continue;
-      const relief=alpine&&w.survey?.incise||w.pass;
+      const relief=alpine&&w.survey?.incise||w.pass||w.dam||w.bucegi||w.poiana;
       const ridge=track.circuit&&d<682;
-      const n=rapids.has(key(i,j))?128:details.has(key(i,j))||relief&&d<27?64:d<48?32:d<86?16:ridge&&d<348?8:ridge?4:d<(relief?612:164)?8:
+      const n=rapids.has(key(i,j))?128:details.has(key(i,j))||relief&&d<27?64:d<48||built.has(key(i,j))?32:d<86?16:ridge&&d<348?8:ridge?4:d<(relief?612:164)?8:
         d<(relief?1675:w.survey?615:327)?4:d<(relief?2580:2070)?2:1;
       tiles.set(key(i,j),{i,j,n,step:size/n,h:new Float32Array((n+1)*(n+1))});
     }
   }
   for(const t of tiles.values()){
+    yield;
     const {i,j,n,step,h}=t;
     for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
       h[a+b*(n+1)]=elevation(i*size+a*step,j*size+b*step);
@@ -550,6 +659,7 @@ export function makeGround(w) {
   }
   const patches=new Map();
   for(const t of tiles.values()){
+    yield;
     const {i,j,n,step,h}=t;
     const block=n===1?22:n===2?12:n>=64?2:5;
     const id=key(Math.floor(i/block),Math.floor(j/block))+block*1e8;
@@ -582,18 +692,20 @@ export function makeGround(w) {
         }
       }
       if(w.steppe)patch=span<=6?Math.min(14,model.nearest(x,z).d):14;
+      else if(track.winter)patch=w.farFromRoad(x,z)?9:Math.min(9,model.nearest(x,z).d-track.width/2);
       else if(w.pass)patch=w.plots.trailDistance(x,z);
+      else if(w.dam)patch=+w.valley.byShore(x,z);
       else if(track.circuit)patch=.54*patch+.46*noise(.017*x+.006*z,.012*z-.008*x);
-      else if(!forest&&!alpine&&!w.gorge)patch=.2*patch+.8*noise(Math.floor((x+.4*z)/27),Math.floor((z-.4*x)/73));
+      else if(!forest&&!alpine&&!w.lush)patch=.2*patch+.8*noise(Math.floor((x+.4*z)/27),Math.floor((z-.4*x)/73));
       const stone=w.survey?slope:smooth(alpine?.47:.38,alpine?1.07:.95,slope+.45*(noise(.13*x,.13*z)-.5));
       let lum=(.79+.41*noise(x*.11,z*.11))*(.82+.37*noise(x*.011,z*.011));
-      if((alpine||w.pass||w.gorge)&&span<3&&slope>.26){
+      if((alpine||w.pass||w.lush||w.bucegi||w.poiana)&&span<3&&slope>.26){
         const ridge=h[k]*4-left-right-back-front;
         lum*=clamp(1+.25*ridge/span,.46,1.21);
       }
       const metres=forest?2.45:alpine?7.3:5.7;
       uv.push((x+h[k]*.43)/metres,(-z+h[k]*.24)/metres);
-      pos.push(x,h[k],z);col.push(stone,patch,lum);
+      pos.push(x,h[k]+(w.lying?.(x,z)??0),z);col.push(stone,patch,lum);
       if(track.circuit)batch.pad.push(w.plots.apron(x,z));
       else if(hamlet&&w.survey){
         if(hamlet.near(x,z))yard.push(...hamlet.features(x,z));
@@ -602,8 +714,10 @@ export function makeGround(w) {
     }
   }
   const visibility=w.scene?.isScene&&!track.circuit&&!track.layby?terrainVisibility(w,material,tiles,key,size):null;
+  yield;
   stitchTiles(patches,key,visibility?.record);
   for(const b of batches.values()){
+    yield;
     const g=geometry(b.pos,b.idx,b.col,b.uv,b.norm);
     if(track.circuit)g.setAttribute('pad',new T.Float32BufferAttribute(b.pad,1));
     else if(b.yard.length)g.setAttribute('yard',new T.Float32BufferAttribute(b.yard,4));
@@ -615,6 +729,6 @@ export function makeGround(w) {
     w.put(o,w.survey?5000:track.circuit?1500:max,true);
   }
   w.ground=ground;
-  w.nearest=model.nearest;
-  reflectedHills(w,tiles,patches,visibility);
+  if(w.dam)w.creek=lakeAndRivers(w);
+  yield* reflectedHills(w,tiles,patches,visibility);
 }

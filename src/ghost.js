@@ -6,12 +6,14 @@ export const ghostLayer=2
 // A small copy of the actual coachwork. Give the lamps a fine grid so
 // the braking signal stays visible. Merge bracket and seal detail more
 // aggressively, especially on the truck's double-walled pickup bed.
-export function silhouetteGeometry(panels,{wheelRadius:r,tyreWidth:section=.155,track,wheelbase,pickup}){
+export function silhouetteGeometry(panels,{wheelRadius:r,tyreWidth=.155,rearTyreWidth=tyreWidth,track,wheelbase,pickup,wild}){
+  // Wing, arches and bed add up on the Vârf, so it takes a wider grid.
+  const [dark,light]=wild==='varf'?[14,28]:[pickup?18:25,31]
   const pos=[],norm=[],ink=[],indices=[]
   function part(geometry,tone){
     const {position:p,normal:n}=geometry.attributes
     const map=new Map(),vertices=new Uint32Array(p.count),count=[]
-    const first=pos.length/3,scale=tone<0?120:tone<.5?(pickup?19:25):31
+    const first=pos.length/3,scale=tone<0?120:tone<.5?dark:light
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
       const key=Math.round(x*scale)+512*(Math.round(y*scale)+512*Math.round(z*scale))
@@ -52,6 +54,7 @@ export function silhouetteGeometry(panels,{wheelRadius:r,tyreWidth:section=.155,
   }
   for(const panel of panels)part(panel.geometry,panel.tone)
   for(const side of [-1,1])for(const end of [-1,1]){
+    const section=end<0?tyreWidth:rearTyreWidth
     for(const [radius,width,tone] of [[r,section-.008,.05],[r*.593,section+.005,.53],[r*.216,section+.022,.88]]){
       const disk=new T.CylinderGeometry(radius,radius,width,28).rotateZ(Math.PI/2).translate(side*track*.5,r,end*wheelbase*.5)
       const from=ink.length

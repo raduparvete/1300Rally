@@ -28,7 +28,9 @@ function workshop(t){
 // Measure the finished meshes after the seating rig's model-specific
 // translation and scale. The minima of the shoe and rim both matter when
 // an open door gives a direct view into the footwell.
-function seatFit(model,name){
+// The Logan seats its crew 50 mm further apart, on seats of its own.
+function seatFit(model,name,logan){
+  const across=logan?.4:.35
   const get=title=>model.root.getObjectByName(title)
   const suit=get('Harnesses and road book'),rig=suit.parent.parent
   const shell=get('Front left door hinges').parent
@@ -42,7 +44,7 @@ function seatFit(model,name){
   }
   const dz=rig===shell?0:rig.position.z
   for(const s of [-1,1])for(const i of [-1,1]){
-    const hip=rig.position.x+(.35*s+i*.083)*rig.scale.x
+    const hip=rig.position.x+(across*s+i*.083)*rig.scale.x
     const heel=hip+i*((s<0&&i>0?.123:.095)-.083)*rig.scale.x
     const boot=hit([suit],heel,.3,dz-.446,1)
     const floor=hit(body,heel,.5,dz-.446,-1)
@@ -57,7 +59,7 @@ function seatFit(model,name){
     ray.ray.direction.set(s,0,0)
     ray.ray.origin.set(.53*s,cloth+.021,dz-.151)
     // The Raid's seat bolster uses the same material as the door card.
-    const vinyl=get('Black vinyl')
+    const vinyl=get(logan?'Cabin trim':'Black vinyl')
     const door=ray.intersectObject(vinyl,false).find(hit=>vinyl.geometry.userData.doors
       .some(({index,start,count})=>index===(s<0?0:2)&&hit.face.a>=start&&hit.face.a<start+count))
     assert.ok(door?.distance>.056,name+' knees inside door cards')
@@ -65,9 +67,10 @@ function seatFit(model,name){
 }
 
 test('only a struck door can unlatch, with front-only hinges on the Sport and both Papucs',()=>{
-  for(const [index,car] of [...cars,...battleCars].entries()){
+  const two=['1410-sport','1304-4x4','1304-r','1410-maxi','1304-varf']
+  for(const car of [...cars,...battleCars]){
     const v=vehicle(car),spec=v.spec
-    const pair=[4,6,7].includes(index%8)
+    const pair=two.includes(car.baseId??car.id)
     assert.equal(doorStations(spec).length,pair?1:2,car.name)
     const k=contact(spec,0)
     for(const override of [{x:-.28},{y:.16},{y:1.41},{ny:.8},{nx:.07},
@@ -167,7 +170,7 @@ test('actual painted door apertures open at both rival detail levels and on all 
       for(const range of ai?[2,100]:[2]){
         model.update(v.view,false,range)
         model.root.updateWorldMatrix(true,true)
-        if(!pass&&!ai)seatFit(model,car.name)
+        if(!pass&&!ai)seatFit(model,car.name,car.livery?.family==='logan')
         for(const i of slots){
           const s=i<2?-1:1,[a,b]=stations[i%2],id=car.name+' '+bits[i]+' at '+range
           const skin=get(ai?'Rival coachwork skin':i<2?'Driver’s livery':'Passenger’s livery')
@@ -234,7 +237,7 @@ test('a second dent is pressed on the car, not baked into a swung hinge pose',as
 
 test('near-field door glass, trim and mirror follow the hinges while the centre mirror stays put',async t=>{
   workshop(t)
-  for(const car of [cars[0],cars[4],cars[5],cars[6],battleCars[7]]){
+  for(const car of [cars[0],cars[4],cars[5],cars[6],cars.at(-1),battleCars[7]]){
     const cab=await car.cockpit(),condition=freshCondition()
     const left=cab.scene.getObjectByName('Left cabin side glass')
     const right=cab.scene.getObjectByName('Right cabin side glass')

@@ -1,22 +1,24 @@
+import {tr,decimal} from './language.js'
 import {flag,icon} from './icons.js'
 import {stageNumber} from './itinerary.js'
 import {saveChase} from './chaseClearance.js'
 
+const shown=text=>/\d/.test(text)?decimal(text):tr(text)
 function row({id,label,text,first,last}){
-  const step=(d,title,off)=>`<button aria-label="${title} ${label.toLowerCase()}" data-act="dial:${id},${d}" ${off?'disabled':''}>${icon(d>0?'right':'left')}</button>`
+  const step=(d,title,off)=>`<button aria-label="${tr(title)}: ${tr(label).toLowerCase()}" data-act="dial:${id},${d}" ${off?'disabled':''}>${icon(d>0?'right':'left')}</button>`
   return `<div class="dial" data-dial="${id}">
-    <small>${label}</small>${step(-1,'Previous',first)}<b>${text}</b>${step(1,'Next',last)}
+    <small>${tr(label)}</small>${step(-1,'Previous',first)}<b>${shown(text)}</b>${step(1,'Next',last)}
   </div>`
 }
 
 export function photoScreen(camera,v,stageIndex){
   const [pose,...options]=camera.controls
   return `<section class="viewfinder">
-    <div class="photoTitle"><h2>Photo mode</h2><p>${flag} ${v.track.circuit?'Rally Battle':stageNumber(stageIndex)} · ${v.track.name} · ${Math.round(v.speed)} km/h</p></div>
+    <div class="photoTitle"><h2>${tr('Photo mode')}</h2><p>${flag} ${v.track.circuit?tr('Rally battle'):stageNumber(stageIndex)} · ${v.track.name} · ${Math.round(v.speed)} km/h</p></div>
     ${row(pose)}
     <div class="dials">
       ${options.map(row).join('')}
-      <button class="gold" data-act="expose" title="Save photo (K)"><span>${icon('camera')} Save photo</span></button>
+      <button class="gold" data-act="expose" title="${tr('Save photo (K)')}"><span>${icon('camera')} ${tr('Save photo')}</span></button>
       <span class="printing"></span>
     </div>
   </section>`
@@ -24,14 +26,14 @@ export function photoScreen(camera,v,stageIndex){
 
 export function photoFooter(){
   return `<aside>
-    <button class="hint" data-act="back"><kbd>Esc</kbd> Back</button>
-    <span class="hint">${icon('mouse')} Drag to orbit</span>
-    <span class="hint"><kbd>Shift</kbd> Drag to frame</span>
-    <span class="hint">Scroll to zoom</span>
+    <button class="hint" data-act="back"><kbd>Esc</kbd> ${tr('Back')}</button>
+    <span class="hint">${icon('mouse')} ${tr('Drag to orbit')}</span>
+    <span class="hint"><kbd>Shift</kbd> ${tr('Drag to frame')}</span>
+    <span class="hint">${tr('Scroll to zoom')}</span>
   </aside><aside>
-    <button class="hint" data-act="retake"><kbd>R</kbd> Reset</button>
-    <button class="hint" data-act="clean"><kbd>H</kbd> Hide</button>
-    <button class="hint" data-act="expose"><kbd>K</kbd> Save</button>
+    <button class="hint" data-act="retake"><kbd>R</kbd> ${tr('Reset')}</button>
+    <button class="hint" data-act="clean"><kbd>H</kbd> ${tr('Hide')}</button>
+    <button class="hint" data-act="expose"><kbd>K</kbd> ${tr('Save')}</button>
   </aside>`
 }
 
@@ -78,7 +80,7 @@ export class PhotoSession{
     this.camera.controls.forEach(({text,first,last},i)=>{
       const field=this.fields[i]
       field.classList.toggle('chosen',this.dial===i)
-      field.querySelector('b').textContent=text
+      field.querySelector('b').textContent=shown(text)
       const buttons=field.querySelectorAll('button')
       buttons[0].disabled=!!first
       buttons[1].disabled=!!last

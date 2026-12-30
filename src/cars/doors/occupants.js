@@ -1,6 +1,6 @@
 import {seq,tau,mix} from '../dacia1300/extSurface.js'
 
-const carpet=p=>p?.pickup?.442:p?.378:.351
+const carpet=p=>p?.logan?.302:p?.pickup?.442:p?.378:.351
 
 // The front valance under the dash is visible from a ripped-open door.
 // Curve the bulkhead into the toe board and carry the boots on rubber
@@ -10,9 +10,11 @@ export function footwell(b,m,p){
   const y=carpet(p),scale=p?.eleven?.935:1
   const toe=dz-.611
   const at=t=>[y+.057+.6*t,toe-.8*t]
-  const lip=p?.front[0]??-.744
+  // The coupe's floor is pressed further back than its door opening.
+  const lip=p?.sport?-.566:p?.front[0]??-.744
   const shell=[[toe+.079,y-.012],[toe+.009,y+.009],[lip+.02,y+.136],[lip+.012,y+.215],[lip,.822]]
-  b.grid(m.grille,18,shell,(u,[z,h])=>[scale*(u-.5)*1.352,h,z])
+  // The player's cars have trimmed walls instead (cabins/footwell.js).
+  if(b.compact||p?.logan)b.grid(m.grille,18,shell,(u,[z,h])=>[scale*(u-.5)*1.352,h,z])
   const rib=(x,w,t,r)=>{
     const [h,z]=at(t)
     b.rod(m.rubber,[x-w/2,h,z],[x+w/2,h,z],r,6)
@@ -24,7 +26,7 @@ export function footwell(b,m,p){
   for(const [x,w] of [[-.448,.051],[-.335,.053],[-.224,.043]]){
     const line=dx+x*scale
     base(line,w,.089)
-    b.rod(m.slats,[line,y+.043,toe-.015],[line,.713,lip+.024],.008,6)
+    b.rod(m.slats,[line,y+.043,toe-.015],[line,.713,p?lip+.024:-.632],.008,6)
     for(let i=-2;i<=2;i++)rib(line,w,i*.014,.003)
   }
   base(.353,.341,.164)
@@ -33,15 +35,15 @@ export function footwell(b,m,p){
 
 // The occupants and their shoes are exposed once a striker lets go. Build
 // the near mesh in the seating rig, and the compact copy in shell space.
-// The lower buckets sit 65 mm below the original spring cushions. Heel
+// The cushions are 58 cm off the ground, as measured on a 1300. Heel
 // height follows the actual carpet rather than the driver's eye level.
 export function seatedLegs(b,p,s,m,compact=false){
   const [,dy,dz]=p?.driver||[0,0,0]
-  const x=s*(compact&&p?.eleven?.321:.35)
+  const x=s*(p?.logan?.35-p.driver[0]:compact&&p?.eleven?.321:.35)
   const value=(a,h,z)=>[x+a,h+(compact?dy:0),z+(compact?dz:0)]
   const height=carpet(p)-dy
-  const hip=p?.651:.715
-  const knee=p?.652:.695
+  const hip=.651
+  const knee=.652
   const {cloth,boot,welt,stripe}=m
   const circle=seq(compact?7:13,0,tau)
   for(const foot of [-1,1]){

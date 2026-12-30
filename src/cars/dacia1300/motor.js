@@ -1,4 +1,10 @@
 import {k4m} from '../raid/k4m.js'
+import {maxiEngine} from '../wild/maxi/engine.js'
+import {varfEngine} from '../wild/varf/engine.js'
+import {lupEngine} from '../wild/lup/engine.js'
+import {coastaEngine,trumpets,upswept} from '../wild/coasta/engine.js'
+import {maxiShift} from '../wild/stance.js'
+import {beltDrive} from './belt.js'
 import * as T from 'three'
 import {weber,centralInjection,airFlap} from '../coachworks/induction.js'
 import {seq,clamp,tau,smooth,mix} from './extSurface.js'
@@ -76,7 +82,8 @@ function longBlock(b,sport,gordini,injected){
   b.bolt([-.174,.464,-1.193],.009,'z',brass)
 }
 
-function ignition(b,sport,gordini){
+const firewallCoil=[[-.315,.736,-1.363],[-.357,.779,-1.423],[-.358,.743,-1.47]]
+function ignition(b,sport,gordini,coil=firewallCoil,vacuum=true){
   const x=sport?-.137:-.191,z=sport?-1.296:-1.449,y=sport?.669:.638
   const lead=sport?gordini?rubber:red:factoryLead
   b.cyl(casting,[x,y-.091,z],.034,.149,'y',19)
@@ -86,7 +93,7 @@ function ignition(b,sport,gordini){
   b.cyl(iron,[x,y+.035,z],.01,.028)
   b.cyl(galvanised,[x-.051,y-.05,z],.032,.047,'x',18)
   for(const s of sides)b.box(iron,[x+s*.05,y-.013,z],[.005,.046,.013],.002)
-  b.pipe(rubber,[[x,y+.045,z],[x-.048,y+.105,z+.029],[-.315,.736,-1.363],[-.357,.779,-1.423],[-.358,.743,-1.47]],.0056,29)
+  b.pipe(rubber,[[x,y+.045,z],[x-.048,y+.105,z+.029],...coil],.0056,29)
   const order=[0,2,3,1]
   for(let i=0;i<4;i++){
     const a=order[i]*Math.PI*.5-.26
@@ -107,7 +114,7 @@ function ignition(b,sport,gordini){
         [-.222,.641,dest],[-.186,.61,dest]],.0047,26,6)
     }
   }
-  b.pipe(rubber,[[-.209,.583,-1.353],[-.231,.631,-1.383],[-.21,.586,-1.495],[-.13,.565,-1.74]],.004)
+  if(vacuum)b.pipe(rubber,[[-.209,.583,-1.353],[-.231,.631,-1.383],[-.21,.586,-1.495],[-.13,.565,-1.74]],.004)
 }
 
 function factoryCarb(b,family){
@@ -148,7 +155,7 @@ function factoryCarb(b,family){
   b.pipe(fuel,[[.186,.698,-1.48],[.205,.716,-1.384],[.176,.731,-1.278],[.143,.555,-1.235]],.0048)
 }
 
-function sidedrafts(b,gordini){
+function sidedrafts(b,gordini,open){
   // Two independent pairs of throats. Keep the bowls, jets and return
   // springs on the carburettors when fitting the rally trumpets.
   for(const z of [-1.64,-1.452]){
@@ -170,7 +177,7 @@ function sidedrafts(b,gordini){
       b.bolt([.282,.715,p+.014*s],.005)
       b.bolt([.181,.717,p+.014*s],.005)
       b.cyl(zinc,[.248,.674,p+.025*s],.02,.024,'z')
-      if(gordini)continue
+      if(gordini||open)continue
       const section=[[.29,.033],[.321,.026],[.355,.028],[.373,.036],[.379,.039],
         [.38,.037],[.375,.034],[.355,.025],[.321,.023],[.29,.022]]
       b.grid(bright,24,section,(u,[a,r])=>[a,.653+r*Math.cos(tau*u),p+r*Math.sin(tau*u)])
@@ -191,6 +198,7 @@ function sidedrafts(b,gordini){
     b.bolt([.161,.729,z+.081],.009,'z',brass)
   }
   b.rod(bright,[.161,.729,-1.722],[.161,.729,-1.346],.0045)
+  if(open)return
   b.pipe(brass,[[.201,.726,-1.64],[.193,.745,-1.637],[.207,.753,-1.534],[.205,.744,-1.452],
     [.201,.723,-1.452]],.005,14,7)
   b.pipe(rubber,[[.205,.743,-1.452],[.24,.75,-1.388],[.324,.67,-1.33],[.352,.579,-1.22]],.006)
@@ -220,19 +228,7 @@ function ancillaryDrive(b,sport){
   const pulleys=[[0,.376,.064],[0,.625,.053],[ax,ay,.035]]
   b.cyl(casting,[0,.626,-1.741],.062,.081,'z',22)
   b.cyl(iron,[0,.392,-1.741],.071,.074,'z')
-  // V-belt on common tangents of the crank, water pump and alternator.
-  for(let i=0;i<3;i++){
-    const [x,y,r]=pulleys[i]
-    const [xx,yy,rr]=pulleys[(i+1)%3]
-    b.cyl(graphite,[x,y,z],r,.021,'z',31)
-    b.cyl(iron,[x,y,z],r-.006,.034,'z',32)
-    b.cyl(casting,[x,y,z-.013],r*.6,.021,'z',20)
-    b.bolt([x,y,z-.025],.013,'z',galvanised,true)
-    const dx=xx-x,dy=yy-y,d=Math.hypot(dx,dy),delta=(r-rr)/d
-    const f=Math.sign(ax)*Math.sqrt(1-delta*delta)
-    const nx=(dx*delta-dy*f)/d,ny=(dy*delta+dx*f)/d
-    b.rod(rubber,[x+r*nx,y+r*ny,z],[xx+rr*nx,yy+rr*ny,z],.007,7)
-  }
+  beltDrive(b,pulleys,z)
   b.cyl(casting,[ax,ay,-1.702],.064,.132,'z',26)
   b.cyl(iron,[ax,ay,-1.692],.0645,.065,'z',26)
   for(let i=0;i<15;i++){
@@ -280,11 +276,21 @@ function ancillaryDrive(b,sport){
 
 export function assembleMotor(entry){
   const sport=!!entry?.works,gordini=entry?.gordini
-  const family=entry?.family,rear=family==='eleven',truck=family==='pickup'
+  const family=entry?.family,rear=family==='eleven',truck=family==='pickup',maxi=entry?.wild==='maxi',lup=entry?.wild==='lup',varf=entry?.wild==='varf',coasta=entry?.wild==='coasta'
   const code={sport:'1410 • 1,397 cc',pickup:'106-10 • injection',eleven:'1100 S • twin-choke Weber'}
-  const b=foundry(entry?.raid?'K4M RS • 1,598 cc 16V':code[family]||(sport?gordini?'807-20 • twin Weber 45 DCOE':'R100 • twin sidedrafts':'810-99 • 1,289 cc'))
+  const b=foundry(entry?.raid?'K4M RS • 1,598 cc 16V':maxi?'1.4 Turbo • 1,397 cc':lup?'2.0 16V • 1,998 cc':varf?'2.0 Turbo 16V • 1,998 cc':coasta?'1.8 • 1,796 cc':code[family]||(sport?gordini?'807-20 • twin Weber 45 DCOE':'R100 • twin sidedrafts':'810-99 • 1,289 cc'))
   if(entry?.raid)k4m(b)
-  else{
+  else if(lup)lupEngine(b)
+  else if(varf)varfEngine(b)
+  else if(coasta){
+    // The big brother of the Gordini four in the rally cars.
+    longBlock(b,true,false,true)
+    ignition(b,true,false,[[-.1,.8,-1.24],[.05,.79,-1.19],[.12,.76,-1.17]],false)
+  }else if(maxi){
+    // Alloy block with the rally car's head. The coil sits on the cold side.
+    longBlock(b,true,false,true)
+    ignition(b,true,false,[[-.09,.79,-1.235],[.12,.79,-1.2],[.196,.7,-1.18]],false)
+  }else{
     longBlock(b,sport,gordini,truck)
     ignition(b,sport,gordini)
     if(sport)sidedrafts(b,gordini)
@@ -292,10 +298,10 @@ export function assembleMotor(entry){
     headers(b,sport,truck)
   }
   // The competition conversion keeps the forward pulley train,
-  // alternator and fan on a new front plate.
-  const fan=ancillaryDrive(b,sport)
-  const rise=truck?.079:rear?.004:family==='sport'?.003:0
-  const forward=truck?-.1175:family==='sport'?.1005:0
+  // alternator and fan on a new front plate. The turbo cars have electric fans.
+  const fan=maxi||varf||coasta?new T.Group():ancillaryDrive(b,sport)
+  const rise=truck?.079:rear?.004:maxi?0:family==='sport'?.003:0
+  const forward=truck?-.1175:maxi?maxiShift:family==='sport'?.1005:0
   const zOf=z=>rear?1.508-(z+1.569)*.91:z+forward
   if(family){
     b.form(g=>{
@@ -305,12 +311,20 @@ export function assembleMotor(entry){
     fan.position.set(0,.625+rise,zOf(-1.823))
     if(rear)fan.rotation.y=Math.PI
   }
+  if(maxi)maxiEngine(b)
+  if(coasta)coastaEngine(b)
   const assembly=b.finish((x,y)=>.29+.71*smooth((y-.345)/.397),1)
   const root=new T.Group()
   root.name='Engine mounts'
   root.position.set(0,.476+rise,zOf(-1.569))
   assembly.position.copy(root.position).negate()
   assembly.add(fan)
+  if(coasta){
+    const webers=foundry('Twin Webers')
+    sidedrafts(webers,false,true)
+    webers.form(g=>g.applyMatrix4(upswept).rotateY(Math.PI).scale(1,1,.91).translate(0,rise,zOf(0)))
+    assembly.add(webers.finish((x,y)=>.35+.65*smooth((y-.55)/.25),1),trumpets())
+  }
   root.add(assembly)
   return {root,assembly,fan,run(view){
     const speed=view.rpm||0,phase=view.crank??(view.time||0)*speed*tau/60

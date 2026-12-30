@@ -4,7 +4,7 @@ import {samples} from './panelSamples.js'
 import {panelFrame} from './roofDamage.js'
 import {pressSamples} from './sheetMetal.js'
 import {shellFor} from './cars/coachworks/profiles.js'
-import {bracket} from './cars/dacia1300/attachments.js'
+import {bracket,lidTurn} from './cars/dacia1300/attachments.js'
 import {breakHinge} from './cars/dacia1300/breakProfile.js'
 
 const fixture=new Object3D(),pivot=new V(),spring=new Quaternion()
@@ -76,12 +76,13 @@ function mount(d,p,bit,pose,centre){
   else if(bit===parts.back)bracket(fixture,c,1,c.backHang)
   else{
     const fore=bit===parts.bonnet
-    if(fore)pivot.set(0,p?.bonnet[3]??.776,p?.bonnet[2]??-1.964)
+    if(fore)p?.bonnetHinge?pivot.set(0,p.bonnetHinge[1],p.bonnetHinge[0]):pivot.set(0,p?.bonnet[3]??.776,p?.bonnet[2]??-1.964)
+    else if(p?.lidHinge)pivot.set(0,...p.lidHinge)
     else if(p)pivot.set(0,p.boot[2],p.boot[1])
     else if(d.estate)pivot.fromArray(breakHinge)
     else pivot.set(0,.912,1.493)
     const rear=bit===parts.boot||bit===parts.wing
-    fixture.rotation.set(fore?-c.lid:rear?(d.pickup?1:-1)*c.trunk:0,0,0)
+    fixture.rotation.set(fore?lidTurn(p)*c.lid:rear?(d.pickup?1:-1)*Math.max(c.trunk,p?.lidProp||0):0,0,0)
     fixture.position.copy(pivot).sub(pivot.applyQuaternion(fixture.quaternion))
   }
   spring.setFromEuler(new Euler(pose.pitch,0,-pose.roll))
@@ -93,13 +94,13 @@ function mount(d,p,bit,pose,centre){
 }
 
 export function panelShape(d,k,bit){
-  const family=d.loads?.key,profile=shellFor({family,raid:d.raid})
+  const family=d.loads?.key,profile=shellFor({family,raid:d.raid,wild:d.wild})
   const shape=samples[family]||samples.standard
   const side=bit===parts.left?-1:bit===parts.right?1:0
   const frame=panelFrame(profile,d.estate,d.battle)
   const points=[],box=new Box3()
   function add(name,steel=false){
-    const src=(d.raid&&samples.raid[name])||shape[name]||samples.standard[name]
+    const src=(d.raid&&samples.raid[name])||samples[d.wild]?.[name]||shape[name]||samples.standard[name]
     // Keep asymmetric fittings such as the tow eyes and offset vents
     // on the side where they're actually bolted to the panel.
     const mirror=name==='bonnet'||name==='boot'||name==='wing'

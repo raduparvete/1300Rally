@@ -34,6 +34,10 @@ test('every selectable forecast moves across the stage, followed by draining and
   const labels=new Set()
   for(const t of roads){
     labels.add(forecastLabel(t))
+    // The label is all a driver has to choose tyres by.
+    assert.match(forecastLabel(t),/rain|drizzle|shower|squall|flurries|snow/i,t.id)
+    // Below freezing the same fronts bring snow in place of rain.
+    const falls=c=>t.winter?c.snow:c.rain
     const base=localWeather(t),plan=raceWeather(t,true)
     assert.equal(raceWeather(t),base)
     assert.equal(raceWeather(t,false),base)
@@ -46,8 +50,9 @@ test('every selectable forecast moves across the stage, followed by draining and
       assert.ok(c.rain>=0&&c.rain<=1&&c.wetness>=0&&c.wetness<=1&&c.drying>=0&&c.drying<1)
       assert.ok(c.drift>=previous.drift&&Math.abs(c.wetness-previous.wetness)<.05)
       previous=c
-      shower=Math.max(shower,c.rain)
-      dry=Math.min(c.rain,dry)
+      if(t.winter)assert.ok(c.rain===0&&Math.abs(c.wetness-base.wetness)<1e-6&&c.snow>=0&&c.snow<=1)
+      shower=Math.max(shower,falls(c))
+      dry=Math.min(falls(c),dry)
       cold=Math.min(cold,c.air)
       clear=Math.max(c.drying,clear)
       fog=Math.max(c.fogBank,fog)
@@ -105,8 +110,11 @@ test('the grid and all its drivers start on one forecast, with isolated records 
   assert.notEqual(timesKey(car),timesKey(car,true))
   assert.notEqual(lineKey(car,stages[0]),lineKey(car,stages[0],true))
   for(const dynamic of [true,false]){
-    assert.match(stagesScreen(false,{},car,dynamic),new RegExp(`data-act="weather" aria-pressed="${dynamic}"`))
-    assert.match(stagesScreen(true,{},car,dynamic),/Dynamic weather/)
+    // Rally Battle keeps the choice on its own screen. For a stage it stands
+    // in the setup, and the list only shows the best time of that weather.
+    const pick={car:battleCars[0],track:battleTracks[0],difficulty:1,dynamic}
+    assert.match(battleMenu(pick,{}),new RegExp(`data-act="weather" aria-pressed="${dynamic}"`))
+    for(const full of [false,true])assert.doesNotMatch(stagesScreen(full,{},car,dynamic),/data-act="weather"/)
   }
   for(const track of battleTracks){
     const pick={car:battleCars[0],track,difficulty:1}

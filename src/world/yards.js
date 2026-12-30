@@ -56,8 +56,7 @@ export function makeYards(w){
   if(w.lampUniforms)makeSmoke(w)
   const batches=[]
   if(w.yards){
-    const map=w.texture('/ground/courtyard.webp')
-    map.flipY=false
+    const map=w.texture('/ground/courtyard.ktx2')
     const mat=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.32,
       vertexColors:true,alphaToCoverage:true})
     mat.name='Courtyard objects'

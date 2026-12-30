@@ -1,5 +1,6 @@
 import {drift} from './takes.js'
 import {smooth} from './surface.js'
+import {now,winterSlide} from './snowSound.js'
 
 const sat=x=>Math.min(1,Math.max(0,x))
 
@@ -19,6 +20,8 @@ export function slidingPatch(w){
   const support=w.bare?0:Math.min(1.45,Math.max(0,w.normal))*(1-sat(w.lift||0))
   const demand=Math.max(side,spin)
   const force=demand*smooth(.28,1.31,relative)*support**.57*work**.66
+  const c=w.snow
+  if(c)return snowPatch(w,c,{force,relative,locked,side,spin,pace,across})
   const soft=sat(Math.max(w.shoulder||0,w.soil||0))
   const wet=sat((w.wet||0)+.33*(w.wash||0))
   const loose=sat(((w.loose||0)-soft)/.86)*(1-soft)
@@ -39,6 +42,27 @@ export function slidingPatch(w){
   }
 }
 
+// The same slip on a winter road. Snow, slush and ice each take their share
+// of the sound, and rubber only howls where the wheel is down to the road.
+function snowPatch(w,c,{force,relative,locked,side,spin,pace,across}){
+  const wet=sat(w.wet||0),power=force*(.61+.39*sat(relative/9))
+  const {hard,stones,mud,wet:splash,snow,ice}=winterSlide(c,power,wet)
+  const dry=hard*(1-.88*wet)
+  return {
+    force,relative,locked,
+    rub:power*dry*(.33+.13*side),
+    howl:power*dry*(.17+.28*side+.19*locked+.06*spin),
+    wet:splash,
+    stones:power*stones*(1-.79*wet)*.76,
+    mud:power*mud*.56,
+    grass:0,snow,ice,
+    pitch:.8+.188*sat(pace/29)+.15*sat(across/6)-.126*locked,
+    grit:stones+mud>.38,damp:wet>.38,
+    // Nothing gives way on ice, so there is no first bite to hear.
+    quiet:c.ice>.4,white:c.packed+c.loose>.42
+  }
+}
+
 // Each corner has its own moving microphone, one slip envelope and a
 // separate memory of breaking traction and hooking up. A change of grip
 // can travel across the car as one side goes from tarmac to the verge.
@@ -54,7 +78,16 @@ export function slidingSound(s,start){
       const buffer=bank[(bank.length===2?i+(i>>1):i)%bank.length].buffer
       voices[key]=s.loop(buffer,dest,start,buffer.duration*((i*.273+.13)%1))
     }
-    return {voices,gripping:true,peak:0,changed:-1,load:0}
+    // Added the first time this wheel slides on a winter road.
+    const winter=()=>{
+      for(const [key,name] of [['snow','snowSlide'],['ice','iceSlide']]){
+        const bank=s.takes[name]
+        if(!bank)continue
+        const {buffer}=bank[i%bank.length]
+        voices[key]=s.loop(buffer,dest,now(s),buffer.duration*((i*.273+.13)%1))
+      }
+    }
+    return {voices,winter,gripping:true,peak:0,changed:-1,load:0}
   })
   let last=-1
   const axle=[-1,-1]
@@ -75,9 +108,15 @@ export function slidingSound(s,start){
       const flutter=drift(t*9.3+v.s*.13,457+i*149)
       const tune=p.pitch*(.923+.031*i+.105*wobble+.04*flutter)
       const rough=.82+.29*wobble+.15*flutter
+      if(!wheel.voices.snow&&p.snow+p.ice>0)wheel.winter()
+      else if(wheel.voices.snow&&!s.takes.snowSlide)for(const key of ['snow','ice']){
+        wheel.voices[key]?.stop?.()
+        delete wheel.voices[key]
+      }
       const play=(name,rate,color=1)=>{
         const voice=wheel.voices[name]
-        const level=audible?trim*p[name]*color:0
+        if(!voice)return
+        const level=audible?trim*(p[name]||0)*color:0
         // The sources keep turning. Schedule a single release, then skip
         // the pitch and level automation until this material returns.
         if(!level&&!voice.sounding)return
@@ -93,6 +132,8 @@ export function slidingSound(s,start){
       play('stones',shear,rough)
       play('mud',shear*.94,1.23-.39*wobble)
       play('grass',shear*.92,rough)
+      play('snow',.7+.34*sat(p.relative/14)+.1*flutter,rough)
+      play('ice',.78+.3*sat(p.relative/14)+.08*flutter,rough)
       if(!valid){
         wheel.gripping=p.force<.4
         wheel.peak=0;wheel.changed=t;wheel.load=p.force
@@ -117,7 +158,8 @@ export function slidingSound(s,start){
       // bite to the more heavily loaded tyre, independent of array order.
       const weight=peak*w.normal
       if(accents[k]&&accents[k].weight>=weight)continue
-      const kind=p.grit?(p.damp?'sling':'raking'):p.damp?'wetCatch':loss?'breakaway':'regain'
+      if(p.quiet||p.white&&grip)continue
+      const kind=p.white?'snowBite':p.grit?(p.damp?'sling':'raking'):p.damp?'wetCatch':loss?'breakaway':'regain'
       // A loose surface stops spraying as the tyre grips. Let the moving
       // gravel fade away instead of replaying the initial dig on every exit.
       if(grip&&p.grit)continue

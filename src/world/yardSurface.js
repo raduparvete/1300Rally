@@ -36,12 +36,12 @@ const drilling=/* glsl */ `
 export function yardSurface(w){
   if(!w.track.circuit)return null
   const [stone,normal]=w.gravel
-    ?['/road/rocky_trail_diff.webp','/road/rocky_trail_nor_gl.webp']
-    :['/ground/concrete_layers_diff.webp','/ground/concrete_layers_nor_gl.webp']
+    ?['/road/rocky_trail_diff.ktx2','/road/rocky_trail_nor_gl.ktx2']
+    :['/ground/concrete_layers_diff.ktx2','/ground/concrete_layers_nor_gl.ktx2']
   const textures={
     yardStone:{value:w.texture(stone)},
     yardNormal:{value:w.texture(normal,true)},
-    yardScatter:{value:w.texture(w.gravel?'/road/brown_mud_rocks_01_diff.webp':'/road/asphalt_02_diff.webp')}
+    yardScatter:{value:w.texture(w.gravel?'/road/brown_mud_rocks_01_diff.ktx2':'/road/asphalt_02_diff.ktx2')}
   }
   return {
     add(shader){

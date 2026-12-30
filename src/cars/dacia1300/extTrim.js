@@ -14,28 +14,46 @@ function plate(b,m,f,y,z) {
   inset(b,m.plate,face(0,y,z+f*.025,.477,.108,f),.016,.054,8,36)
 }
 
+// A tall black rubber block with chamfered sides. It stands on the shelf,
+// slopes away at the top and draws back under the blade.
+function overrider(b,m,x,y,z){
+  const across=[[-.0435,1],[-.0435,.028],[-.0418,.0245],[-.0275,.0022],[-.0245,0],
+    [.0245,0],[.0275,.0022],[.0418,.0245],[.0435,.028],[.0435,1]]
+  const rows=[[-.106,-.012],[-.1065,.012],[-.104,.021],[-.099,.0265],[-.048,.0605],[-.041,.0635],
+    [.094,.0635],[.1005,.0615],[.1235,.031],[.1265,.024],[.1275,-.012]]
+  b.grid(m.rubber,across,rows,([dx,back],[dy,reach])=>[x-dx,y+dy,z-(back===1?-.052:Math.max(-.052,reach-back))])
+}
+
 function frontBumper(b,m) {
   const f=-1,z=-2.035,y=.397
   const corners=[[-.837,-.217],[-.832,-.142],[-.807,-.086],[-.766,-.049],[-.689,-.027],[-.42,-.001],
     [0,.01],[.42,-.001],[.689,-.027],[.766,-.049],[.807,-.086],[.832,-.142],[.837,-.217]]
   const path=new THREE.CatmullRomCurve3(corners.map(([a,c])=>new THREE.Vector3(a*.924,y,z+f*c)))
-  const shape=[[.034,-.04],[.043,.006],[.041,.028],[.035,.035],[.028,.04],[.015,.043],
-    [0,.045],[-.015,.044],[-.027,.041],[-.035,.038],[-.043,.03],[-.043,-.021]]
+  // A broad shelf slopes up to the valance. The blade in front of it has two
+  // rolls with a groove between them, and tucks under at the bottom.
+  const shape=[[.044,-.058],[.045,-.038],[.0435,-.012],[.039,.012],[.033,.028],[.027,.036],
+    [.02,.0405],[.012,.042],[.005,.0405],[.0015,.037],[-.0025,.0365],[-.006,.039],[-.012,.042],
+    [-.021,.0425],[-.029,.0395],[-.035,.032],[-.0375,.019],[-.036,-.006],[-.03,-.03]]
+  // Both ends close in a rounded shell in front of the wheel.
+  const close=t=>Math.sqrt(1-Math.max(0,1-Math.min(t,1-t)/.045)**2*.86)
   function point(t,h,out) {
-    const p=path.getPoint(t), n=path.getTangent(t)
-    return [p.x-n.z*f*out,y+h,p.z+n.x*f*out]
+    const p=path.getPoint(t), n=path.getTangent(t), k=close(t)
+    const lift=h*k+.004*(1-k),reach=out>0?out*(.3+.7*k):out
+    return [p.x-n.z*f*reach,y+lift,p.z+n.x*f*reach]
   }
-  b.grid(m.bumper,72,shape,(t,[h,out])=>point(t,h,out),(t,[h])=>[t,.5+h/.087])
-  b.line(m.classic?m.trim:m.rubber,seq(65).map(t=>point(t,-.002,.044)),m.classic?.002:.005,6,89)
+  const along=[0,.004,.01,.02,.033,...seq(62,.047,.953),.967,.98,.99,.996,1]
+  b.grid(m.bumper,along,shape,(t,[h,out])=>point(t,h,out),(t,[h])=>[t,.5+h/.087])
+  b.line(m.steel,seq(65,.012,.988).map(t=>point(t,-.0005,.0365)),.0019,5,89)
   for(const s of [-1,1]) {
-    b.box(m.rubber,[s*.773,y,z-f*.216],[.079,.088,.011],.005)
-    const x=s*(m.tour?.496:m.classic?.381:.40)
-    b.box(m.steel,[x,y,z-f*.049],[.099,.062,.123],.005)
-    b.box(m.chrome,[x,y,z+f*.04],[.069,.207,.074],.022)
-    b.box(m.rubber,[x,y,z+f*.059],[.063,.212,.075],.017,[-f*.10,0,0])
-    const bolt=point(s>0?.76:.24,.009,.041)
-    b.cyl(m.steel,bolt,.011,.011,'z',14)
-    b.cyl(m.chrome,[bolt[0],bolt[1],bolt[2]-.006],.008,.008,'z',6)
+    b.box(m.rubber,[s*.773,y+.004,z-f*.211],[.05,.04,.012],.005)
+    const x=s*(m.tour?.496:m.classic?.346:.424)
+    b.box(m.steel,[x,y,z-f*.049],[.078,.058,.123],.005)
+    overrider(b,m,x,y,z)
+    for(const t of [.24,.449]){
+      const bolt=point(s>0?1-t:t,.001,.0365)
+      b.cyl(m.steel,bolt,.0095,.006,'z',14)
+      b.blob(m.chrome,[bolt[0],bolt[1],bolt[2]-.003],[.0075,.0075,.0045],null,12)
+    }
   }
 }
 
@@ -67,12 +85,11 @@ function front(b,m,lid,beam) {
   function frame([u,v],[width,d]){
     const x=(u-.5)*2,y=(v-.5)*2
     const scale=Math.max(0,Math.abs(x)-.85)/.15
-    const r=width*(1+.82*scale)
+    const r=width*(1+1.15*scale)
     return grille(u+r*x*.71,v+r*y*4.68,d)
   }
-  b.grid(m.trim,bevel,[[.005,-.009],[.008,.013],[.007,.019],[.005,.023],[0,.024],
-    [-.005,.023],[-.008,.02],[-.009,.015],[-.009,-.002]],frame)
-  b.line(m.chrome,bevel.slice(0,-1).map(uv=>frame(uv,[.003,.024])),.0017,6,137,true)
+  b.grid(m.trim,bevel,[[.004,-.009],[.0059,.012],[.0055,.0165],[.0042,.0185],[0,.0192],
+    [-.0045,.0185],[-.0062,.0165],[-.0068,.012],[-.0068,-.002]],frame)
   b.grid(m.grille,44,14,(u,v)=>[.79*(u-.5),.537+.201*v,-2.006])
   // The slats continue into a shallow fan on each side of the
   // radiator. Their ends turn back toward the lamp seats.
@@ -86,7 +103,7 @@ function front(b,m,lid,beam) {
     b.grid(m.slats,xs,[[-.004,-.016],[-.004,.003],[-.002,.007],[.001,.008],[.004,.007],[.005,-.014]],fin)
   }
   for(const s of [-1,1]) {
-    for(let i=1;i<=5;i++)b.box(m.slats,[s*i*.073,.641,-2.014],[.006,.191,.013])
+    for(let i=1;i<=5;i++)b.box(m.slats,[s*i*.073,.641,-2.01],[.0045,.191,.013])
     fitHeadlight(b,m,s)
     // The thin amber indicator sits just under the lamp.
     b.box(m.rubber,[s*.565,.486,-1.998],[.17,.071,.026],.012)
@@ -108,9 +125,9 @@ function front(b,m,lid,beam) {
       [s*.552,y+.02,-1.833],[s*.584,y+.013,-1.823]],.0033)
   }
   // Early 1300s carried a small Pitești badge inside a wide chrome U.
-  b.line(m.chrome,[[-.093,.736,-2.047],[-.077,.658,-2.047],[-.063,.584,-2.047],[-.044,.57,-2.047],[0,.569,-2.047],[.044,.57,-2.047],[.063,.584,-2.047],[.077,.658,-2.047],[.093,.736,-2.047]],.0078,8,52)
+  b.line(m.chrome,[[-.086,.737,-2.045],[-.073,.658,-2.045],[-.06,.584,-2.045],[-.045,.57,-2.045],[0,.569,-2.045],[.045,.57,-2.045],[.06,.584,-2.045],[.073,.658,-2.045],[.086,.737,-2.045]],.0068,8,52)
   for(let i=0;i<3;i++)b.box(m.grille,[0,.467+i*.023,-1.993],[.148,.015,.013],.006)
-  const shield=(u,v,d)=>[(.5-u)*.056*(1-(1-v)**3*.83),.619+.072*v,-2.041-d]
+  const shield=(u,v,d)=>[(.5-u)*.048*(1-(1-v)**3*.83),.639+.064*v,-2.041-d]
   inset(b,m.badge,shield,.054,.04,7)
   b.line(m.chrome,outline(shield,.054,.04,.004,3,7),.0025,6,42,true)
   b.form(formNose)
@@ -126,7 +143,7 @@ function front(b,m,lid,beam) {
       auxiliary(b,m,s*.294,.483,.084)
     }
   }
-  if(m.classic||m.gordini)plate(b,m,-1,.392,-2.083)
+  if(m.classic||m.gordini)plate(b,m,-1,.299,-2.052)
   else if(m.tour)plate(b,m,-1,.375,-2.105)
   else plate(b,m,-1,.307,-2.046)
 }

@@ -1,4 +1,5 @@
 import {clamp,stagePoint} from './stages.js'
+import {sectionOf} from './hubs.js'
 import {Deposits} from './deposits.js'
 
 // Each stamp is a small section of the side wave leaving a tyre. Keep
@@ -8,7 +9,7 @@ function eject(v,t,dt){
   const speed=Math.abs(t.vx)
   if(!(t.wash>.16&&t.normal>.1&&t.freeDepth>1.3&&speed>5.4&&t.station!=null))return
   const side=t.side
-  const offset=side*((v.spec.tyreWidth??.155)*.5+.013)
+  const offset=side*((sectionOf(v.spec,t.front)??.155)*.5+.013)
   const p=stagePoint(v.track,t.station,t.across,.019)
   const angle=v.yaw+t.angle,h=p.heading+angle
   const cx=Math.cos(h),cz=Math.sin(h)
@@ -30,8 +31,10 @@ function eject(v,t,dt){
 // of saturated coverage, not a distance counter. Rearward overspray from
 // the driven wheels also settles at the backs of the sills.
 export class RoadFilm{
-  constructor(){
+  constructor(winter=false){
     this.deposits=new Deposits()
+    // Nobody arrives at a winter start with a clean tail.
+    if(winter)this.deposits.snow=[.08,.15,.08,.15]
     this.arch=[.094,.12,.094,.12]
     this.rear=.095
     this.water=[0,0,0,0]
@@ -64,7 +67,9 @@ export class RoadFilm{
       const spin=Math.min(31,Math.abs(tyre.speed-(tyre.vx??v.u)))
       const thrown=(speed+.76*spin)*contact*(.42+.58*sheet)
       const wash=this.deposits.wheel(i,tyre,thrown,water,spin,rain,dt)
-      const mud=tyre.loose*(.84+.53*water+.46*tyre.wet)
+      const bed=tyre.snow
+      const dirt=bed?clamp(bed.mud+(bed.kind==='gravel'?.8*bed.bare:0)+.1*bed.slush,0,1):tyre.loose
+      const mud=dirt*(.84+.53*water+.46*tyre.wet)
       const flux=thrown*(.00108*mud+.000071*(1-water)+.00158*tyre.shoulder)
       this.arch[i]=clamp(previous*(1-wash)+dt*flux*(1-previous),0,1)
       const damp=clamp((water+.27*tyre.wet)*sheet*contact,0,1)
@@ -80,6 +85,10 @@ export class RoadFilm{
         soil+=thrown*sheet*(cut+mist)+.010*wave*tyre.loose
         clear+=wave*(1-tyre.loose)
       }
+    }
+    if(v.plough>.02){
+      this.deposits.pack(v.ploughSide||1,v.plough,dt)
+      soil+=4.2*v.plough*sheet
     }
     v.wiper?.rinse(.028*clear*dt)
     v.wiper?.deposit(soil*dt)

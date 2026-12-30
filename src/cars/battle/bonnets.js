@@ -56,25 +56,31 @@ function duct(b,m,at,x,z,w,length,height,sweep=0){
   }
 }
 
+// Spring pin through a round plate, with its cross bar.
+export function bonnetPin(b,m,at,x,z){
+  b.cyl(m.grille,at(x,z,.002),.029,.008,'y',16)
+  b.cyl(m.trim,at(x,z,.008),.024,.005,'y',16)
+  b.cyl(m.slats,at(x,z,.014),.008,.014,'y',8)
+  b.line(m.trim,[at(x+.012,z,.017),at(x-.032,z+.01,.018),at(x-.047,z,.017),
+    at(x-.041,z-.012,.016),at(x-.006,z,.016)],.0024,4,10)
+}
+
 export function fittings(b,m,e,p){
   const at=(x,z,h)=>[x,(p?p.top(z,x):panelY(x,z))+h,z]
   if(e.gordini)return louvres(b,m,at,-.167,-1.318,.192,5,.042,-.023)
-  if(p?.pickup&&!p.raid)return duct(b,m,at,0,-1.349,.229,.188,.055)
+  if(p?.pickup&&!p.raid)return duct(b,m,at,0,-1.494,.229,.188,.055)
   for(const s of sides){
     if(p?.eleven)strap(b,m,at,s)
     else if(p?.sport)duct(b,m,at,.438*s,-1.282,.088,-.281,.049,s*.043)
-    else if(p?.raid)louvres(b,m,at,.368*s,-1.67,.069,7,.037,s*.02)
+    else if(p?.logan){
+      // Out of the radiator between the painted horns.
+      louvres(b,m,at,.137*s,-1.79,.098,5,.036,s*.008)
+      bonnetPin(b,m,at,.5*s,-1.815)
+    }else if(p?.raid)louvres(b,m,at,.368*s,-1.67,.069,7,.037,s*.02)
     else if(e.estate)louvres(b,m,at,.3*s,-1.491,.095,6,.037)
     else if(e.works)duct(b,m,at,.438*s,-1.325,.109,-.278,.044,s*.031)
     else louvres(b,m,at,.538*s,-1.374,.064,4,.034)
-    if(p?.sport){
-      const x=.476*s,z=-1.674
-      b.cyl(m.grille,at(x,z,.002),.029,.008,'y',16)
-      b.cyl(m.trim,at(x,z,.008),.024,.005,'y',16)
-      b.cyl(m.slats,at(x,z,.014),.008,.014,'y',8)
-      b.line(m.trim,[at(x+.012,z,.017),at(x-.032,z+.01,.018),at(x-.047,z,.017),
-        at(x-.041,z-.012,.016),at(x-.006,z,.016)],.0024,4,10)
-    }
+    if(p?.sport)bonnetPin(b,m,at,.476*s,-1.674)
   }
 }
 

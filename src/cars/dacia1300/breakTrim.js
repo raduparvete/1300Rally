@@ -21,34 +21,45 @@ function filler(body,m,frame){
 }
 
 const lens=(x,y,z,w,h)=>(u,v,d=0)=>[x+w*(u-.5),y+h*(v-.5),z+d]
-// Separate reflector, parking and brake functions, amber lens at the
-// top. A thin return on the outer edge wraps around the tail corner.
+// One tall lens per side in a rubber surround. The outer top corner is cut
+// away along the curve of the quarter panel. Amber above, red below, with the
+// square reflector set into the upper half of the red.
+const outside=[[.532,.7],[.5355,.713],[.541,.7205],[.552,.7235],[.6,.7228],[.64,.7178],
+  [.668,.7122],[.695,.7025],[.719,.69],[.737,.6735],[.746,.663],[.7505,.6535],[.752,.644]]
+const inside=[[.532,.6],[.534,.592],[.539,.5865],[.546,.585],[.73,.5825],[.742,.5835],[.749,.588],[.752,.597]]
+const across=(edge,y)=>{
+  let i=1
+  while(i<edge.length-1&&edge[i][0]<y)i++
+  const [a,x]=edge[i-1],[c,w]=edge[i]
+  return x+(w-x)*Math.max(0,Math.min(1,(y-a)/(c-a)))
+}
 function lights(b,m,s){
-  const [x,y,z]=clusters.stop
-  const centre=s*x
-  const lamp=(u,v,d)=>{
-    const yy=.493+.243*v
-    return [centre+(.116-.01*v)*(u-.5)-s*.008*v,yy,tail+.016+d]
+  // The lens starts beside the tailgate gap and follows the turn of the corner.
+  const place=(x,y,d)=>{
+    const across=.612+(x-.5825)*.894
+    return [s*across,y,tail+d-.017*Math.max(0,(across-.66)/.078)**2]
   }
-  const edge=(u,v,d)=>lamp(u,v,d)
-  const gasket=outline(edge,.169,.086,0,6,9)
-  b.grid(m.rubber,[...gasket,gasket[0]],1,([x,y,z],t)=>[x,y,z-.029*t])
-  inset(b,m.rubber,edge,.169,.086,6)
-  b.line(m.trim,gasket,.0038,6,75,true)
-  b.box(m.garnet,[centre-.003*s,.608,tail+.022],[.104,.219,.027],.011)
-  for(const [mat,yy,h,a] of [
-    [m.reflex,.517,.026,.097],[m.tail,clusters.tail[1]+.011,.052,.098],
-    [m.brake,y,.05,.097],[m.indicator,.68,.081,.093]
-  ]){
-    const c=centre-s*.008*(yy-.49)/.25
-    b.box(mat,[c,yy,z-.011],[a,h,.023],.008)
-    b.line(m.garnet,outline(lens(c,yy,z-.003,a,h),.063,.154,0,4,8),.0017,5,50,true)
-  }
-  for(const yy of [.528,.64,.706]){
-    const xx=centre-s*.004
-    b.cyl(m.seals,[xx,yy,z+.001],.0042,.002,'z',10)
-    b.cyl(m.chrome,[xx,yy,z+.002],.0032,.002,'z',10)
-    b.box(m.steel,[xx,yy,z+.0034],[.0048,.0009,.0006],0,[0,0,-.7*s])
+  const contour=[...outside,...inside.toReversed()].map(([y,x])=>[x,y])
+  contour.push(contour[0])
+  const skin=(mat,low,high,gap,depth,rows=8)=>b.grid(mat,[0,.03,.1,.3,.5,.7,.9,.97,1],[0,.05,...seq(rows,.12,.88),.95,1],(u,v)=>{
+    const y=low+(high-low)*v,left=across(inside,y)+gap,right=across(outside,y)-gap
+    const h=s>0?u:1-u,edge=Math.max(Math.abs(2*h-1),Math.abs(2*v-1))
+    return place(left+(right-left)*h,y,depth-.0045*Math.max(0,(edge-.88)/.12)**2)
+  })
+  for(const [d,k] of [[.006,.029],[.032,.026]])b.grid(d<.01?m.rubber:m.garnet,contour,1,([x,y],t)=>{
+    const c=d<.01?0:.007
+    return place(x+(x<.62?c:-c),y+(y<.56?c:y>.74?-c:0),d-k*t)
+  })
+  b.line(m.rubber,contour.slice(0,-1).map(([x,y])=>place(x,y,.0075)),.0048,6,74,true)
+  skin(m.garnet,.5375,.7465,.0065,.0345)
+  skin(m.tail,.541,.6055,.0085,.041)
+  skin(m.brake,.6085,.6555,.0085,.041)
+  skin(m.indicator,.6585,.7435,.0085,.041)
+  b.box(m.reflex,place(.648,.632,.0385),[.053,.036,.009],.003)
+  for(const [x,y] of [[.606,.7225],[.688,.582]]){
+    b.cyl(m.seals,place(x,y,.0405),.0042,.002,'z',10)
+    b.cyl(m.chrome,place(x,y,.0415),.0032,.002,'z',10)
+    b.box(m.steel,place(x,y,.0428),[.0048,.0009,.0006],0,[0,0,-.7*s])
   }
 }
 

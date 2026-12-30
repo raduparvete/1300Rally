@@ -81,7 +81,7 @@ test('quiet replays have no dead controls and full Break runs surface real momen
     r.key('KeyL')
     assert.equal(r.position,0)
     assert.doesNotMatch(replayScreen(r,0),/momentControls|momentPin/)
-    for(let i=0;i<300*120&&!v.finished&&!v.retired;i++)t.advance(v,driverInput(v,19))
+    for(let i=0;i<(track.winter||track.hillclimb?500:300)*120&&!v.finished&&!v.retired;i++)t.advance(v,driverInput(v,19))
     const marks=t.moments.select(t.start,t.tick)
     assert.ok(v.finished&&marks.length>=2&&marks.length<=8,track.name)
     const s=replay(t)

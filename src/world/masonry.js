@@ -64,18 +64,45 @@ export function stoneBatch(w,name,seed=310){
 // The portable build replaces complete asset literals. Constructing a
 // filename at runtime would ask the browser for a separate file at Bicaz.
 const faces={
-  concrete_layers:'/ground/concrete_layers_diff.webp',
-  old_stone_wall:'/ground/old_stone_wall_diff.webp',
-  marble_cliff_06:'/ground/marble_cliff_06_diff.webp'
+  concrete_layers:'/ground/concrete_layers_diff.ktx2',
+  old_stone_wall:'/ground/old_stone_wall_diff.ktx2',
+  marble_cliff_06:'/ground/marble_cliff_06_diff.ktx2'
+}
+// Pale concrete and paint take the relief of the scan, not its brown.
+export function paleMasonry(w){
+  const mat=masonry(w),compile=mat.onBeforeCompile
+  mat.onBeforeCompile=shader=>{
+    compile(shader)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float scanned=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+      diffuseColor.rgb=mix(vec3(scanned)*vec3(1.03,1.01,.97),diffuseColor.rgb,.28)*1.3;
+    `)
+  }
+  return mat
+}
+// The offset that keeps a surface out of its own shadow follows its normal.
+// A flat face wound away from the viewer needs it the other way round.
+function lightBothSides(shader){
+  shader.vertexShader=shader.vertexShader.replace('#include <shadowmap_vertex>',`
+    if(dot(transformedNormal,mvPosition.xyz)>0.)transformedNormal=-transformedNormal;
+    #include <shadowmap_vertex>
+  `)
 }
 export function masonry(w,key='concrete_layers'){
   const mat=new T.MeshStandardMaterial({
     side:T.DoubleSide,roughness:.88,vertexColors:true,
     map:w.texture(faces[key]),
-    normalMap:w.texture('/ground/concrete_layers_nor_gl.webp',true),
+    normalMap:w.texture('/ground/concrete_layers_nor_gl.ktx2',true),
     normalScale:new T.Vector2(.65,.65)
   })
-  mat.onBeforeCompile=shader=>{
+  // Compiled programs are shared by the text of this function, so the dam has
+  // a function of its own.
+  mat.onBeforeCompile=w.track?.dam?shader=>{
+    receiveLamps(shader,w,1.3)
+    shadeCanopy(shader,w,.61)
+    lightBothSides(shader)
+  }:shader=>{
     receiveLamps(shader,w,1.3)
     shadeCanopy(shader,w,.61)
   }

@@ -13,6 +13,7 @@ import {bodyTargets} from '../src/still.js'
 import {OrbitShot,placeCar,frameSubject} from '../src/photography.js'
 import {sightLines} from '../src/world/linesOfSight.js'
 import {build} from './stageWorld.js'
+import {seedFor} from './battleField.js'
 
 const car=battleCars.find(c=>c.number==='44')
 
@@ -133,7 +134,7 @@ for(const track of battleTracks)test(track.name+' moving finish clears the timin
 
 test('the #44 inspection cabin crash stays visible in the whole outro and on the results screen',()=>{
   const track=battleTracks.find(t=>t.id==='brasov'),w=build(track)
-  const r=new BattleRace({track,course:w.course,car,seed:8533})
+  const r=new BattleRace({track,course:w.course,car,seed:seedFor(car,'31 08 14 33 12')})
   for(let i=0;i<180;i++)r.stage(1,1/60)
   for(let i=0;i<1394;i++)r.step([{...neutralInput(),gas:+(i<6.1*120||i>=10.1*120)}])
   const {draw,play,result,c,root,blocked}=lensTest(r,w)

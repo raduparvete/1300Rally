@@ -40,7 +40,7 @@ function endGrain(){
 
 function stackedLogs(w){
   const r=random(7241)
-  const bark=new T.MeshLambertMaterial({map:w.texture('/ground/fir_tree_01_bark_diff.webp'),side:T.DoubleSide})
+  const bark=new T.MeshLambertMaterial({map:w.texture('/ground/fir_tree_01_bark_diff.ktx2'),side:T.DoubleSide})
   const ends=new T.MeshLambertMaterial({map:endGrain(),side:T.DoubleSide})
   for(const mat of [bark,ends])mat.onBeforeCompile=shader=>receiveLamps(shader,w,1.15)
   const g=new T.CylinderGeometry(.955,1,1,13,2,true)
@@ -108,12 +108,11 @@ function stackedLogs(w){
 
 function deadwood(w){
   const pieces=[
-    ['/ground/tree_stump_01_diff.webp','/ground/tree_stump_01_nor_gl.webp'],
-    ['/ground/dead_tree_trunk_02_diff.webp','/ground/dead_tree_trunk_02_nor_gl.webp']
+    ['/ground/tree_stump_01_diff.ktx2','/ground/tree_stump_01_nor_gl.ktx2'],
+    ['/ground/dead_tree_trunk_02_diff.ktx2','/ground/dead_tree_trunk_02_nor_gl.ktx2']
   ]
   const batches=pieces.map(([a,b],i)=>{
     const map=w.texture(a),normalMap=w.texture(b,true)
-    map.flipY=normalMap.flipY=false
     const m=new T.MeshStandardMaterial({map,normalMap,vertexColors:true,
       normalScale:new T.Vector2(.97,.97),roughness:.67,envMapIntensity:.35})
     m.onBeforeCompile=shader=>receiveLamps(shader,w,.71)

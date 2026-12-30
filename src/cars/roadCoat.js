@@ -4,7 +4,7 @@ import {roadPattern} from './roadPattern.js'
 // Share the texture, never the wheel history. Sample it in car space so
 // that the same streak crosses the door seam, sill and wing. The livery
 // shifts the grain, never the amount picked up in the simulation.
-const channels=['dust','mud','grit','silt','damp','burst','nose','runoff','scour']
+const channels=['dust','mud','grit','silt','damp','burst','nose','runoff','scour','snow']
 export function coatUniforms(entry,axle=1.22){
   let seed=0
   for(const letter of String(entry?.number??'17'))seed=31*seed+letter.charCodeAt(0)
@@ -16,7 +16,7 @@ export function loadCoat(u,film){
   const layers=film?.deposits
   for(const key of channels){
     const value=u['coat_'+key].value
-    if(layers)value.fromArray(layers[key])
+    if(layers?.[key])value.fromArray(layers[key])
     else value.setScalar(0)
   }
 }
@@ -72,7 +72,7 @@ const pigments=/* glsl */ `
   uniform sampler2D roadPattern;
   uniform vec3 coatLayout;
   uniform vec4 coat_dust,coat_mud,coat_grit,coat_silt,coat_damp,coat_burst,coat_nose;
-  uniform vec4 coat_runoff,coat_scour;
+  uniform vec4 coat_runoff,coat_scour,coat_snow;
   struct Sediment { vec3 colour; float amount; float wet; };
   Sediment pigment(vec4 supply,float damp,vec4 trace,vec4 flecks,float mist,float fan){
     float earth=clamp(trace.r*1.46+flecks.r*.54-.58,0.,1.);
@@ -95,6 +95,35 @@ const pigments=/* glsl */ `
     vec3 colour=(dust*fine+clay*paste+slurry*water+gravel*chips)/max(.0001,total);
     colour*=.52+.78*earth+.32*flecks.r;
     return Sediment(colour,1.-exp(-total),damp);
+  }
+  // Powder freezes on as a fine frost, first in the lee of the wheels and at
+  // the tail. Lumps only hold once that crust has closed over the paint.
+  Sediment caked(Sediment base,vec3 p,vec2 at,float load,float grain){
+    if(dot(coat_snow,vec4(1.))<.004||load<.004)return base;
+    float pixel=max(length(dFdx(p)),length(dFdy(p)));
+    // From far away the grains merge into a shade of the same strength.
+    float soft=mix(.045,.19,smoothstep(.003,.024,pixel));
+    float bar=.77-.47*load;
+    float grit=texture2D(roadPattern,at*1.9+coatLayout.xy).r;
+    float frost=smoothstep(bar-soft,bar+soft,grain*.62+grit*.38)*smoothstep(0.,.07,load);
+    // Lumps the size of a fist, whatever the distance they are seen from.
+    vec4 lump=textureLod(roadPattern,at*.47+coatLayout.yx,max(2.1,log2(max(1.,240.*pixel))+.4));
+    float height=lump.r*.8+lump.g*.5-.51;
+    #ifdef CLEAR_PANE
+      // Glass only frosts over. Lumps slide off it.
+      height*=.22;load*=.8;
+    #endif
+    float thick=load*1.36-.6-.6*(1.-smoothstep(.1,.46,load))+height*1.7+(grain-.58)*.6;
+    float crust=smoothstep(-.05,.13,thick);
+    float cover=clamp(max(crust,frost*(.5+.4*smoothstep(.08,.5,load))),0.,1.);
+    // Light falls on the top of every lump and leaves its underside grey.
+    float slope=dFdy(thick)/max(.0005,length(dFdy(p)));
+    float relief=1.-crust*clamp(slope*.036,-.12,.3);
+    vec3 white=vec3(.755,.775,.81)*(.84+.2*smoothstep(0.,.7,thick)+.05*grit)*relief;
+    base.colour=mix(base.colour,white,cover/max(.0001,1.-(1.-base.amount)*(1.-cover)));
+    base.amount=1.-(1.-base.amount)*(1.-cover);
+    base.wet*=1.-.8*cover;
+    return base;
   }
   Sediment bodyDirt(vec3 p,vec3 axis){
     vec3 n=abs(axis);
@@ -159,7 +188,13 @@ const pigments=/* glsl */ `
     float bonnet=front*(.14+.43*wing+max(incoming.x,incoming.y)*.65);
     fan+=bonnet*(1.-smoothstep(.84,1.32,h));
     mist+=bonnet*.29;
-    return pigment(soil,damp,mask,fine,mist,fan);
+    Sediment coat=pigment(soil,damp,mask,fine,mist,fan);
+    float load=dot(coat_snow,wheel);
+    // Dead air behind the tail draws the powder in up to the glass.
+    float lee=wake*(.30+.52*back)+.42*thrown*(1.-.55*smoothstep(.62,.95,h))+.34*low*(.35+.65*wing);
+    lee+=front*(.5*low+.26*bonnet)+.12*rear*n.y;
+    vec2 at=n.x>max(n.y,n.z)?wall:n.z>n.y?end+vec2(.3,.1):p.xz+vec2(.7,.4);
+    return caked(coat,p,at,load*lee*(1.-.6*n.y*(1.-rear)),mask.r*.6+fine.r*.4);
   }
   Sediment wheelDirt(vec3 p,vec4 wheel){
     vec4 soil=vec4(dot(coat_dust,wheel),dot(coat_mud,wheel),dot(coat_silt,wheel),dot(coat_grit,wheel));
@@ -169,7 +204,9 @@ const pigments=/* glsl */ `
     Sediment film=pigment(soil,dot(coat_damp,wheel),trace,flecks,.35+.19*wall,.42+.14*wall);
     film.colour*=1.-.6*wall;
     film.amount*=1.-smoothstep(.247,.29,length(p.yz))*.67;
-    return film;
+    // It packs into the rim and stays off the turning tread.
+    float dish=smoothstep(.05,.12,length(p.yz))*(1.-smoothstep(.2,.27,length(p.yz)));
+    return caked(film,p,p.yz*2.1,dot(coat_snow,wheel)*(.10+.36*dish)*(1.-smoothstep(.262,.288,length(p.yz))),trace.r*.6+flecks.r*.4);
   }
   Sediment compactDirt(vec3 p,vec3 axis){
     if(abs(p.x)<.14&&length(p.yz)<.33)return wheelDirt(p,vec4(.25));

@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {clamp} from './stages.js'
 import {wrapStation} from './offroad.js'
 import {roadGrid} from './roadGrid.js'
@@ -96,10 +97,10 @@ export function contactCourse(v,k,ground){
   // The rendered triangle strips follow the actual surveyed limits,
   // even when a closing shot permits the car to coast beyond the line.
   const track=v.track.measuredRoad??v.track,half=track.width*.5
-  const surface=!!track.points,gravel=track.surface==='gravel'
+  const surface=!!track.points
   let s=k.s,p=track.sample(s),si=Math.sin(p.heading),co=Math.cos(p.heading),sample
   const overpass=v.course?.deck
-  const course={gravel,get station(){return s},get sample(){return p},ground(x,z){
+  const course={get gravel(){return isGravel(track,s)},get station(){return s},get sample(){return p},ground(x,z){
     let dx=x-p.x,dz=z-p.z,run=dx*si-dz*co
     if(Math.abs(run)>1.15){
       s+=run/clamp(1-(p.curvature||0)*(dx*co+dz*si),.55,1.55)

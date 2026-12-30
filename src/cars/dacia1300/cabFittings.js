@@ -1,5 +1,6 @@
 import {wrappedWheel} from '../raid/cabin.js'
 import {mouldedWheel} from '../coachworks/horn.js'
+import {columnCowl} from '../cabins/cowl.js'
 import * as THREE from 'three'
 import { axial, batch, block, canvasMap, group, mesh, ring, seeded, surface, tube } from './cabParts.js'
 
@@ -98,9 +99,9 @@ function steeringSpokes(wheel, resin) {
   strip.dispose()
 }
 
-function ignition(support, m, root) {
-  const lock = group(support, .102, .017, -.079, 0, .48, -.12)
-  block(support, m.black, .104, .052, .057, .065, .011, -.097, .019)
+export function ignition(support, m, root, place) {
+  const lock = group(support, ...(place || [.102, .017, -.079]), 0, .48, -.12)
+  if (!place) block(support, m.black, .104, .052, .057, .065, .011, -.097, .019)
   axial(lock, m.graphite, .019, .026, 0, 0, 0, .023)
   ring(lock, m.bright, .0155, .0016, 0, 0, .013)
   axial(lock, m.metal, .014, .002, 0, 0, .013)
@@ -144,11 +145,18 @@ function ignition(support, m, root) {
   }
 }
 
-export function steering(root, shell, m, family, raid=false) {
+// The padding stands 24 cm behind the rim in all the cabins.
+function cowl(root, m, family) {
+  const {rows,ring,seam,screws}=columnCowl(family,.24)
+  surface(root, m.bakelite, 40, rows.length-1, (u,t,i,j)=>ring(rows[j],-2*Math.PI*u))
+  for(const a of [0,Math.PI])tube(root, m.seam, .0011, seam(a), 18, 6)
+  for(const [x,y,z] of screws)axial(root, m.seam, .0055, .004, x, y, z)
+}
+
+export function steering(root, shell, m, family, raid=false, cover=true) {
   const tilt = -.445
   const support = group(shell, column, -.27, -.55, tilt)
-  axial(support, m.black, .041, .235, 0, 0, -.123, .05)
-  ring(support, m.graphite, .041, .0014, 0, 0, -.018)
+  if (cover) cowl(support, m, family)
   for (const [height, depth, len] of [[.021, -.035, .173], [.002, -.055, .155]]) {
     const end = [-len, height + .014, depth]
     tube(support, m.graphite, .0037, [[-.031, .002, -.057], [-.086, height, depth], end])
@@ -158,27 +166,29 @@ export function steering(root, shell, m, family, raid=false) {
 
   const swing=ignition(support, m, root)
   const wheel = group(root, column, -.27, -.55, tilt)
-  if(family==='sport'||family==='pickup'){
-    if(raid)wrappedWheel(wheel,m,crest)
-    else mouldedWheel(wheel,m,family==='pickup',crest)
-    if(family==='pickup'){
-      const stalk=group(support,.094,.016,-.075,0,-.24,.242)
-      block(stalk,m.black,.127,.013,.011,.029,0,0,.005)
-      block(stalk,m.bakelite,.05,.024,.021,.089,0,0,.009)
-      for(const x of [.109,.104,.099])block(stalk,m.graphite,.002,.021,.003,x,0,.01)
-    }
-  }else periodWheel(wheel,m,family==='eleven')
+  if(family==='pickup'){
+    const stalk=group(support,.094,.016,-.075,0,-.24,.242)
+    block(stalk,m.black,.127,.013,.011,.029,0,0,.005)
+    block(stalk,m.bakelite,.05,.024,.021,.089,0,0,.009)
+    for(const x of [.109,.104,.099])block(stalk,m.graphite,.002,.021,.003,x,0,.01)
+  }
+  fitWheel(wheel,m,family,raid)
   batch(wheel)
   wheel.name='Dacia steering wheel'
   return {wheel,swing}
+}
+
+export function fitWheel(wheel,m,family,raid){
+  if(raid)wrappedWheel(wheel,m,crest)
+  else if(family!=='sport'&&family!=='pickup')periodWheel(wheel,m,family==='eleven')
+  else mouldedWheel(wheel,m,family==='pickup',crest)
 }
 
 function periodWheel(wheel,m,early){
   const resin = new THREE.MeshPhysicalMaterial({ color: 0x171719, roughness: .235,
     clearcoat: .89, clearcoatRoughness: .115, envMapIntensity: 1.24 })
   const rim = new THREE.TorusGeometry(.189, .0096, 20, 144)
-  rim.scale(1, 1, 1.21)
-  mesh(wheel, rim, resin)
+  mesh(wheel, rim, resin).scale.z = 1.21
   ring(wheel, m.black, .1796, .00046, 0, 0, .0002, 144)
   steeringSpokes(wheel, resin)
   axial(wheel, m.black, .043, .015, 0, 0, -.001, .046)
@@ -371,16 +381,18 @@ function radioConsole(shell, m) {
   block(shell, m.graphite, .592, .003, .005, .753, -.46, -.662)
 }
 
-export function dashboard(shell, m) {
+export function dashboard(shell, m, apron = true) {
   const xStart = -.46, xEnd = 1.12
   const shoulder = x => .042 * THREE.MathUtils.smoothstep(x, .361, .503)
   const vinyl = m.padded.clone()
   vinyl.color.setHex(0x747474)
   vinyl.roughness = .71
-  const silver = aluminium(m)
-  silver.color.setHex(0xe3e1de)
-  silver.metalness = .38
-  silver.roughness = .46
+  const silver = m.aluminium || aluminium(m)
+  if (!m.aluminium) {
+    silver.color.setHex(0xe3e1de)
+    silver.metalness = .38
+    silver.roughness = .46
+  }
 
   // A level lower rail and a swept, raised instrument hood share the same
   // cross-sections. Flatten the step as it reaches the base of the screen.
@@ -396,7 +408,8 @@ export function dashboard(shell, m) {
       return [x, y - drop * shoulder(x) - crease, z + padding]
     })
   }
-  fascia(m.black, [[-.68, -.772], [-.435, -.776], [-.414, -.783], [-.396, -.756], [-.367, -.754]])
+  // Seen past an open door, the footwell is open below the rail.
+  fascia(m.black, [...(apron ? [[-.68, -.772], [-.435, -.776]] : [[-.38, -1.02], [-.43, -.89]]), [-.414, -.783], [-.396, -.756], [-.367, -.754]])
   const rail=m.padded.clone()
   rail.roughness=.39
   rail.color.setHex(0x44464a)

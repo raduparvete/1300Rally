@@ -28,11 +28,13 @@ export function mistField(){
 
 export class Spray {
   constructor(scene,climate,spec){
-    const count=this.count=(climate.loess?1024:512)*(spec.battle?2:1)
+    // Sun-dried loess and powder snow both hang behind the car as a plume.
+    this.plume=!!(climate.loess||climate.winter)
+    const count=this.count=(climate.winter?1536:this.plume?1024:512)*(spec.battle?2:1)
     this.flecks=new TreadWake(scene,spec)
     this.quota=new Float64Array(spec.battle?24:4)
     this.climate=climate;this.spec=spec
-    this.items=Array.from({length:count},()=>({p:new T.Vector3(),v:new T.Vector3(),up:new T.Vector3(),age:2}))
+    this.items=Array.from({length:count},()=>({p:new T.Vector3(),v:new T.Vector3(),up:new T.Vector3(),age:2,burst:false}))
     const geometry=new T.BufferGeometry()
     this.pos=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
     this.variation=new T.BufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
@@ -44,7 +46,8 @@ export class Spray {
     this.uniforms={
       mask:{value:this.map},resolution:{value:600},air:{value:0},
       ...this.flecks.uniforms,
-      dust:{value:new T.Color(climate.loess?0xeed6aa:0xb69b77)},water:{value:new T.Color(0x98a3a6)}
+      dust:{value:new T.Color(climate.winter?0xcbd6e7:climate.loess?0xeed6aa:0xb69b77)},
+      water:{value:new T.Color(climate.winter?0x9aa3ae:0x98a3a6)},chips:{value:climate.winter?1.05:.36}
     }
     this.wave=new SideWave(this.uniforms)
     this.fumes=new Fumes(scene,this.map,climate)
@@ -80,7 +83,7 @@ export class Spray {
         varying vec4 roll;
         uniform sampler2D mask;
         uniform vec3 dust,water;
-        uniform float air;
+        uniform float air,chips;
         uniform bool manualDepth;
         uniform vec2 pixels;
         uniform sampler2D resolved;
@@ -105,7 +108,7 @@ export class Spray {
           vec3 cloud=mix(dust,water,wet);
           if(roll.y<0.){
             alpha*=1.-smoothstep(.046,.249,r);
-            cloud=mix(cloud*.36,cloud*1.95,wet);
+            cloud=mix(cloud*chips,cloud*1.95,wet);
           }else{
             float k=abs(roll.z);
             vec2 drift=vec2(k*3.1+t*.092,k*1.75-air*.081);
@@ -126,7 +129,7 @@ export class Spray {
     this.clear()
   }
   clear(){
-    this.next=0;this.quota.fill(0)
+    this.next=0;this.quota.fill(0);this.spill=0
     this.rand=random(42033)
     this.flecks.clear()
     this.wave.mesh.visible=false
@@ -147,7 +150,7 @@ export class Spray {
     const drive=liquid?1:.76
     const wash=v.tyres[index].wash||0
     const splash=1+.42*water+.51*wash
-    wheel.rival=rival
+    wheel.rival=rival;wheel.burst=false
     const t=v.tyres[index]
     wheel.p.set(side*(spec.track*.5-(t.inset||0)+.16*r()-.065)-v.v*lag,.064+.073*r()+bend,
       -axle*spec.wheelbase*.5+(t.setback||0)+sign*(.134+.18*r())+v.u*lag)
@@ -174,9 +177,39 @@ export class Spray {
       wheel.v.y+=rise*(.75+2.35*r())
       wheel.amount*=1.78+1.07*rise
     }
+    // Powder is dragged along in the wake, then rolls out and settles.
+    if(this.climate.winter&&!liquid&&!bit){
+      const rise=clamp(speed/24+Math.abs(v.v)*.09,.2,1.5)
+      wheel.duration*=1.35+.6*rise
+      wheel.size*=1.1+1.1*rise
+      wheel.v.y+=rise*(.42+1.45*r())
+      wheel.amount*=4.1+2.6*rise
+    }
     if(rival){
-      wheel.amount*=liquid?1.26:this.climate.loess?.52:1
+      wheel.amount*=liquid?1.26:this.plume?.52:1
       wheel.duration*=.85
+    }
+  }
+  // The nose digs into a ploughed bank. Snow bursts up over the bonnet and
+  // rolls back along the side that hit. It is seen from the seats as well.
+  burst(car,v,dt){
+    const power=v.plough||0
+    if(!this.climate.winter||dt<=0||v.excursion||power<.06){this.spill=0;return}
+    const r=this.rand,side=v.ploughSide||1,speed=Math.hypot(v.u,v.v)
+    const rate=(50+430*power)*clamp(speed/8,0,1)
+    for(this.spill+=dt*rate;this.spill>=1;this.spill--){
+      const i=this.items[this.next++%this.count],lag=(this.spill-1)/rate,high=r()**1.35
+      i.p.set(side*(.98-1.8*r()**1.6)-v.v*lag,.2+.4*r(),-(1.7+.45*r())+v.u*lag)
+      i.p.applyQuaternion(car.quaternion).add(car.position)
+      i.up.set(0,1,0).applyQuaternion(car.quaternion)
+      i.ground=i.up.dot(car.position)
+      i.v.set(v.v*.55+side*(.2+2.7*r()**1.5),(1.1+4.9*high)*clamp(speed/12,.35,1.3)*(.62+.6*power),-v.u*(.5+.62*r()))
+      i.v.applyQuaternion(car.quaternion)
+      i.age=0;i.fleck=false;i.rival=false;i.burst=true
+      i.duration=.85+.95*r()
+      i.size=.3+.58*r()+.26*high
+      i.wet=-(.013+r())
+      i.amount=(.85+.6*r())*clamp(.5+1.1*power,0,1)
     }
   }
   // Share one mist buffer and one draw across the grid. Emission follows
@@ -186,7 +219,7 @@ export class Spray {
     for(let i=0;i<4;i++){
       const t=vehicle.tyres[i],flow=wakeRate(t,vehicle.film?.water[i])
       const spray=clamp((flow.speed-1.6)/13,0,1)*flow.touch
-      const dust=clamp(t.loose+flow.sliding*.12,0,1)*(1-t.wet*.9)
+      const dust=t.snow?flow.powder:clamp(t.loose+flow.sliding*.12,0,1)*(1-t.wet*.9)
       const intensity=(dust+flow.flux)*spray
       if(intensity<=.01)continue
       const k=4*seat+i
@@ -205,7 +238,7 @@ export class Spray {
     // shot should not erase a wheel splash halfway through its flight.
     const wasHidden=!this.outside
     const outside=this.outside=mode===2||mode===3
-    this.mesh.visible=outside||!!pack
+    this.mesh.visible=outside||!!pack||this.climate.winter
     this.flecks.update(car,vehicle,dt,camera,canvas.width,canvas.height,sun,post,quality)
     this.wave.update(this.flecks.mesh.parent,vehicle,outside,post)
     if(this.mesh.parent!==this.flecks.mesh.parent){
@@ -222,6 +255,7 @@ export class Spray {
     this.uniforms.resolution.value=canvas.height
     this.uniforms.air.value=vehicle?.wiper?.clock??this.uniforms.air.value+dt
     this.trail(car,vehicle,dt)
+    this.burst(car,vehicle,dt)
     if(pack)for(let i=0;i<pack.rivals.length;i++){
       const root=pack.rivals[i].root,e=pack.race.entries[i+1]
       if(!root.visible||e.outAt!==null)continue
@@ -231,30 +265,44 @@ export class Spray {
       this.trail(root,e.vehicle,dt,i+1,rate)
     }
     this.active=false
+    const still=this.level??=new T.Quaternion(),local=this.local??=new T.Vector3()
+    still.copy(car.quaternion).invert()
     for(let j=0;j<this.count;j++){
       const i=this.items[j]
       if(i.age>=1)continue
       this.active=true
       const dt0=Math.min(dt,(1-i.age)*i.duration)
       i.age=Math.min(1,i.age+dt/i.duration)
-      const light=this.climate.loess&&i.wet<0&&!i.fleck
+      const light=this.plume&&i.wet<0&&!i.fleck
       i.v.multiplyScalar(Math.exp(-dt0*(i.fleck?1.44:light?1.34:1.96)))
       if(i.fleck)i.v.y-=dt0*9.81
       else if(light){
         i.v.x-=dt0*(.68+.21*Math.sin(i.p.z*.12))*this.climate.wind
-        i.v.y+=dt0*(.47+.19*Math.sin(i.p.x*.31))
+        i.v.y+=dt0*(this.climate.winter?-.31:.47+.19*Math.sin(i.p.x*.31))
       }else i.v.x+=dt0*.32*this.climate.wind
+      let shown=outside||i.rival?i.amount:0
+      if(i.burst){
+        // The car runs into its own cloud, which parts over the roof.
+        local.copy(i.p).sub(car.position).applyQuaternion(still)
+        const x=Math.abs(local.x),inside=clamp(1.5-x/.72,0,1)*clamp((2.25-Math.abs(local.z))*3,0,1)
+        const roof=local.z<-.75?.92+.55*clamp((local.z+1.5)/.75,0,1):1.47
+        if(inside&&local.y<roof)i.v.y+=dt0*46*inside*(roof-local.y)
+        shown=i.amount*(outside?1:1-clamp((roof+.1-local.y)*5,0,1)*(local.z>-.95?inside:0))
+      }
       i.p.addScaledVector(i.v,dt0)
       this.pos.setXYZ(j,i.p.x,i.p.y,i.p.z)
       this.plane.setXYZW(j,i.up.x,i.up.y,i.up.z,i.p.dot(i.up)-i.ground)
-      this.variation.setXYZW(j,i.age,i.size,i.wet,outside||i.rival?i.amount:0)
+      this.variation.setXYZW(j,i.age,i.size,i.wet,shown)
     }
     this.variation.needsUpdate=this.pos.needsUpdate=this.plane.needsUpdate=true
   }
-  draw(renderer,camera,depth){
-    if(!this.flecks.mesh.visible&&!this.wave.mesh.visible&&!this.fumes.mesh.visible&&!(this.mesh.visible&&this.active))return
+  // Falling snow, if there is any, shares the layer over the finished picture.
+  draw(renderer,camera,depth,snow=null){
+    const flakes=snow?.mesh.parent===this.flecks.layer?snow:null
+    if(!flakes&&!this.flecks.mesh.visible&&!this.wave.mesh.visible&&!this.fumes.mesh.visible&&!(this.mesh.visible&&this.active))return
     if(!this.uniforms.manualDepth.value)return
     this.uniforms.resolved.value=this.fumes.uniforms.resolved.value=depth
+    if(flakes)flakes.uniforms.resolved.value=depth
     renderer.render(this.flecks.layer,camera)
   }
   dispose(){

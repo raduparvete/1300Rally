@@ -1,22 +1,29 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Color,Vector3,Matrix4,Euler,Group} from 'three'
+import {Color,Vector3,Matrix4,Euler,Group,ShaderLib,Texture} from 'three'
 import {readCrowns} from '../src/world/conifers.js'
 import {bakeCanopy} from '../src/world/canopy.js'
 import {alpinePine} from '../src/world/krummholz.js'
-import {treeLocations,treeCapacity} from '../src/world/woodland.js'
+import {treeLocations,treeCapacity,treeMaterials} from '../src/world/woodland.js'
 import {makeGround} from '../src/world/terrain.js'
 import {rangeSampler,mountainSampler} from '../src/world/relief.js'
 import {build} from './stageWorld.js'
 import {makeFurniture} from '../src/world/furniture.js'
 import {Details} from '../src/world/core.js'
 import {stages} from '../src/stages.js'
+import {battleTracks} from '../src/battle/tracks.js'
+import {distantTreeLine} from '../src/world/copse.js'
 import {localWeather,sunVector} from '../src/climate.js'
 
 const raw=readFileSync(new URL('../public/topography/crowns.bin',import.meta.url))
 const local=readFileSync(new URL('../public/topography/stand.bin',import.meta.url))
 const trees=readCrowns(raw.buffer,local.buffer)
+const worlds=new Map()
+function world(track){
+  if(!worlds.has(track.id))worlds.set(track.id,build(track))
+  return worlds.get(track.id)
+}
 
 test('fourteen tree meshes fit all four directions in the distant tree atlas',()=>{
   assert.equal(trees.length,14)
@@ -51,7 +58,7 @@ test('the sun projects a long shadow down the slope while soft root shade stays 
 test('low branches and trunks leave the stage clear where bends double back',()=>{
   const matrix=new Matrix4(),p=new Vector3()
   for(const track of stages.slice(1)){
-    const w=build(track)
+    const w=world(track)
     const {forest,beds}=w
     const half=track.width*.5
     let count=0
@@ -59,7 +66,7 @@ test('low branches and trunks leave the stage clear where bends double back',()=
       count++
       const n=w.nearest(t.x,t.z)
       assert.ok(n.d>half+1,'trunk at '+n.s)
-      const specimen=trees[t.kind]
+      const specimen=(track.winter?w.woodland.models:trees)[t.kind]
       if(!specimen||n.s<0||n.s>track.length||n.d>half+Math.max(t.width,t.depth)*.69)continue
       matrix.makeRotationFromEuler(new Euler(0,t.a,t.lean,'YXZ'))
       matrix.scale(new Vector3(t.width,t.h,t.depth))
@@ -75,6 +82,8 @@ test('low branches and trunks leave the stage clear where bends double back',()=
         }
       }
     }
+    // Nothing grows by the road across the plateau.
+    if(track.id==='costila'){assert.equal(count,0);continue}
     assert.equal(treeCapacity(beds),count)
     if(w.steppe)assert.ok(count>900&&count<6100,'open steppe with pockets of trees')
     else assert.ok(count>(forest||w.gorge?21000:7000),track.id+' tree count '+count)
@@ -97,6 +106,32 @@ test('low branches and trunks leave the stage clear where bends double back',()=
     const {map}=bakeCanopy(w,beds)
     assert.ok(map.image.width<=4096&&map.image.height<=4096)
   }
+})
+
+test('far tree cards keep their distance from every road and its run-out',()=>{
+  // They have no close-up version. A card on the tarmac fades out in front of
+  // the car like a ghost, and the car drives straight through it.
+  const env={eye:{value:new Vector3()},forestRange:{value:1270}}
+  let checked=0
+  for(const track of [...stages.slice(1),...battleTracks]){
+    const w=world(track)
+    if(w.steppe||!w.survey&&!track.circuit)continue
+    const cards=[],{put}=w
+    w.put=mesh=>cards.push(mesh)
+    distantTreeLine(w,w.woodland.models,{},env)
+    w.put=put
+    let count=0
+    for(const {instanceMatrix:{array},count:n} of cards)for(let i=0;i<16*n;i+=16){
+      const road=w.nearest(array[i+12],array[i+14])
+      assert.ok(road.d>=(track.circuit?100:127),
+        `far tree ${road.d.toFixed(1)} m from the road at ${road.s.toFixed()} m on ${track.id}`)
+      count++
+    }
+    // Only the slopes far below the plateau are wooded.
+    assert.ok(count>(track.id==='costila'?6000:8000),track.id+' far trees '+count)
+    checked++
+  }
+  assert.ok(checked>4)
 })
 
 test('Bâlea dwarf pine, treeline and canopy use the same terrain with clear road and water',()=>{
@@ -137,4 +172,26 @@ test('Bâlea dwarf pine, treeline and canopy use the same terrain with clear roa
     }
   }
   assert.ok(low.some(t=>sample(t.x,t.z)>.4))
+})
+
+// The title scene stays in memory with its shaders. three.js hands a tree
+// of the next stage the same program when both name it alike.
+test('trees never borrow a shader the title screen wrote differently',()=>{
+  const title={track:{id:'santa'},climate:localWeather(stages[0])},poiana=stages.find(t=>t.id==='poiana')
+  const programs=w=>{
+    const atlas={texture:new Texture(),width:4096,height:2048}
+    const mats=treeMaterials({trees,lampUniforms:{},wake:{uniforms:{}},...w},atlas,new Texture(),new Texture(),[new Texture(),new Texture()],{})
+    const made=new Map()
+    for(const m of [...Object.values(mats).flat(),mats.soft?.(mats.crown)]){
+      if(!m?.isMaterial)continue
+      const {vertexShader,fragmentShader}=ShaderLib[m.isMeshDepthMaterial?'depth':m.isMeshBasicMaterial?'basic':'lambert']
+      const shader={uniforms:{},vertexShader,fragmentShader}
+      m.onBeforeCompile(shader)
+      made.set(m.type+' '+m.customProgramCacheKey(),shader.vertexShader+shader.fragmentShader)
+    }
+    return made
+  }
+  const first=programs(title),second=programs({track:poiana,climate:localWeather(poiana),poiana:{}})
+  assert.ok(first.size>4&&second.size>4)
+  assert.deepEqual([...second].filter(([key,source])=>first.has(key)&&first.get(key)!==source).map(([key])=>key),[])
 })

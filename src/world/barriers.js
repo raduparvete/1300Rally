@@ -1,3 +1,4 @@
+import {whole} from '../steps.js'
 import * as T from 'three'
 import {Details,geometry,noise,point,TAU} from './core.js'
 import {railRow} from '../railShape.js'
@@ -19,7 +20,7 @@ const section=[
 ]
 
 function zinc(w){
-  const mat=new T.MeshStandardMaterial({map:w.texture('/ground/rusty_metal_04_diff.webp'),
+  const mat=new T.MeshStandardMaterial({map:w.texture('/ground/rusty_metal_04_diff.ktx2'),
     roughness:.59,metalness:.61,envMapIntensity:.97,vertexColors:true,side:T.DoubleSide})
   mat.onBeforeCompile=shader=>{
     receiveLamps(shader,w,1.35)
@@ -154,7 +155,8 @@ function rail(w,start,end,side,material,postMaterial,regions){
   }
 }
 
-export function makeBarriers(w){
+export const makeBarriers=whole(barrierSteps)
+export function* barrierSteps(w){
   const sections=railSections(w.track)
   if(w.alpine)sections.push([-146,-28,-1],[w.track.length+34,w.track.length+153,-1])
   if(w.forest)sections.push([-124,-31,-1],[w.track.length+45,w.track.length+111,1])
@@ -163,6 +165,10 @@ export function makeBarriers(w){
   const posts=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   posts.onBeforeCompile=shader=>receiveLamps(shader,w,.64)
   const regions=[]
-  for(const parts of sections)rail(w,...parts,mat,posts,regions)
+  for(const parts of sections){
+    yield
+    rail(w,...parts,mat,posts,regions)
+  }
+  yield
   w.moveRails=railMotion(w,regions)
 }

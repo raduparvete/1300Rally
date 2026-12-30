@@ -1,16 +1,17 @@
 import * as T from 'three'
 import {random} from '../../noise.js'
 import {dropletLight} from './exposure.js'
-import {bladeAngle,glassHeight,glassHalfSpan,glassTaper,screenWidthAt,pivots,sweepAngle,wipedInterval} from './linkage.js'
+import {bladeAngle,classic,sweepAngle,wipedInterval} from './linkage.js'
 
 const capacity=3100
-const rest=sweepAngle(0),limit=sweepAngle(.5)
 const covers=(angle,arc)=>angle>=arc.low&&angle<=arc.high
 
 // Drops live in metres on the windscreen. The render camera, the focal length
 // and switching to the chase view have no bearing on the blade contact patch.
 export class DropField {
-  constructor(){
+  constructor(link=classic){
+    this.link=link
+    this.rest=sweepAngle(0,link);this.limit=sweepAngle(.5,link)
     this.slots=new Int32Array(200*110)
     this.drops=Array.from({length:capacity},()=>({radius:0}))
     this.arc={low:0,high:0}
@@ -28,15 +29,16 @@ export class DropField {
     for(let i=0;i<Math.floor(2750*rain**.7*(1-.95*cover));i++)this.spawn(true)
   }
   angles(drop){
-    drop.left=bladeAngle(drop.x,drop.y,pivots[0])
-    drop.right=bladeAngle(drop.x,drop.y,pivots[1])
+    const l=this.link
+    drop.left=bladeAngle(drop.x,drop.y,l.pivots[0],l)
+    drop.right=bladeAngle(drop.x,drop.y,l.pivots[1],l)
   }
   spawn(initial){
-    const rand=this.rand
+    const {rand,rest,limit,link}=this
     const drop=this.drops[this.tail]
     this.tail=(this.tail+1)%capacity
-    drop.x=.34+(rand()-.5)*1.48
-    drop.y=.035+rand()*(glassHeight-.065)
+    drop.x=.34+(rand()-.5)*link.scatter
+    drop.y=.035+rand()*(link.height-.065)
     this.angles(drop)
     drop.seed=rand()
     drop.radius=.00085+.00505*rand()**3.8
@@ -62,7 +64,8 @@ export class DropField {
     this.angles(drop)
   }
   tick(dt,b,speed,lateral,cover,rinse=30){
-    const arc=wipedInterval(this.turns,b,this.arc)
+    const {height,halfSpan,taper}=this.link
+    const arc=wipedInterval(this.turns,b,this.arc,this.link)
     const wiping=this.turns!==b
     this.turns=b
     const airflow=Math.min(1.7,speed*speed/6600)
@@ -88,7 +91,7 @@ export class DropField {
         drop.radius*=1-Math.abs(drop.velocity)*dt*1.81
         this.angles(drop)
       }
-      if(drop.y<.023||drop.y>glassHeight-.02||Math.abs(drop.x-.34)>screenWidthAt(drop.y/glassHeight)-.028){
+      if(drop.y<.023||drop.y>height-.02||Math.abs(drop.x-.34)>halfSpan-taper*(drop.y/height)-.028){
         drop.radius=0
         continue
       }
@@ -127,7 +130,7 @@ export class DropField {
   }
 }
 
-const vertexShader=`
+const vertexShader=link=>`
   attribute vec4 bead;
   attribute vec4 flow;
   varying vec3 vTrimPoint;
@@ -141,9 +144,7 @@ const vertexShader=`
     p.y*=1.08+abs(flow.x)*6.;
     p.x+=p.y*flow.y*4.;
     vec2 at=bead.xy+p*bead.z*1.46;
-    float h=at.y/${glassHeight};
-    float side=(at.x-.34)/(${glassHalfSpan}-${glassTaper}*h);
-    vec3 surface=vec3(at.x,-.217+.475*h-.0009,-1.018+.667*h+.048*side*side+.001);
+    ${link.bead}
     gl_Position=projectionMatrix*modelViewMatrix*vec4(surface,1.);
     vTrimPoint=(modelMatrix*vec4(surface,1.)).xyz;
     sheen=vec3(bead.w,flow.z,flow.w);
@@ -190,8 +191,8 @@ const fragmentShader=`
   }
 `
 
-export function rainOnGlass(cabin){
-  const field=new DropField()
+export function rainOnGlass(cabin,link=classic){
+  const field=new DropField(link)
   const geo=new T.InstancedBufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
   geo.setIndex([0,1,2,2,3,0])
@@ -200,7 +201,7 @@ export function rainOnGlass(cabin){
   geo.setAttribute('bead',bead)
   geo.setAttribute('flow',flow)
   const uniforms={road:{value:null},texel:{value:new T.Vector2()},refractRoad:{value:false}}
-  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,transparent:true,depthWrite:false,side:T.DoubleSide})
+  const mat=new T.ShaderMaterial({vertexShader:vertexShader(link),fragmentShader,uniforms,transparent:true,depthWrite:false,side:T.DoubleSide})
   dropletLight(mat)
   mat.forceSinglePass=true
   const mesh=new T.Mesh(geo,mat)

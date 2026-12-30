@@ -3,6 +3,7 @@ import {parts} from '../../parts.js'
 import {panelFrame} from '../../roofDamage.js'
 import {pressSamples} from '../../sheetMetal.js'
 import {shellFor} from '../coachworks/profiles.js'
+import {bonnetFace,bootFace} from '../logan/lids.js'
 import {deckSeam,panelY,windscreen} from '../dacia1300/extBody.js'
 import {formNose} from '../dacia1300/bonnet.js'
 import {panelWarp} from '../dacia1300/panelWarp.js'
@@ -81,9 +82,10 @@ function lid(b,p,front){
   // The factory boot cut follows the lower edge of the rear windscreen.
   // Its vertical lip and the clamshell wings already leave with the lid.
   function face(u,t,d){
+    if(p?.logan)return front?bonnetFace(u,t,d):bootFace(u,t,d)
     const w=front?p?.bonnet[0]:p?.boot[0]
-    const z=front?mix((p?.nose??-1.988)+.011,(p?.bonnet[1]??-1.003)-.008,t):
-      p?mix(p.windscreen(1,u*w/p.ledge(p.back[0]),0)[2]+.006,p.tail-.012,t):
+    const z=front?mix((p?.nose??-1.988)+.011,(p?p.hoodEdge(u*w):-1.003)-.008,t):
+      p?mix(p.lidEdge(u*w/p.ledge(p.back[0]))+.009,p.tail-.012,t):
         mix(windscreen(1,u*.939,0)[2]+.006,2.158,t)
     const x=u*((p?(front&&p.shut?p.ledge(z):w):deckSeam(z))-.007)
     return [x,(p?p.top(z,x):panelY(x,z))-d,z]
@@ -120,9 +122,9 @@ function lid(b,p,front){
   }
   if(!front&&p?.eleven){
     // Louver openings in the rear-mounted 1100 engine cover.
-    const [from,length,pitch]=p.louvres
+    const pitch=p.louvres[2]
     for(let i=0;i<56;i++)b.grid(1,3,(u,v)=>{
-      const x=(i-27.5)*pitch+.0128*(u-.5),z=from+length*v+.034*(x/.56)**2
+      const x=(i-27.5)*pitch+.0128*(u-.5),z=p.slotRow(x,v)
       b.point([x,p.top(z,x)-sheet-.003,z],hollow)
     })
   }else rib((u,k)=>[mix(-.951,.951,u),.506+k],.029,depth*.72)
@@ -204,7 +206,7 @@ export function innerLid(out,source,bit,spec,marks,transform){
   const front=bit===parts.bonnet,gate=!front&&spec.estate
   if(!front&&spec.pickup)return
   if(source.getObjectByName(gate?'Tailgate lining':front?'Bonnet reinforcement and latch':'Engine lid bracing and vents'))return
-  const p=shellFor({family:spec.loads.key,raid:spec.raid})
+  const p=shellFor({family:spec.loads.key,raid:spec.raid,wild:spec.wild})
   const b=stamp()
   if(gate)liftgate(b)
   else lid(b,p,front)

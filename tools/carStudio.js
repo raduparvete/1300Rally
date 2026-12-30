@@ -3,10 +3,11 @@
 import * as T from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {cars,inLivery} from '../src/cars/index.js'
+import {shadowKind} from '../src/world/shadow.js'
 const q=new URLSearchParams(location.search)
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 r.toneMapping=T.ACESFilmicToneMapping
-r.shadowMap.enabled=true
+r.shadowMap.enabled=true;r.shadowMap.type=shadowKind
 r.setPixelRatio(1)
 document.body.append(r.domElement)
 const scene=new T.Scene()
@@ -43,6 +44,20 @@ function frame(view,o={}){
   body.update({...o.state})
   r.render(scene,cam)
 }
-window.studio={show,frame,get body(){return body}}
+// Several views on one sheet: [view, options] each, in rows of `across`.
+function sheet(views,across=2){
+  const w=innerWidth,h=innerHeight,c=document.createElement('canvas'),x=c.getContext('2d')
+  c.width=w;c.height=h
+  const a=Math.floor(w/across),b=Math.floor(h/Math.ceil(views.length/across))
+  views.forEach(([view,o={}],i)=>{
+    frame(view,o)
+    const k=Math.min(w/a,h/b),sw=a*k,sh=b*k
+    x.drawImage(r.domElement,(w-sw)/2,(h-sh)/2,sw,sh,i%across*a,Math.floor(i/across)*b,a,b)
+  })
+  document.querySelector('#sheet')?.remove()
+  c.id='sheet';c.style.cssText='position:fixed;inset:0'
+  document.body.append(c)
+}
+window.studio={show,frame,sheet,get body(){return body}}
 await show()
 document.title='ready'

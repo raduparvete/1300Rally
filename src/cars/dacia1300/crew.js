@@ -1,15 +1,33 @@
-import {stations,surface,pin,visor} from '../helmet.js'
+import {roadHelmet} from '../helmet.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {batch,clamp,smooth,seq,tau,pi,mix} from './extSurface.js'
 import {steeringRatio} from '../../physics.js'
+import {steeringColumn} from './seating.js'
 import {gate,steeringGrip,hydraulicAngle} from './movements.js'
 import {seatedLegs} from '../doors/occupants.js'
+import * as logan from '../logan/seating.js'
+import {steeringWheel,tones} from '../logan/interior.js'
+import {raceWheel} from '../logan/rallyCabin.js'
+import {wheelGeometry} from '../cabins/dash.js'
+import {thinFromAfar} from '../cabins/weave.js'
 
 const V=T.Vector3,up=new V(0,1,0),right=new V(1,0,0)
-const center=new V(-.35,1.016,-.195)
-const tilt=-.505,radius=.188
-const ecru=0xe5ddd0,red=0x9e2015,blue=0x223c65,black=0x0d0e10
+const center=new V(...steeringColumn.centre)
+// Half the distance between the seats, and with it the steering column.
+const seatOf=shape=>shape?.logan?.35-shape.driver[0]:.35
+const {lean:tilt,radius}=steeringColumn
+// Column, controls and reach in the seating rig. The Logan has its own.
+const hands={column:center,tilt,radius,upper:.269,lower:.253,
+  shift:new V(0,.817,-.099),brake:new V(-.056,.733,.004),raise:()=>0,recline:()=>0}
+function reachOf(shape){
+  if(!shape?.logan)return hands
+  const [,y,z]=shape.driver,local=([a,b,c])=>new V(a,b-y,c-z)
+  return {column:local(logan.column.centre),tilt:logan.column.lean,radius:logan.column.radius,
+    upper:logan.arms[0],lower:logan.arms[1],shift:local(logan.knob),brake:local(logan.brakeGrip),
+    raise:logan.raise,recline:logan.recline}
+}
+const ecru=0xe5ddd0,red=0x9e2015,black=0x0d0e10
 const palettes=new Map()
 
 // Each moving limb has one draw. Keep the material response of rivets,
@@ -62,41 +80,17 @@ function cloth(){
 const leather=dye(black,.48),buckle=dye(0x9d9a8b,.31,.79),tape=dye(0x373231,.67)
 function helmet(co,mat){
   const b=batch(co?'Navigator helmet':'Driver helmet')
-  const stripe=dye(co?blue:red,.26),edge=dye(co?red:blue,.31)
-  const shell=dye(co?0xe1e2d9:0xf3ebd5,.244)
-  const curve=seq(42,-pi,pi)
-  b.grid(shell,curve,stations.map((_,i)=>i),surface)
-  const trim=dye(0x181819,.37)
-  b.line(trim,curve.map(a=>surface(a,0,.002)),.006,5,45)
-  for(const side of [-1,1]){
-    for(const [color,start,width] of [[stripe,.004,.014],[edge,.022,.003]]){
-      const ids=[0,1,2,3,4,5,6,7,8,9,10,11,12]
-      b.grid(color,3,ids,(u,t)=>{
-        const x=side*(start+u*width)
-        if(t===8)return [x,.132-x*x*3,0]
-        return pin(x,t<8?t:16-t,t>8)
-      })
-    }
-    b.cyl(trim,[.12*side,.004,-.016],.018,.006,'x',18)
-    b.cyl(buckle,[.124*side,.004,-.016],.009,.004,'x',12)
-    b.box(leather,[side*.126,.004,-.016],[.003,.002,.012])
-    b.cyl(buckle,[.112*side,-.055,-.023],.004,.016,'x',8)
-  }
-  const arcs=seq(30,-1.47,1.47)
-  b.grid(dye(0x171b1e,.108,.51),arcs,10,(a,v)=>visor(a,v))
-  for(const j of [0,1])b.line(leather,arcs.map(a=>visor(a,j,.002)),.006,6,32)
-  for(const i of [-2,-1,0,1,2]){
-    b.box(leather,[i*.015,-.084,-.151+i*i*.0015],[.009,.019,.005],.002,[0,-i*.122,0])
-  }
-  b.box(tape,[0,-.045,.133],[.095,.019,.005],.002)
-  for(let i=-1;i<=1;i++)b.box(dye([blue,0xe5b742,red][i+1]),[i*.017,-.045,.137],[.016,.01,.003])
+  roadHelmet(b,{
+    paint:dye(co?0x253d60:0xece4d0,.32),stripe:dye(co?ecru:red,.35),
+    trim:leather,steel:buckle,skin:dye(co?0xb27b58:0xb38266),shade:dye(0x282424,.36)
+  },co,undefined,true)
   return combine(b,mat)
 }
 
 function suits(mat,shape){
-  const b=batch('Harnesses and road book'),strap=dye(0xaa2116,.65)
+  const b=batch('Harnesses and road book'),strap=dye(0xaa2116,.65),seat=seatOf(shape),off=seat-.35
   for(const s of [-1,1]){
-    const x=.35*s
+    const x=seat*s
     const cloth=dye(s>0?0x2a3644:0x353c44)
     seatedLegs(b,shape,s,{cloth,boot:leather,welt:tape,stripe:dye(ecru)})
     const heights=[[.682,.166,.126,.048],[.745,.179,.124,.044],[.91,.191,.132,.066],
@@ -122,57 +116,49 @@ function suits(mat,shape){
     b.cyl(buckle,[x,.736,-.069],.032,.027,'z',14)
     b.cyl(leather,[x,.736,-.085],.021,.009,'z',12)
   }
-  b.box(dye(0x494740),[.343,.912,-.183],[.254,.306,.02],.006,[-.62,0,0])
-  b.box(dye(0xe4ddbb),[.343,.921,-.172],[.242,.288,.012],.003,[-.62,0,0])
+  b.box(dye(0x494740),[.343+off,.912,-.183],[.254,.306,.02],.006,[-.62,0,0])
+  b.box(dye(0xe4ddbb),[.343+off,.921,-.172],[.242,.288,.012],.003,[-.62,0,0])
   for(let j=0;j<12;j++){
     const t=j*.021-.113
-    b.box(tape,[.333,.923+t*.814,-.163-t*.581],[j%3===0?.146:.195,.003,.003])
-    b.cyl(buckle,[.224,.923+t*.814,-.163-t*.581],.007,.019,'x',8)
+    b.box(tape,[.333+off,.923+t*.814,-.163-t*.581],[j%3===0?.146:.195,.003,.003])
+    b.cyl(buckle,[.224+off,.923+t*.814,-.163-t*.581],.007,.019,'x',8)
   }
   for(const s of [-1,1]){
-    const elbow=[.35+s*.217,.807,.041]
-    const hand=[.343+s*.118,.889,-.147]
-    b.line(dye(0x2a3644),[[.35+s*.171,1.014,.06],elbow,hand],.052,9,18)
+    const elbow=[seat+s*.217,.807,.041]
+    const hand=[seat-.007+s*.118,.889,-.147]
+    b.line(dye(0x2a3644),[[seat+s*.171,1.014,.06],elbow,hand],.052,9,18)
     b.blob(leather,hand,[.042,.052,.031],[-.45,.12,0])
   }
+  if(shape?.logan)b.form(logan.sit)
   return combine(b,mat)
 }
 
-function rim(mat,raid){
+function rim(mat,raid,shape,cup){
   const b=batch('Steering rim')
-  b.add(leather,new T.TorusGeometry(radius,raid?.0152:.0092,8,56))
-  b.cyl(leather,[0,0,0],.041,.051,'z',24)
-  b.cyl(buckle,[0,0,.03],.031,.008,'z',24)
-  b.cyl(leather,[0,0,.037],.027,.007,'z',24)
-  if(raid){
-    b.add(dye(0xfab425),new T.TorusGeometry(radius,.0158,9,7,.13).rotateZ(pi/2-.065))
-    const alloy=dye(0x28282a,.36,.33)
-    for(const a of [-.088,-pi+.088,-pi/2]){
-      const at=(d,z)=>[d*Math.cos(a),d*Math.sin(a),z]
-      b.box(alloy,at(.111,.003),[.159,.041,.008],.003,[0,0,a])
-      for(const d of [.073,.106,.139])b.cyl(leather,at(d,.003),.011,.009,'z',10)
-    }
+  if(cup){
+    raceWheel(b,{rim:dye(0x1c1d1f,.84),dark:dye(0x26282b,.42),trim:dye(0x97999c,.36,.4),yellow:dye(0xd9a21a,.6)},1)
     return combine(b,mat)
   }
-  const steel=dye(0xbab9af,.28,.71)
-  for(const s of [-1,1]){
-    const a=pi*.177
-    b.box(steel,[s*.101*Math.cos(a),-.101*Math.sin(a),.008],[.167,.025,.004],.002,[0,0,-s*a])
-    for(let i=0;i<5;i++){
-      const d=.057+i*.026
-      b.cyl(leather,[s*d*Math.cos(a),-d*Math.sin(a),.008],.0078,.007,'z',10)
-    }
+  if(shape?.logan&&!raid){
+    const finish=k=>dye(tones[k],.6)
+    steeringWheel(b,{rim:finish('rim'),pad:finish('pad'),dark:finish('dark')},1)
+    return combine(b,mat)
   }
-  return combine(b,mat)
+  // The rim, spokes and horn of the driver's view.
+  const wheel=new T.Mesh(wheelGeometry(shape?.logan?undefined:familyOf(shape),raid),mat)
+  wheel.name='Steering rim'
+  wheel.receiveShadow=true
+  return thinFromAfar(wheel)
 }
+const familyOf=p=>p?.eleven?'eleven':p?.sport?'sport':p?.pickup?'pickup':undefined
 
 // Feed the wheel between the hands on long lock. Their release phases
 // alternate so one hand always has purchase, including when unwinding.
 const feed={}
-export function grip(angle,side,hand,otherHand){
-  const {free,polar}=steeringGrip(angle,side,feed,otherHand)
-  const r=radius+.012*free
-  hand.set(r*Math.cos(polar),r*Math.sin(polar),.052*free).applyAxisAngle(right,tilt).add(center)
+export function grip(angle,side,hand,otherHand,rate,at=hands){
+  const {free,polar}=steeringGrip(angle,side,feed,otherHand,rate)
+  const r=at.radius+.015*free
+  hand.set(r*Math.cos(polar),r*Math.sin(polar),.037*free).applyAxisAngle(right,at.tilt).add(at.column)
   return free
 }
 
@@ -181,8 +167,8 @@ export function grip(angle,side,hand,otherHand){
 function sleeve(side,upper,mat){
   const b=batch((side<0?'Left ':'Right ')+(upper?'sleeve':'forearm'))
   const cotton=dye(0x2d3747)
-  const r=upper?.057:.048
-  const stripes=upper?[[.167,ecru,.059],[.246,red,.031]]:[[.81,ecru,.037],[.846,red,.041]]
+  const r=upper?.052:.044
+  const stripes=upper?[[.124,ecru,.117],[.198,red,.012]]:[[.94,red,.109]]
   const rows=upper?[[0,1.08],[.14,1.11],[.31,1.035],[.53,.929],[.78,1.02],[.88,.93],[1,.85]]:
     [[0,1.07],[.13,1.04],[.29,1.09],[.43,.97],[.48,1.03],[.63,.93],[.76,.92],[.92,.74],[1,.72]]
   b.grid(cotton,seq(12,0,tau),rows.map((_,i)=>i),(a,i)=>{
@@ -191,16 +177,16 @@ function sleeve(side,upper,mat){
   })
   for(const [t,col,size] of stripes)b.cyl(dye(col),[0,t,0],r*(upper?1.12:.9),size,'y',14)
   if(upper)b.blob(cotton,[0,.99,0],[.052,.23,.053])
-  else b.cyl(leather,[0,.92,0],.039,.111,'y',12,.043)
+
   return combine(b,mat)
 }
 
 function glove(side,mat){
   const b=batch(side<0?'Left glove':'Right glove')
-  b.blob(leather,[0,0,.019],[.035,.051,.028],null,14)
+  b.blob(dye(red),[0,0,.019],[.035,.051,.028],null,14)
   b.blob(tape,[0,0,.04],[.028,.036,.009])
   b.box(dye(ecru),[0,-.013,.051],[.032,.006,.003])
-  b.line(leather,[[-side*.015,-.029,.023],[-side*.037,-.009,.013],[-side*.033,.008,-.01]],.014,7,9)
+  b.line(dye(red),[[-side*.015,-.029,.023],[-side*.037,-.009,.013],[-side*.033,.008,-.01]],.014,7,9)
   for(let i=0;i<4;i++){
     const y=.032-.018*i
     b.line(leather,[[.012*side,y,.029],[.028*side,y,.013],[.017*side,y,-.021],[-.008*side,y,-.022]],.0095,6,9)
@@ -218,12 +204,12 @@ function competitionBrake(mat){
   return lever
 }
 
-function arm(parent,side,mat){
+function arm(parent,side,mat,seat,at){
   const upper=sleeve(side,true,mat),lower=sleeve(side,false,mat),palm=glove(side,mat)
   parent.add(upper,lower,palm)
-  const shoulder=new V(-.35+.186*side,.996,.069)
+  const shoulder=new V(.186*side-seat,.996+at.raise(.996),.069+at.recline(.996))
   const elbow=new V(),axis=new V(),hand=new V(),end=new V(),vector=new V()
-  const stick=new V()
+  const stick=new V(),{column,tilt,upper:long,lower:short}=at
   function place(o,a,b){
     vector.subVectors(b,a)
     o.position.copy(a)
@@ -231,17 +217,19 @@ function arm(parent,side,mat){
     o.quaternion.setFromUnitVectors(up,vector.normalize())
   }
   return (angle,motion)=>{
-    const loose=grip(angle,side,hand,Math.max(motion.change,motion.brake))
+    const loose=grip(angle,side,hand,Math.max(motion.change,motion.brake),motion.rate,at)
     const lever=side>0?Math.max(motion.change,motion.brake):0
     if(lever>0){
-      stick.set(motion.horizontal*.028,.817,-.099+motion.longitudinal*.032)
+      stick.copy(at.shift)
+      stick.x+=motion.horizontal*.028
+      stick.z+=motion.longitudinal*.032
       hand.lerp(stick,motion.change)
       if(motion.lever){
         stick.set(0,.315,0).applyQuaternion(motion.lever.quaternion).add(motion.lever.position)
-      }else stick.set(-.056,.733,.004)
+      }else stick.copy(at.brake)
       hand.lerp(stick,motion.brake)
     }
-    const polar=Math.atan2(hand.y-center.y,side*(hand.x-center.x))
+    const polar=Math.atan2(hand.y-column.y,side*(hand.x-column.x))
     palm.position.copy(hand)
     palm.rotation.set(tilt*(1-lever),-side*(.21*loose+lever*.99),side*polar*(1-lever),'XZY')
     end.copy(hand)
@@ -251,8 +239,8 @@ function arm(parent,side,mat){
     axis.subVectors(end,shoulder)
     const reach=axis.length()
     axis.normalize()
-    const mid=.5*(reach+(.269**2-.253**2)/Math.max(reach,.01))
-    const depth=Math.sqrt(Math.max(.0001,.269**2-mid*mid))
+    const mid=.5*(reach+(long**2-short**2)/Math.max(reach,.01))
+    const depth=Math.sqrt(Math.max(.0001,long**2-mid*mid))
     elbow.set(side*.28,-1,.37)
     elbow.addScaledVector(axis,-elbow.dot(axis)).normalize().multiplyScalar(depth)
     elbow.add(shoulder).addScaledVector(axis,mid)
@@ -261,17 +249,18 @@ function arm(parent,side,mat){
   }
 }
 
-export function fitCrew(shell,raid=false,shape=null){
-  const mat=cloth()
-  const crew=new T.Group(),column=new T.Group(),wheel=rim(mat,raid)
+export function fitCrew(shell,raid=false,shape=null,cup=false){
+  const mat=cloth(),seat=seatOf(shape),at=reachOf(shape)
+  const crew=new T.Group(),column=new T.Group(),wheel=rim(mat,raid,shape,cup)
   crew.name='Rally crew'
   column.name='Column axis'
-  column.position.copy(center)
-  column.rotation.x=tilt
+  column.position.copy(at.column)
+  column.rotation.x=at.tilt
   column.add(wheel)
   const heads=[helmet(false,mat),helmet(true,mat)]
   crew.add(suits(mat,shape),...heads)
-  const arms=[arm(crew,-1,mat),arm(crew,1,mat)]
+  const arms=[arm(crew,-1,mat,seat,at),arm(crew,1,mat,seat,at)]
+  const tall=at.raise(1.174),back=at.recline(1.174)
   shell.add(column,crew)
   const motion={}
   if(raid){
@@ -280,7 +269,7 @@ export function fitCrew(shell,raid=false,shape=null){
   }
   return view=>{
     const {steer=0,steeringAngle=steer*steeringRatio,
-      time=0,speed=0,roll=0,pitch=0,heave=0,lateral=0,forward=0,shakeSpeed=0,
+      time=0,speed=0,roll=0,pitch=0,heave=0,lift=0,lateral=0,forward=0,shakeSpeed=0,
       turnRate=0,occupied=true}=view
     crew.visible=occupied
     wheel.rotation.z=-steeringAngle
@@ -290,14 +279,14 @@ export function fitCrew(shell,raid=false,shape=null){
     for(const apply of arms)apply(steeringAngle,motion)
     const lean=T.MathUtils.clamp(lateral*.0039+roll*.17,-.038,.038)
     const nod=T.MathUtils.clamp(forward*.0033,-.03,.024)
-    const bounce=T.MathUtils.clamp(.012*shakeSpeed+.53*heave,-.013,.016)
+    const bounce=T.MathUtils.clamp(.012*shakeSpeed+.53*(heave-lift),-.013,.016)
     const look=T.MathUtils.clamp(steer*.68+turnRate*.19,-.49,.49)
     const reading=smooth((Math.sin(time*1.98+.46)+.34)*1.32)*(1-.66*smooth(Math.abs(turnRate)))
     const glance=.025*Math.sin(time*2.7)*clamp(speed/20)
     const driver=heads[0],nav=heads[1]
-    driver.position.set(-.35-lean,1.174-bounce,.058+nod)
+    driver.position.set(-seat-lean,1.174+tall-bounce,.058+back+nod)
     driver.rotation.set(-.074+pitch*.7+nod,-look+glance,lean*2.4,'YXZ')
-    nav.position.set(.35-lean*.77,1.17-bounce*.78-reading*.012,.069+nod-.043*reading)
+    nav.position.set(seat-lean*.77,1.17+tall-bounce*.78-reading*.012,.069+back+nod-.043*reading)
     nav.rotation.set(-.08-.53*reading+pitch,.07-.24*look+.038*Math.cos(time*2),lean*1.69,'YXZ')
   }
 }

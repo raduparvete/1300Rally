@@ -1,3 +1,4 @@
+import {inSteps} from '../steps.js'
 import {cars} from '../cars/index.js'
 import {applyFuel} from '../mass.js'
 
@@ -13,7 +14,9 @@ const conversions={
   '1410-sport':['Săgeata', '14','#77152e','#e3b264',131,6980,164,45],
   '1100-s':    ['Viespea', '33','#ffb615','#19191a',108,7220,151,46],
   '1304-4x4':  ['Fierar',  '44','#f6f1dc','#0b5161',156,5760,148,80],
-  '1304-r':    ['Vulcan',  '93','#f44510','#17191d',164,6920,156,56]
+  '1304-r':    ['Vulcan',  '93','#f44510','#17191d',164,6920,156,56],
+  'logan':     ['Berbecul','27','#3b4147','#d8ef2a',146,6340,157,56],
+  'logan-cupa':['Zimbrul', '99','#41217a','#f3f0ea',149,6420,159,52]
 }
 
 // Loads are net of stripped trim. Include the mass and yaw moment of the
@@ -69,16 +72,20 @@ function prepare(c,ps,peak,top,kg){
   return d
 }
 
-export const battleCars=cars.map(base=>{
+export const battleCars=cars.filter(c=>!c.stageOnly).map(base=>{
   const [name,number,colour,accent,ps,peak,top,kg]=conversions[base.id]
   const dynamics=prepare(base.dynamics,ps,peak,top,kg)
-  const donor=base.liveries.find(e=>!e.roadTrim)
+  // A car sold only in road trim lends its first paint job instead.
+  const donor=base.liveries.find(e=>!e.roadTrim)||{...base.liveries[0],roadTrim:false}
   const id='battle-'+base.id
   const livery={...donor,id,name,number,colour,accent,model:base.name,
     battle:true,design:base.id,tyreWidth:dynamics.tyreWidth,registration:'AG '+number+' BTL'}
   return {...base,id,battle:true,baseId:base.id,battleName:name,number,livery,liveries:[livery],
     headlights:livery.headlights,dynamics,power:ps+' PS',weight:Math.round(dynamics.mass)+' kg',
-    exterior:()=>import('../cars/dacia1300/exterior.js').then(m=>m.createExterior(livery)),
-    cockpit:()=>import('../cars/dacia1300/cockpit.js').then(m=>m.createCockpit(livery)),
-    rival:()=>import('../cars/battle/rival.js').then(m=>m.rivalExterior(livery,dynamics))}
+    exterior:()=>import('../cars/dacia1300/exterior.js').then(m=>inSteps(m.exteriorSteps(livery))),
+    cockpit:()=>import('../cars/dacia1300/cockpit.js').then(m=>inSteps(m.cockpitSteps(livery))),
+    rival:()=>import('../cars/battle/rival.js').then(m=>inSteps(m.rivalSteps(livery,dynamics)))}
 })
+// The Battle version of a car, or of the car it was built from. A Battle car
+// brings itself.
+export const battleDonor=car=>battleCars.find(c=>c.id===car.id||c.baseId===(car.donor??car.id))

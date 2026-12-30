@@ -174,7 +174,7 @@ test('the gallery shelters each axle independently while the exposed edge stays 
 test('the full course is traversable using tyre forces alone',()=>{
   for(const road of stages){
     const car=new Vehicle(road,spec)
-    while(!car.finished&&car.time<300){
+    while(!car.finished&&car.time<(road.winter||road.hillclimb?500:300)){
       car.advance(driverInput(car))
     }
     assert.ok(car.finished,road.name)

@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {stepExhaust} from './exhaustDamage.js'
 import {stubRadius} from './hubs.js'
 import {smooth} from './surface.js'
@@ -29,7 +30,7 @@ export function groundContact(v,dt){
   if(last&&v.elapsed-last.at>.34)c.scuffs=clear
   if(!source||source.speed<1.6||source.scrape<.11||last&&v.elapsed-last.at<.032)return
   const {x,y,z,speed,scrape}=source,f=v.excursion
-  const grit=v.track.surface==='gravel'?.43:1
+  const grit=isGravel(v.track,v.s)?.43:1
   const force=scrape*grit*smooth(1.6,12,speed)*(1-.83*(v.puddle||0))
   if(force<.035||f?.waterLoad>.07)return
   const sample=Object.freeze({at:v.elapsed,x,y,z,force,nx:0,ny:1,nz:0,

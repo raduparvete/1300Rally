@@ -1,15 +1,16 @@
 import {seq,clamp,smooth,mix,tau} from '../dacia1300/extSurface.js'
+import {coastaFloor} from '../wild/coasta/road.js'
 import {foundry,alloy,iron,bright,rubber,galvanised,casting,graphite,brass,baked,enamel,cavity} from '../dacia1300/machining.js'
 
 const sides=[-1,1]
 const crackle=alloy(0x272726,.742,.191),seam=alloy(0x574b3d,.641,.421)
 const bundy=alloy(0x8c765f,.443,.571),tin=alloy(0x87847a,.598,.623)
 
-function pan(b,p,paint){
+export function pan(b,p,paint,aft=p.pickup?.527:.844){
   // The R8-derived floor has a small gear linkage spine. The pickup
   // has a deep tunnel above the 51 C transfer case and propeller shafts.
   const truck=p.pickup
-  const fore=truck?-1.018:-.841,aft=truck?.527:.844,width=truck?.751:.664
+  const fore=truck?-1.018:-.841,width=truck?.751:.664
   // Only the centre tunnel runs to the crossmembers. Return the outer
   // stamping and both sill seams behind the model's actual arch corners.
   const start=p.frontArch[0]-p.axle+.048,end=Math.min(aft,p.axle-p.rearArch[0]-.048)
@@ -67,7 +68,7 @@ function pan(b,p,paint){
   b.box(iron,[0,truck?.341:.254,-p.axle+.257],[.765,.066,.088],.014)
 }
 
-function feed(b,x,y,z,w,h,d){
+export function feed(b,x,y,z,w,h,d){
   // Two pressed halves, folded seam, straps, level sender and drain.
   b.box(crackle,[x,y,z],[w,h,d],.04)
   b.box(iron,[x,y,z],[w+.021,.012,d+.018],.006)
@@ -111,6 +112,7 @@ function wheelBasket(b,x,y,z,r){
 }
 
 function rearFloor(b,p,paint){
+  if(p.wild)return coastaFloor(b,p,paint,()=>feed(b,0,.599,.883,.743,.266,.216))
   const front=p.nose+.054,back=p.tail-.112
   // Luggage well and lower front opening. No sump, driveshafts or
   // radiator under the nose of a rear-engined 1100.
@@ -221,6 +223,7 @@ function utilityFloor(b,p,paint){
   b.pipe(iron,[[.089,.421,-1.106],[.142,.408,-.871],[.143,.405,-.326],[.109,.472,-.245]],.009)
   b.box(enamel,[0,.519,-.985],[.838,.287,.039],.017)
   // Offset, saddle-free tank on the right, with the prop shaft on its left.
+  if(p.wild)return varfPipes(b,p)
   feed(b,.268,.346,.706,.296,.243,.698)
   b.pipe(graphite,[[.338,.466,.737],[.369,.523,.796],[.617,.584,.8],[.728,.746,.822],[.798,.773,.823]],.024)
   b.pipe(bundy,[[.277,.475,.716],[.232,.451,.469],[.376,.354,.259],[.392,.349,-.309],[.362,.401,-1.122]],.006)
@@ -251,6 +254,30 @@ function utilityFloor(b,p,paint){
     b.box(graphite,[s*.643,.567,1.902],[.234,.093,.422],.024)
     b.rod(iron,[s*.51,.478,2.142],[s*.722,.57,2.112],.027)
   }
+}
+
+// Under the Vârf: water to the bed and back, fuel from it, and the exhaust to
+// the left sill. No tank, no spare wheel.
+function varfPipes(b,p){
+  const water=alloy(0xb4b6b3,.42,.78)
+  for(const s of sides){
+    b.pipe(water,[[s*.188,.329,-1.047],[s*.19,.292,-.96],[s*.192,.286,-.8],[s*.192,.286,.2],[s*.21,.3,.33],[s*.29,.42,.44],[s*.36,.58,.5],[s*.436,.7,.5]],.0165,60,12)
+    b.cyl(rubber,[s*.189,.31,-1.005],.0205,.05,'z',14)
+    for(const z of [-.7,-.3,.12]){b.box(iron,[s*.192,.303,z],[.05,.012,.02],.003);b.bolt([s*.192,.268,z],.006,'y',galvanised)}
+    // Braces of the bed's rear end, as on the rally car.
+    b.rod(iron,[s*.445,.476,1.701],[0,.49,2.169],.021)
+    b.box(iron,[s*.446,.47,1.702],[.087,.011,.115],.004)
+    b.rod(iron,[s*.45,.468,2.169],[0,.49,2.169],.024)
+  }
+  b.pipe(bundy,[[.31,.7,.52],[.33,.5,.44],[.35,.36,.3],[.362,.33,-.309],[.362,.401,-1.122]],.006)
+  // Three-inch pipe from the turbo, one flat silencer beside the prop shaft.
+  b.pipe(baked,[[.235,.527,-1.537],[.24,.33,-1.44],[.236,.262,-1.24],[.15,.236,-.93],[-.12,.232,-.7],[-.27,.24,-.52],[-.33,.246,-.4]],.033,46,16)
+  b.ring(bright,[-.12,.232,-.7],.035,.004,'x',20)
+  b.box(tin,[-.34,.248,-.06],[.17,.1,.62],.045)
+  for(const z of [-.33,.21])b.box(galvanised,[-.34,.248,z],[.176,.106,.016],.047)
+  b.pipe(baked,[[-.34,.248,.22],[-.34,.25,.26],[-.34,.25,.3]],.036,6,16)
+  for(const z of [-.2,.1]){b.rod(iron,[-.34,.29,z],[-.34,.33,z],.007);b.cyl(rubber,[-.34,.328,z],.016,.03,'x',12)}
+  b.ring(iron,[-.34,.25,.3],.037,.004,'z',20)
 }
 
 export function runningChassis(entry,p,transaxle){

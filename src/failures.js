@@ -17,7 +17,8 @@ export function newSystems(){
 const limit=x=>clamp(x,0,1)
 function stop(v,reason){
   const c=v.condition
-  if(c.failure)return
+  // Nothing ends a run in Arcade.
+  if(c.failure||v.spec.arcade)return
   c.failure=reason
   c.failedAt=v.elapsed
   c.power=0
@@ -53,18 +54,21 @@ export function loadUpright(v,i,speed,z,nx,nz){
 export function loadBody(v,x,y,z,ny,nz,speed,closing,delta,breakaway){
   const c=v.condition
   const low=1-smooth(.24,.56,y)
-  const front=smooth(.98,1.96,-z),rearMotor=v.spec.rearEngine
+  const front=smooth(.98,1.96,-z),middle=v.spec.engineAt==='middle',rearMotor=v.spec.rearEngine||middle
   const centre=1-smooth(.24,.8,Math.abs(x))
   const engineEnd=rearMotor?smooth(.88,1.82,z):front
   const towards=limit(rearMotor?-nz:nz)
   const end=(.65+.35*centre)*towards*engineEnd
   const upward=limit(ny)*low
   // Only impacts under the power unit can drain the sump. The 1100
-  // carries the longitudinal four behind the rear axle.
+  // carries the longitudinal four behind the rear axle, the 1410 Maxi
+  // has it between the seats and that axle.
   const pan=smooth(.33,1,rearMotor?z:-z)*centre
-  c.sump=limit(c.sump+pan*(upward*smooth(2.6,9.3,speed)+
-    low*engineEnd*towards*smooth(8.9,17,speed)*.79))
-  c.gearbox=limit(c.gearbox+(end*.68+upward*pan*.56)*smooth(8.45,19,speed))
+  if(!v.spec.arcade){
+    c.sump=limit(c.sump+pan*(upward*smooth(2.6,9.3,speed)+
+      low*engineEnd*towards*smooth(8.9,17,speed)*.79))
+    c.gearbox=limit(c.gearbox+(end*.68+upward*pan*.56)*smooth(8.45,19,speed))
+  }
   c.grille=limit(c.grille+front*smooth(4,13,speed)*(.53+.47*centre))
   c.latch=limit(c.latch+front*smooth(6,15.7,speed)*(.5+.5*centre))
   const rear=smooth(1.09,2,z)
@@ -119,7 +123,8 @@ export function loadBody(v,x,y,z,ny,nz,speed,closing,delta,breakaway){
   f.pane=limit(f.pane+door*(.17+.83*forward))
   r.pane=limit(r.pane+door*(1-.83*forward))
   c[pane]=Math.max(f.pane,r.pane,c[quarter])
-  const cross=smooth(8.7,18,speed)*(.84*gate+.69*roof*(estate?smooth(1.25,1.82,z):1))
+  // Black louvres stand in for the rear screen of the 1410 Maxi.
+  const cross=middle?0:smooth(8.7,18,speed)*(.84*gate+.69*roof*(estate?smooth(1.25,1.82,z):1))
   if(cross>0&&c.rearScreen<.11)c.rearCrack=clamp(x,-.57,.57)
   c.rearScreen=limit(c.rearScreen+cross)
   if(c.motor>=1||speed*end>=18.6)stop(v,'Engine block damaged')

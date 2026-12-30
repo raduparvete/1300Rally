@@ -3,6 +3,8 @@ import {point,geometry,color,noise} from './core.js'
 import {Textiles,paintedCloth} from './textiles.js'
 import {strawMaterial,hayBarrier} from './straw.js'
 import {roadHeight} from '../surface.js'
+import {snowDepth} from '../snow.js'
+import {isGravel} from '../surfaces.js'
 import {receiveLamps} from './lamps.js'
 
 // Painted across the camber and both ruts. Follow the actual one-metre
@@ -20,7 +22,9 @@ function marks(w,s,finish){
       const start=p.length/3
       for(let end=0;end<2;end++){
         const station=s+length*(j+end-depth*.5)
-        const height=roadHeight(d,station,half,w.gravel)
+        const height=w.track.winter?
+          roadHeight(d,station,half,isGravel(w.track,station),w.track)+snowDepth(w.track,station,d):
+          roadHeight(d,station,half,w.gravel)
         const q=point(w.track.sample(station),d,height+.005)
         p.push(q.x,q.y,q.z)
         const brightness=.54+.35*noise(d*8,station*16)
@@ -37,7 +41,7 @@ function marks(w,s,finish){
   w.put(paint,146)
 }
 
-export function timingGates(w){
+export function* timingGates(w){
   const {track,details:m}=w,half=track.width*.5
   const print=paintedCloth(w),straw=strawMaterial(w)
   const pair=[]
@@ -48,6 +52,7 @@ export function timingGates(w){
   }
   const rope=(a,b,width=.012)=>w.cables?.run([a,b],width)
   for(const finish of [false,true]){
+    yield
     const s=finish?track.length:9
     const base=track.sample(s)
     const cloth=new Textiles(w,print,s*.015)

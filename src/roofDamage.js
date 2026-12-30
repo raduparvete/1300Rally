@@ -6,7 +6,7 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const outside=(x,lo,hi)=>Math.max(0,lo-x,x-hi)
 
 export function panelFrame(p,estate,battle){
-  const [,seatY,seatZ]=p?.driver||[0,0,0]
+  const [,seatY,seatZ]=p?.crown||p?.driver||[0,0,0]
   const front=p?.front[1]??-.281,rear=p?.back[1]??(estate?1.716:1.042)
   const rail=p?.roofEdge(front)??1.319
   const hoop=p?.pickup?.312:p?.sport?.54:p?.eleven?.44:.398
@@ -36,7 +36,7 @@ function collapse(f,k){
   const max=f.battle?.205:.234
   const head=f.seatZ+.056,base=f.rail-.422
   // Stop at the back wall of the cab, before the separate bed hoop.
-  const fade=f.truck?.144:.47
+  const fade=f.truck?.125:.47
   return {
     roof,base,rise:.428,min:f.front-.48,max:f.rear+fade,sign:-1,
     stroke(x,z,prior){

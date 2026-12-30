@@ -4,6 +4,7 @@ import {cars} from '../src/cars/index.js'
 import {valleySide} from '../src/edges.js'
 import {Vehicle, neutralInput, stepSize} from '../src/physics.js'
 import {stages, paceNotes, stagePoint, clamp} from '../src/stages.js'
+import {driverInput} from '../tools/pilot.js'
 
 const spec = cars.find(car => car.id === '1300-17').dynamics
 const flat = {
@@ -123,7 +124,10 @@ for (const stage of stages) {
       const p = stage.sample(s)
       assert.ok(Math.abs(Math.hypot(p.x-prev.x,p.z-prev.z)-1) < 1e-6)
       assert.ok(Math.abs(p.y-prev.y) < .25)
-      assert.ok(Math.abs(p.heading-prev.heading) < .06)
+      // Street corners in the old town turn within ten metres. The real
+      // hairpins below the dam have a radius of 16 m, those of the hillclimbs
+      // 11 and 13 m.
+      assert.ok(Math.abs(p.heading-prev.heading) < (stage.winter?.12:stage.hillclimb?.09:stage.dam?.065:.06))
       const mid = stage.sample(s-.5)
       assert.ok(Math.abs(mid.y-(p.y+prev.y)/2) < 1e-7)
       const edge = stagePoint(stage,s,stage.width/2)
@@ -141,9 +145,9 @@ for (const stage of stages) {
   test(stage.name + ' can be finished without recovery or impacts, crossing each split once', () => {
     const car = new Vehicle(stage,spec)
     let maxOffset = 0
-    for (let i=0; i<420/stepSize && !car.finished; i++) {
+    for (let i=0; i<(stage.winter||stage.hillclimb?600:420)/stepSize && !car.finished; i++) {
       const last = car.s, count = car.splits.length
-      car.advance(driver(car))
+      car.advance(stage.winter||stage.hillclimb?driverInput(car,12):driver(car))
       maxOffset = Math.max(maxOffset,Math.abs(car.offset))
       assert.equal(car.impact,0)
       if (car.splits.length !== count) {
@@ -151,7 +155,7 @@ for (const stage of stages) {
         assert.equal(car.splits[count], car.time)
       }
     }
-    assert.ok(maxOffset < stage.width/2-1)
+    assert.ok(maxOffset < stage.width/2-(stage.width<6?.9:1))
     assert.equal(car.s,stage.length)
     assert.ok(car.finished)
     assert.equal(car.splits.length,2)

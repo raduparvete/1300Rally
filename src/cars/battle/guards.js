@@ -1,5 +1,7 @@
 import {mix,seq,pi,smooth} from '../dacia1300/extSurface.js'
 import {panelWarp} from '../dacia1300/panelWarp.js'
+import {loganGuard} from '../logan/armour.js'
+import {placed} from '../coachworks/papucNose.js'
 
 const sides=[-1,1]
 
@@ -173,26 +175,28 @@ function utility(b,m,p,front){
       shoe(b,m,-2.232,.373,.404)
       tow(b,m,-.481,.392,-2.224,-1)
     }
+    // Round the lower edge of the deep moulding, then back to the rails.
+    const f=placed(b,p)
     for(const s of sides){
-      const run=[[.34,.367,-2.204],[.493,.35,-2.209],[.666,.373,-2.19],
-        [.76,.409,-2.135],[.801,.455,-2.052],[.801,.466,-1.859]]
-      b.line(m.slats,run.map(([x,y,z])=>[s*x,y,z]),.027,8,27)
-      b.rod(m.steel,[s*.661,.381,-2.19],[s*.646,.477,-2.083],.018)
-      b.box(m.slats,[s*.795,.469,-1.875],[.051,.08,.096],.005)
-      if(!raid)b.rod(m.slats,[s*.358,.374,-2.202],[s*.359,.347,-2.24],.021,6)
+      const run=[[.352,.338,-2.17],[.4,.302,-2.168],[.49,.289,-2.135],[.6,.287,-2.092],[.689,.29,-2.047],
+        [.741,.297,-1.985],[.752,.309,-1.9],[.735,.331,-1.83],[.66,.372,-1.8],[.52,.398,-1.79]]
+      f.line(m.slats,run.map(([x,y,z])=>[s*x,y,z]),.025,8,36)
+      f.rod(m.steel,[s*.6,.29,-2.09],[s*.56,.42,-1.98],.017)
+      f.rod(m.steel,[s*.747,.302,-1.95],[s*.69,.42,-1.93],.015)
     }
   }else{
-    cheeks(b,m,.771,.445,2.403,1,.059)
-    b.grid(m.steel,seq(24,-1,1),[[.389,2.399],[.367,2.416],[.329,2.408],[.322,2.332]],
+    cheeks(b,m,.771,.372,2.45,1,.059)
+    b.grid(m.steel,seq(24,-1,1),[[.389,2.446],[.367,2.463],[.329,2.455],[.322,2.379]],
       (u,[y,z])=>[u*.611,y+.013*u**8,z-.014*u**4])
     for(const x of [-.373,-.246,-.122,0,.122,.246,.373])
-      b.box(m.rubber,[x,.354,2.413-.005*x*x],[.084,.019,.007],.003,[.22,0,0])
-    if(!raid)tow(b,m,.462,.341,2.403,1)
+      b.box(m.rubber,[x,.354,2.46-.005*x*x],[.084,.019,.007],.003,[.22,0,0])
+    if(!raid)tow(b,m,.462,.341,2.45,1)
   }
 }
 
 export function guard(b,m,p,end){
   const front=end<0
+  if(p?.logan)return loganGuard(b,m,end,tow)
   if(p?.pickup)utility(b,m,p,front)
   else if(front){
     if(p?.sport||m.gordini)lip(b,m,p?.sport)
@@ -215,7 +219,7 @@ export function guard(b,m,p,end){
     }
   }else{
     const sport=p?.sport,small=p?.eleven
-    const x=small?.716:sport?.766:.778,y=small?.428:sport?.533:.439
+    const x=small?.716:sport?.766:.778,y=small?.428:sport?.452:.439
     const z=small?2.055:sport?2.128:2.281
     cheeks(b,m,x,y,z,1)
     const h=y-(sport?.062:small?.056:.044)

@@ -1,6 +1,9 @@
+import {inSteps} from '../steps.js'
 import {raidPickup} from './raid/index.js'
+import {loganCupa} from './logan/cupa.js'
+import {wildCars} from './wild/index.js'
 import {weigh} from '../mass.js'
-import {sport,eleven,pickup} from './lineup.js'
+import {sport,eleven,pickup,logan} from './lineup.js'
 import {touring,roughRoad,tarmac,estate} from '../runningGear.js'
 import {backPanel,fittedLamp} from './dacia1300/rear.js'
 import {breakLights,loadBay} from './dacia1300/breakProfile.js'
@@ -34,8 +37,8 @@ const standard = {
     asphalt:.91, gravel:.67,
   },
   sound:{cylinders:4, exhaustHz:410, warmth:1.08},
-  exterior:(entry=entries[0])=>import('./dacia1300/exterior.js').then(m=>m.createExterior(entry)),
-  cockpit:(entry=entries[0])=>import('./dacia1300/cockpit.js').then(m=>m.createCockpit(entry)),
+  exterior:(entry=entries[0])=>import('./dacia1300/exterior.js').then(m=>inSteps(m.exteriorSteps(entry))),
+  cockpit:(entry=entries[0])=>import('./dacia1300/cockpit.js').then(m=>inSteps(m.cockpitSteps(entry))),
   hood:{eye:[0,1.14,-.715],tilt:.083},
   chase:{height:1.802, distance:6.84},
 }
@@ -113,7 +116,7 @@ const wagon={
   exterior:(entry=fleet[0])=>breakFinish(entry).then(standard.exterior),
   cockpit:(entry=fleet[0])=>breakFinish(entry).then(standard.cockpit)
 }
-export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup]
+export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup,logan,loganCupa,...wildCars({wagon})]
 
 const versions=new WeakMap()
 export function stepLivery(car,step){

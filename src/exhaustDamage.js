@@ -1,7 +1,9 @@
+import {isGravel} from './surfaces.js'
 import {Vector3} from 'three'
 import {noise} from './noise.js'
 import {clamp} from './stages.js'
-import {smooth,roadHeight,jointHeight,hollowDepth} from './surface.js'
+import {smooth,deckAt,roadHeight,jointHeight,hollowDepth} from './surface.js'
+import {snowAt,newSnow} from './snow.js'
 
 // Coordinates in the sprung shell, metres. The renderers and the contact
 // solver use the same bend, rolled lip and lowest points on the rear can.
@@ -9,19 +11,40 @@ function layout(hinge,tip,radius,pads=[],transverse=false){
   return {hinge,tip,radius,transverse,pads:[[tip[0],tip[1]-radius,tip[2]],...pads]}
 }
 const saloon=layout([-.303,.314,1.409],[-.478,.251,2.257],.029,[[-.478,.207,2.069]])
+// The Lup's pipe is half as wide again and comes out where the Break's does.
+const lup=layout(saloon.hinge,[-.478,.247,2.262],.043,[saloon.pads[1]])
 const works=layout(saloon.hinge,saloon.tip,.034,[saloon.pads[1]])
 const eleven=layout([.286,.3,1.799],[-.437,.287,2.013],.0255,[[-.294,.234,1.799]],true)
 const pickup=layout([-.306,.413,1.56],[-.388,.28,2.342],.025,[[-.369,.268,2.171]])
 const raid=layout(pickup.hinge,pickup.tip,.033,[pickup.pads[1]])
-// The Sport shortens the floor and kicks it up behind the rear axle.
-export const sportPoint=([x,y,z])=>[x,y+.062*smooth(1.27,1.48,z),z-.1005-.046*Math.max(0,z-1.31)]
+// Behind the left rear wheel of the Logan, with the mouth in the bumper's notch.
+const logan=layout([-.4,.29,1.3],[-.4,.35,2.082],.0215,[[-.447,.25,1.62]])
+// The cup car has one wide pipe without a silencer box behind the axle's end.
+const cupa=layout([-.4,.29,1.3],[-.409,.343,2.104],.0375,[[-.447,.25,1.62]])
+// The Sport's floor is the saloon's, 201 mm shorter between the wheels.
+export const sportPoint=([x,y,z])=>[x,y,z-.1005]
 const sport=layout(sportPoint(saloon.hinge),sportPoint(saloon.tip),saloon.radius,[sportPoint(saloon.pads[1])])
+
+// One wide pipe in the middle of the 1410 Maxi's tail.
+const maxi=layout([0,.33,1.53],[0,.318,2.178],.047,[[0,.225,1.86]])
+
+// Out through the left sill of the Vârf, ahead of the rear wheel. It hangs from
+// its inner end, like the 1100's, and answers to blows on that side.
+const side={...layout([-.34,.25,.3],[-.898,.268,.725],.038,[[-.6,.22,.655]],true),side:true}
+
+// Straight back from the collector of the 1100 S Coastă, right of the plate.
+const coasta=layout([.25,.318,1.8],[.268,.304,2.09],.045,[[.262,.255,2.03]])
 
 export function exhaustLayout(spec={}){
   const key=spec.family||spec.loads?.key
+  if(spec.wild==='maxi')return maxi
+  if(spec.wild==='lup')return lup
+  if(spec.wild==='varf')return side
+  if(spec.wild==='coasta')return coasta
   if(spec.rearEngine||key==='eleven')return eleven
   if(spec.pickup||key==='pickup')return spec.raid?raid:pickup
   if(key==='sport')return sport
+  if(key==='logan')return spec.cup?cupa:logan
   return spec.works||key==='r100'||key==='gordini'?works:saloon
 }
 
@@ -47,14 +70,21 @@ function stretch(c,t,amount,bend){
   c.exhaust=Math.max(c.exhaust||0,.42*t.strain)
 }
 
+// A pipe in the sill only feels what happens next to it.
+const alongside=(form,z)=>1-smooth(.3,.8,Math.abs(z-form.tip[2]))
+export function exhaustReach(spec,x,z,rear){
+  const form=exhaustLayout(spec)
+  return form.side?alongside(form,z)*(1-smooth(.22,1.12,Math.abs(x-form.tip[0]))):rear*(x<.02?1:.33)
+}
+
 export function hitExhaust(v,{x,y,z,load,closing,delta,bottom}){
   const c=v.condition,t=state(c)
   const form=exhaustLayout(v.spec),[left]=form.tip
-  const rear=smooth(v.spec.halfLength-1.05,v.spec.halfLength-.14,z)
+  const rear=form.side?alongside(form,z):smooth(v.spec.halfLength-1.05,v.spec.halfLength-.14,z)
   const near=1-smooth(.22,1.12,Math.abs(x-left))
   const low=Math.min(bottom,1-smooth(.42,.85,y))
   const blow=.79*load+.21*Math.min(closing,delta*2)
-  const work=Math.max(0,(blow-1.9)/5.2)**1.63*rear*low*(.27+.82*near)
+  const work=Math.max(0,(blow-1.9)/5.2)**1.63*rear*low*(form.side?near:.27+.82*near)
   if(work<.016)return
   stretch(c,t,work,form.transverse?.115:clamp((left-x)*.26-.056,-.18,.15))
   t.omega=clamp(t.omega-.89*work,-2.1,2.1)
@@ -116,6 +146,7 @@ function probe(v,t,form,point){
     z:rz*Math.cos(pitch)+ry*Math.sin(pitch),lever:Math.max(.22,form.transverse?-x:z)}
 }
 
+const under=newSnow()
 // Clearance relative to the root frame used by placeCar(). Subtract
 // grade and crossfall once, then add the actual cambers, ruts and lips.
 function gap(v,q,p){
@@ -128,12 +159,19 @@ function gap(v,q,p){
   if(!track.points)return q.y+.012
   const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
   const ds=-q.z*cos-q.x*sin,across=q.x*cos-q.z*sin
-  const curvature=p.curvature||0
-  const raw=v.s+(field?.along||0)+ds/Math.max(.7,1-curvature*v.offset)
-  const s=track.circuit?raw-Math.floor(raw/track.length)*track.length:raw
-  const d=v.offset+across-.5*curvature*ds*ds,half=track.width*.5
+  const start=v.s+(field?.along||0),side=v.offset+across
+  let bend=p.curvature||0,raw=start+ds/Math.max(.7,1-bend*v.offset),d=side-.5*bend*ds*ds
+  if(track.winter){
+    // Follow the arc to the tail. In a ten-metre street corner on a steep
+    // hill the flat estimate would put the pipe inside the road.
+    bend=track.sample(start+.5*ds).curvature||0
+    const arc=Math.abs(bend)>1e-4
+    raw=start+(arc?Math.atan2(bend*ds,1-bend*side)/bend:ds)
+    d=arc?(1-Math.hypot(1-bend*side,bend*ds))/bend:side
+  }
+  const s=track.circuit?raw-Math.floor(raw/track.length)*track.length:raw,half=track.width*.5
   const r=track.sample(s),off=Math.max(0,Math.abs(d)-half,Math.abs(field?.along||0)-1.4)
-  const gravel=track.surface==='gravel'
+  const gravel=isGravel(track,s)
   let road=r.y+d*r.bank+roadHeight(clamp(d,-half,half),s,half,gravel,track)+jointHeight(track,s)-.028*off
   // The same fine aggregate sampled at the tyres makes an unloaded pipe
   // skip intermittently, particularly over the coarse gravel.
@@ -145,9 +183,11 @@ function gap(v,q,p){
     const cut=hollowDepth(pit,d,s,gravel)
     road+=cut.lip-cut.depth
   }
+  // A loose pipe ploughs through powder and slides on the firm snow below.
+  if(track.winter)road+=snowAt(track,s,d,under).firm
   if(field){
     const bridge=v.course?.deck
-    const deck=track.bridge?smooth(-1.5,0,Math.min(s-track.bridge[0],track.bridge[1]-s)):0
+    const deck=deckAt(track,s)
     if(deck&&bridge){
       road+=(r.y+d*r.bank+bridge.rise-road)*deck*smooth(bridge.kerb-.17,bridge.kerb+.06,Math.abs(d))
     }

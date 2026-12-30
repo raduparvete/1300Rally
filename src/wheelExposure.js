@@ -18,8 +18,8 @@ export class WheelExposure{
     const u=this.uniforms
     u.rolling.value=false
     if(!car||!vehicle?.tyres||!(dt>0)||!strength)return
-    const {track,wheelbase,wheelRadius,tyreWidth=.164}=vehicle.spec
-    u.wheelGeometry.value.set(track*.5,wheelbase*.5,wheelRadius,tyreWidth*.5)
+    const {track,wheelbase,wheelRadius,tyreWidth=.164,rearTyreWidth=tyreWidth}=vehicle.spec
+    u.wheelGeometry.value.set(track*.5,wheelbase*.5,wheelRadius,Math.max(tyreWidth,rearTyreWidth)*.5)
     for(let i=0;i<4;i++){
       const t=vehicle.tyres[i]
       const delta=t.bare?0:sweptAngle(t.speed,wheelRadius,dt,strength)

@@ -1,6 +1,7 @@
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {touring} from './runningGear.js'
+import {usefulLock} from './arcade.js'
 
 export const steeringRatio=20
 
@@ -11,9 +12,11 @@ export function steerRack(v,input,settings,dt){
   const c=v.spec,k=c.suspension||touring
   const bind=v.condition?.rack||0
   const ratio=c.steeringRatio||steeringRatio,handLimit=10.3/ratio*(1-.63*bind)
-  const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u))*(1-.32*bind)
+  // Wide tyres on a long wheelbase need more angle to work: `steerReach`.
+  const max=Math.min(c.maxSteer,(c.steerReach??1)*(.048+25/(42+v.u*v.u)))*(1-.32*bind)
   const turn=input.analog?input.turn*(.45+.55*Math.abs(input.turn)):input.turn
-  const target=clamp(turn*max*(settings.sensitivity||1),-c.maxSteer,c.maxSteer)
+  let target=clamp(turn*max*(settings.sensitivity||1),-c.maxSteer,c.maxSteer)
+  if(c.arcade)target=usefulLock(v,target)
   const returning=!turn||turn*v.steer<0
   const speed=returning?handLimit:8.7/ratio
   const aim=(target-v.aim)*(1-Math.exp(-dt*(returning?13.5:input.analog?20:9.2)))

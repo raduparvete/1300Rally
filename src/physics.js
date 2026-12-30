@@ -17,7 +17,7 @@ import {RoadFilm} from './roadFilm.js'
 import {RoadContacts} from './roadContacts.js'
 import {RoadHistory,recordRoad} from './roadHistory.js'
 import {WiperDrive} from './wipers.js'
-import {localWeather} from './climate.js'
+import {localWeather,onGlass} from './climate.js'
 import {updateConditions} from './forecast.js'
 import {damageSites,coverAt} from './surface.js'
 import {sampleFilm} from './hydrology.js'
@@ -26,7 +26,11 @@ import {railSections,resolveVerge} from './edges.js'
 import {rideState,settleRide} from './runningGear.js'
 import {steeringRatio,steerRack,rackLoad} from './rack.js'
 import {tyreForces} from './tyres.js'
+import {stockTyre,treadFactors} from './tyreSets.js'
+import {ploughSnow} from './snowContact.js'
 import {stageMotor} from './driveline.js'
+import {freshTurbo,spoolUp} from './turbo.js'
+import {holdThrottle,steady} from './arcade.js'
 const tau=Math.PI*2
 export const stepSize=1/120
 export {steeringRatio}
@@ -48,11 +52,13 @@ export class Vehicle {
     this.track=track
     this.spec={...spec}
     this.litres=spec.loads?.litres??0
+    this.tyreSet=spec.tyreSet??stockTyre(track)
+    this.tread=treadFactors(track,this.tyreSet)
     this.climate=climate.plan?{...climate}:climate
     this.rails=railSections(track)
     this.damage=damageSites(track,climate.dynamic||climate.wetness>0)
-    this.wiper=new WiperDrive(climate.rain)
-    this.film=new RoadFilm()
+    this.wiper=new WiperDrive(onGlass(climate),!!track.winter)
+    this.film=new RoadFilm(track.winter)
     this.history=new RoadHistory(track)
     this.condition=freshCondition()
     this.lights=true
@@ -74,7 +80,7 @@ export class Vehicle {
       wheelSpin:[0,0,0,0],wheelSteer:[0,0,0,0],waterByWheel:[0,0,0,0],
       ride:rideState(this.spec),tyres:newTyres(this.spec,this.climate,this.tyres),roughness:0,puddle:0,shoulder:0,lockup:0,scrub:0,
       impactCount:0,contactSurface:null,hitSide:0,scrape:0,handbrake:false,draft:0,
-      kickRoll:0,kickPitch:0,rollRate:0,pitchRate:0,odometer:this.odometer||0})
+      kickRoll:0,kickPitch:0,rollRate:0,pitchRate:0,odometer:this.odometer||0},this.spec.turbo&&freshTurbo())
     conditionStep(this,0)
     groundContact(this,0)
     if(this.track.points){
@@ -95,15 +101,17 @@ export class Vehicle {
       fourWheelDrive:!!this.drive.coupled,countdown:this.countdown,
       carrier:this.carrier,kegs:this.kegs,roll:this.roll+this.kickRoll,pitch:this.pitch+this.kickPitch,heave:this.heave,speed:this.speed,
       shiftWait:this.shiftWait,oldGear:this.oldGear,brakeReach:this.brakeReach,
-      lateral:this.ay,forward:this.ax,turnRate:this.rate,shakeSpeed:this.shake,
+      lift:this.spec.rideLift||0,lateral:this.ay,forward:this.ax,turnRate:this.rate,shakeSpeed:this.shake,
       tyres:this.tyres,wheelSpin:this.wheelSpin,wheelSteer:this.wheelSteer,odometer:this.odometer,
       wheelDrop:this.wheelDrop,steeringAngle:this.steer*ratio,steeringSpeed:this.rackRate*ratio,
       throttle:this.gas,time:this.elapsed,penalty:this.penalty,slip:this.slip,lights:this.lights,handbrake:this.handbrake,
       history:this.history,film:this.film,parkedFor:this.wiper.clock-this.wiper.parkedAt,period:this.wiper.duration,
-      rain:this.climate.rain,rainClock:this.wiper.clock,sweep:this.wiper.turns,screen:this.wiper,cover:this.cover}
+      rain:onGlass(this.climate),rainClock:this.wiper.clock,sweep:this.wiper.turns,screen:this.wiper,cover:this.cover,
+      ...this.spec.turbo&&{boost:this.boost}}
   }
   stage(gas,dt){
     stageMotor(this,gas,dt)
+    if(this.spec.turbo)spoolUp(this,dt,.3)
     this.wiper.step(dt,0)
   }
   change(gear){
@@ -127,6 +135,7 @@ export class Vehicle {
     this.brakeReach=clamp(this.brakeReach+(this.handbrake?6.5:-5.2)*dt,0,1)
     this.wiper.step(dt,this.u,this.cover)
     conditionStep(this,dt)
+    if(c.turbo)spoolUp(this,dt)
     if(this.carrier)moveCarrier(this,dt)
     if(this.kegs)moveKegs(this,dt)
     if(!this.sharedWorld){
@@ -169,8 +178,11 @@ export class Vehicle {
       if(this.gear>0 && !this.shiftWait){
         const rpm=this.wheelRpm(a,this.gear)
         const spinning=this.wheelSlip>.43&&this.rpm>c.redline-420&&rpm>(c.shift?c.redline*.657:3710)
-        const up=this.gas>.72?(c.shift?.full??5150):(c.shift?.part??4290)
-        const down=this.gas>.5?(c.shift?.down??2540):(c.shift?.light??1840)
+        // In the snow, Arcade eases the pedal for the driver. That is no reason
+        // to change up early.
+        const pedal=c.arcade&&track.winter?Math.max(this.gas,input.gas):this.gas
+        const up=pedal>.72?(c.shift?.full??5150):(c.shift?.part??4290)
+        const down=pedal>.5?(c.shift?.down??2540):(c.shift?.light??1840)
         if(spinning||rpm>up)this.change(this.gear+1)
         else if(rpm<down&&this.gear>1)this.change(this.gear-1)
       }
@@ -185,7 +197,11 @@ export class Vehicle {
       }
     }
     const rev=this.gear===-1
-    this.gas=damp(this.gas,auto&&rev?input.brake:input.gas,14,dt)
+    // A key is all or nothing. In a tuned car it presses the pedal down more
+    // slowly, so that taps meter the power. It always comes up at once.
+    let foot=auto&&rev?input.brake:input.gas
+    if(c.arcade)foot*=holdThrottle(this)
+    this.gas=damp(this.gas,foot,c.pedal&&!input.analog&&foot>this.gas?c.pedal:14,dt)
     this.brake=damp(this.brake,auto&&rev?input.gas:input.brake,22,dt)
     if(failed){
       // Driver disengages the dead engine and brakes to a halt. Preserve
@@ -205,6 +221,7 @@ export class Vehicle {
     }
     this.rate+=dt*(yaw/c.inertia-this.rate*(input.hand?.06:.49))
     this.v+=dt*(lat-this.u*this.rate)
+    if(c.arcade)steady(this,dt)
     const kinetic=clamp((Math.hypot(a,this.v)-1.5)/3,0,1)
     const slowRate=Math.tan(this.steer)*this.u/c.wheelbase
     this.rate=clamp(mix(slowRate,this.rate,kinetic),-2.31,2.31)
@@ -227,6 +244,7 @@ export class Vehicle {
       }
     }
     resolveVerge(this,dt)
+    if(track.winter)ploughSnow(this,dt)
     collide(this)
     if(!this.sharedWorld)scatter(this,dt)
     if(this.condition.failure&&this.condition.still>.38){

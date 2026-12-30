@@ -69,7 +69,7 @@ function pack(b,m,compact,entry){
 function seatTray(tray,raid){
   const pivot=raid?1.778:.704,deck=.705,frontStop=raid?.061:.119
   const rails=[]
-  for(let z=pivot;z<=2.37;z+=.07){
+  for(let z=pivot;z<=2.44;z+=.07){
     for(let i=-7;i<=7;i++)rails.push(.072*i,deck,z)
   }
   let history

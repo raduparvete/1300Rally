@@ -1,18 +1,25 @@
 import {clamp,smooth,pi,mix} from './extSurface.js'
 
-// Hand positions on the physical rim, measured counter-clockwise from
-// 3 o'clock. The return strokes are staggered so the grips alternate.
-const period=1.832,returning=.801
-export function steeringGrip(angle,side,out={},otherHand=0){
+// Start just above nine and three. Both hands turn with the column through
+// corrections. On more lock the lower hand takes a short first bite, then
+// the upper hand comes back down. Each following pull spans the same arc.
+// Measure from the actual rack, so countersteering and replay retrace it.
+const period=2.28,firstPull=1.54
+export function steeringGrip(angle,side,out={},otherHand=0,rate=10){
   const direction=angle>=0?1:-1
   const travel=Math.abs(angle)
-  const displacement=direction*side>0?.916:0
-  const passage=(travel+displacement)/period
-  const count=Math.floor(passage)
-  const reposition=clamp(1-((1+count)-passage)*period/returning)
-  const stroke=direction*(travel-period*(count+smooth(reposition)))
-  out.polar=(side<0?pi-.21:.21)-stroke
-  out.free=Math.sin(pi*reposition)**2*(side<0?1-smooth(otherHand*3.1):1)
+  const pulling=direction===side
+  const start=pulling?2.45:1.39
+  const short=pulling&&travel<start
+  const count=Math.max(0,Math.floor((travel-start)/period))
+  const progress=short?clamp((travel-.72)/.63):clamp((travel-start-count*period)/1.01)
+  const passed=short?0:count*period+(pulling?firstPull:0)
+  const stroke=travel-passed-(short?firstPull:period)*smooth(progress)
+  out.polar=(side<0?pi-.112:.112)-direction*stroke
+  // At a held angle the fingers close. Let the resin slide against the
+  // glove when the other hand is on a lever, without lifting both palms.
+  const release=progress>0&&progress<1?Math.sin(pi*progress)**2:0
+  out.free=release*smooth(Math.abs(rate)/3.8)*(side<0?1-smooth(otherHand*4.5):1)
   return out
 }
 
@@ -22,6 +29,7 @@ const depth=gear=>gear<0||gear%2===0?1:-1
 // Move out of the selected slot, across the centre of the H and then
 // into the next slot. A same-plane shift is a single direct stroke.
 export function gate(view,out={}){
+  out.rate=view.steeringSpeed
   const to=view.gear||1
   const from=view.oldGear||to
   const t=1-clamp((view.shiftWait||0)/.45)

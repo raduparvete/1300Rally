@@ -1,0 +1,35 @@
+# Overpass queries behind the Sighișoara stage, run on 28 December 2026.
+# Results are © OpenStreetMap contributors, Open Database License 1.0.
+
+# roads.json
+[out:json][timeout:90];
+(
+  way["highway"](46.195,24.765,46.235,24.825);
+);
+out body geom;
+
+# buildings.json
+[out:json][timeout:120];
+(
+  way["building"](46.205,24.775,46.230,24.812);
+  relation["building"](46.205,24.775,46.230,24.812);
+);
+out body geom;
+
+# features.json
+[out:json][timeout:120];
+(
+  nwr["historic"](46.200,24.765,46.232,24.815);
+  nwr["tourism"](46.205,24.775,46.230,24.812);
+  nwr["amenity"~"place_of_worship|townhall|school|theatre|bus_station|fuel|restaurant|cafe|fountain|clock"](46.205,24.775,46.230,24.812);
+  way["barrier"](46.205,24.775,46.230,24.812);
+  way["waterway"](46.200,24.765,46.235,24.815);
+  way["railway"](46.200,24.765,46.235,24.815);
+  way["natural"](46.195,24.765,46.235,24.815);
+  way["landuse"](46.195,24.765,46.235,24.815);
+  way["leisure"](46.205,24.775,46.230,24.812);
+  node["natural"="tree"](46.205,24.775,46.230,24.812);
+  node["highway"~"street_lamp|crossing|traffic_signals|bus_stop"](46.205,24.775,46.230,24.812);
+  way["man_made"](46.200,24.765,46.235,24.815);
+);
+out body geom;

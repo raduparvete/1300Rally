@@ -32,6 +32,6 @@ export function bridgeDeck(w,outer,kerb,rise,thickness){
 
 export function leavingDeck(v){
   const d=v.course?.deck
-  if(!d||Math.abs(v.s+v.field.along-d.s)>d.half+.16)return false
+  if(!d||!(d.over?.(v.s+v.field.along)??Math.abs(v.s+v.field.along-d.s)<=d.half+.16))return false
   return Math.abs(v.offset)>d.outer-.56
 }

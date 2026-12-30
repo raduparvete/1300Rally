@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {markPanes,windowStress} from './tempered.js'
-import {lampChart,lampMask,lampShader} from '../brokenLamp.js'
+import {lampChart,lampMask,lampShader,coverShader} from '../brokenLamp.js'
 import {shellFor} from '../coachworks/profiles.js'
 import {panelFrame} from '../../roofDamage.js'
 import {stamp,changed} from '../../sheetMetal.js'
@@ -86,12 +86,20 @@ function brokenGlass(m,meshes){
       lampShader(shader,output)
     }
   }
+  if(m.cover){
+    const compile=m.cover.onBeforeCompile,key=m.cover.customProgramCacheKey()
+    m.cover.customProgramCacheKey=()=>key+'-fractured'
+    m.cover.onBeforeCompile=(shader,renderer)=>{
+      compile.call(m.cover,shader,renderer)
+      coverShader(shader,output)
+    }
+  }
   return mask=>lampMask(output.value,mask)
 }
 export function crumple(meshes,m){
   const lamps=brokenGlass(m,meshes),windows=windowStress(m.windows)
   for(const o of meshes)if(o.material===m.windows)markPanes(o,m.estate,m.family==='eleven'?.127:m.family==='sport'?.369:.228)
-  const metal=new Set([m.deck,m.ends,...(m.estate?[m.hatch]:[]),m.ivory,m.arch,...m.side,m.bumper,m.chrome])
+  const metal=new Set([m.deck,m.ends,...(m.back?[m.back]:[]),...(m.estate?[m.hatch]:[]),m.ivory,m.arch,...m.side,m.bumper,m.chrome,...(m.skirt?[m.skirt]:[]),...(m.band?[m.band]:[])])
   if(m.battleGate)metal.add(m.battleGate)
   for(const mat of metal)abrade(mat)
   for(const o of meshes)if(metal.has(o.material))

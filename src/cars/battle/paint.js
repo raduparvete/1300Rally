@@ -74,7 +74,7 @@ const upper={
       box(c,e.accent,449*s,-2236,107*s,1764)
       box(c,red,565*s,-2236,38*s,1764)
     }
-    place(c,0,-1617,1,1,()=>{
+    place(c,0,-1738,1,1,()=>{
       c.rotate(Math.PI)
       mark(c,e,0,-58,332,e.accent,e.colour)
       nameplate(c,e,0,147,560,71,e.accent)
@@ -82,6 +82,33 @@ const upper={
     digits(c,e,0,-2,435,e.accent)
     box(c,e.accent,-664,245,1328,63)
     box(c,red,-664,321,1328,25)
+  },
+  logan(c,e){
+    // The two horns spring from the bonnet, sweep out over the wings and
+    // meet again on the boot lid.
+    for(const s of sides){
+      sheet(c,e.accent,96*s,-2110,238*s,-2110,612*s,-1240,612*s,-1090,470*s,-1090,470*s,-1190)
+      box(c,ivory,646*s,-2110,16*s,1020)
+      sheet(c,e.accent,470*s,1560,612*s,1560,612*s,1730,238*s,2140,96*s,2140,470*s,1680)
+    }
+    place(c,0,-1330,1,1,()=>{c.rotate(Math.PI);mark(c,e,0,0,330,e.accent,e.colour)})
+    digits(c,e,0,196,590,e.accent)
+    nameplate(c,e,0,812,760,94,ivory)
+    mark(c,e,0,1860,232,e.accent,e.colour)
+  },
+  'logan-cupa'(c,e){
+    // Tufts of snow point forward over the bonnet and back over the boot.
+    for(const s of sides){
+      for(const [a,b,x,z] of [[232,352,268,-1850],[360,492,402,-2120],[500,640,560,-1700]]){
+        sheet(c,'#8a68cf',(a+26)*s,-1060,(b+26)*s,-1060,(x+30)*s,z-96)
+        sheet(c,e.accent,a*s,-1060,b*s,-1060,x*s,z)
+      }
+      for(const [a,b,x,z] of [[250,390,300,1960],[400,560,486,2120]])sheet(c,e.accent,a*s,1520,b*s,1520,x*s,z)
+    }
+    place(c,0,-1330,1,1,()=>{c.rotate(Math.PI);mark(c,e,0,0,330,e.accent,e.colour)})
+    digits(c,e,0,196,590,e.accent)
+    nameplate(c,e,0,812,760,94,ivory)
+    mark(c,e,0,1860,232,e.accent,e.colour)
   },
   '1304-r'(c,e){
     const dark=e.accent

@@ -14,12 +14,15 @@ import {traction} from '../src/tractionCues.js'
 import {events} from '../src/eventCues.js'
 import {impacts} from '../src/impactsCues.js'
 import {places} from '../src/placeCues.js'
+import {winterPlaces} from '../src/winterCues.js'
+import {lakePlaces} from '../src/lakeCues.js'
+import {climbPlaces} from '../src/climbCues.js'
 import {strike} from '../src/damage.js'
 import {Vehicle} from '../src/physics.js'
 import {cars} from '../src/cars/index.js'
 import {stages} from '../src/stages.js'
 
-const pairs=Object.fromEntries(Object.entries(places).map(([name,list])=>
+const pairs=Object.fromEntries(Object.entries({...places,...winterPlaces,...lakePlaces,...climbPlaces}).map(([name,list])=>
   [name,list.map((n,i)=>['L','R'].map(ear=>({name,ear,i,duration:n/32000})))]))
 
 test('each stage plays its own stereo landscape, one recording side in each ear',()=>{

@@ -40,19 +40,22 @@ function probe(wheel,spec,compact,covered){
     assert.ok(hit,'missing surface at '+[s,r,a])
     return hit
   }
+  const climber=spec.wild==='coasta',varf=spec.wild==='varf',maxi=spec.wild==='maxi'||varf
   const shadow=hit=>{
     const c=hit.object.geometry.attributes.color
     assert.ok(c&&c.getX(hit.face.a)<.015,'blocked bore on '+hit.object.name)
   }
   const cast=['r100','gordini'].includes(spec.loads.key)
-  const count=spec.pickup?5:3
-  const pitch=spec.raid?.054:cast?.061:spec.driven?.062:.063
-  const offset=spec.raid?.075:cast?.22/3:0
+  const logan=spec.loads.key==='logan'
+  const count=spec.pickup||maxi?5:logan?4:3
+  const pitch=varf?.0305:maxi?.0345:logan?.0471:spec.raid?.054:cast?.061:spec.driven?.062:.063
+  const offset=maxi?.1:spec.raid?.075:cast?.22/3:0
   const pad=at(-1,.045,.36)
   const bore=at(-1,.015)
   shadow(bore)
   assert.ok(bore.distance>pad.distance+.014)
-  assert.ok(at(-1,.172).distance<pad.distance-.067)
+  // The bead seat of a 15 or 16-inch rim lies further out in the same mould.
+  assert.ok(at(-1,logan||maxi?.182:.172).distance<pad.distance-.067)
   for(let i=0;i<count;i++){
     const angle=Math.PI*2*(offset+i/count)
     const hollow=at(-1,pitch,angle)
@@ -64,9 +67,9 @@ function probe(wheel,spec,compact,covered){
       assert.ok(front.distance>at(1,pitch+.012,angle).distance+.003)
     }
   }
-  if(compact||cast||spec.raid||spec.battle){
+  if(compact||cast||spec.raid||spec.battle||spec.cup||maxi||climber){
     // See through the gaps between spokes from either side.
-    const a=(spec.raid&&!compact?.15:.125)*Math.PI
+    const a=climber?0:(spec.raid&&!compact?.15:.125)*Math.PI
     ray.ray.origin.set(-1,.11*ratio*Math.cos(a),.11*ratio*Math.sin(a))
     ray.ray.direction.set(1,0,0)
     assert.equal(ray.intersectObjects(wheel.children,false).length,0)
@@ -75,7 +78,7 @@ function probe(wheel,spec,compact,covered){
 
 test('the loose barrel has a recessed pilot, drilled bolt seats and legible inner tyre mapping',async t=>{
   canvas(t)
-  const entries=[0,1,4,5,6,7].map(i=>[cars[i],false])
+  const entries=[...[0,1,4,5,6,7,8,9].map(i=>cars[i]),...cars.filter(c=>c.stageOnly)].map(car=>[car,false])
   for(const car of battleCars)entries.push([car,false],[car,true])
   for(const [car,compact] of entries){
     const v=new Vehicle(battleTracks[0],car.dynamics)
@@ -92,6 +95,8 @@ test('the loose barrel has a recessed pilot, drilled bolt seats and legible inne
       if(mesh.name!=='Tire compound')continue
       // The road wheel, bed spares and loose tyre all use one mould.
       assert.equal(src,mesh.geometry)
+      // The Logans' own tyres carry a print of their own.
+      if(car.id.startsWith('logan'))continue
       let n=0
       for(let i=0;i<attr.position.count;i++){
         const x=attr.position.getX(i),z=attr.position.getZ(i)
@@ -101,7 +106,7 @@ test('the loose barrel has a recessed pilot, drilled bolt seats and legible inne
       }
       assert.ok(n>200)
     }
-    probe(wheel,v.spec,compact,car===cars[5])
+    probe(wheel,v.spec,compact,car===cars[5]||car.id==='logan'||car.dynamics.wild==='lup')
     const g=wheel.children.find(o=>o.geometry.attributes.color).geometry
     assert.ok(g.index.count/3<(compact?2800:7600))
     let disposed=0

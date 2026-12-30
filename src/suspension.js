@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {hardLanding} from './damage.js'
 import {coldWheel} from './rubber.js'
 import {solveRide} from './runningGear.js'
@@ -6,6 +7,7 @@ import {bedSample,hollowDepth,jointHeight,smooth} from './surface.js'
 import {sampleFilm,sampleWater} from './hydrology.js'
 import {noise} from './noise.js'
 import {wrapStation} from './offroad.js'
+import {snowUnder} from './snowContact.js'
 
 export function newTyres(spec,climate,previous){
   // Order follows the mesh and the four spray outlets. FL, RL, FR, RR.
@@ -16,12 +18,12 @@ export function newTyres(spec,climate,previous){
     bed:{},cut:{},contact:null,station:null,road:0,lastRoad:0,camber:0,stroke:0,flex:0,shear:0,trailLength:0,aligning:0,velocity:0,damper:0,spring:0,initialized:false,
     // Keep the wheel layout stable when the first car runs onto the verge.
     load:0,grip:0,normal:1,loose:0,shoulder:0,soil:0,soilHeight:0,water:0,wet:0,spin:0,speed:0,slip:0,angle:0,
-    depth:0,freeDepth:0,lift:0,wash:0,waterDrag:0,trail:undefined,fx:0,fy:0,rolling:false,compression:0
+    snow:null,dig:0,fall:.14,depth:0,freeDepth:0,lift:0,wash:0,waterDrag:0,trail:undefined,fx:0,fy:0,rolling:false,compression:0
   }))
 }
 
-function sample(v,t,s,x,plane){
-  const gravel=v.track.surface==='gravel',realRoad=!!v.track.points
+function sample(v,t,s,x,plane,dt){
+  const gravel=isGravel(v.track,s),realRoad=!!v.track.points
   const wet=sampleFilm(v.track,s,x,v.climate.wetness,v.climate)
   const half=v.track.width*.5
   const shoulder=smooth(-.15,.42,Math.abs(x)-half)
@@ -44,7 +46,13 @@ function sample(v,t,s,x,plane){
     if(v.field&&(verge>.5||t.soil>.25)){
       height=t.soilHeight-plane-.012
     }
-    if(wet>0&&verge<.64)sampleWater(v.track,s,d,wet,shoulder,t)
+    const snow=v.track.winter?snowUnder(v,t,s,x,dt):null
+    if(snow){
+      // Slush, mud and broken gravel all come up off the tyre. Clean snow
+      // is quieter and has its own spray.
+      t.loose=clamp(snow.mud+(gravel?.8*snow.bare:0)+.3*(snow.loose+snow.packed)+.36*snow.slush,0,1)
+      height+=snow.firm+.46*snow.bank+snow.stones*(noise(s*7.1,x*6.3)-.5)+1.5*snow.stones*(noise(s*1.37+40,x*1.1)-.5)
+    }else if(wet>0&&verge<.64)sampleWater(v.track,s,d,wet,shoulder,t)
     const chatter=noise(s*4.8,x*2.7)-.5
     const gravelStones=noise(s*2.12,x*1.83)-.5
     height+=chatter*(.0017+.007*t.loose)+gravelStones*(.001+.012*t.loose)
@@ -82,7 +90,7 @@ function sample(v,t,s,x,plane){
     height+=support
   }
   t.contact=hit
-  t.wet=wet*(1-.37*shoulder)
+  t.wet=t.snow?t.snow.wet:wet*(1-.37*shoulder)
   t.road=height
 }
 
@@ -99,11 +107,11 @@ export function followRoad(v,p,dt){
     const raw=v.s+forward*cos-t.arm*sin
     const s=v.track.circuit?wrapStation(v.track,raw):raw
     const prev=t.contact
-    sample(v,t,s,x,p.y+p.slope*(raw-v.s)+p.bank*x)
+    sample(v,t,s,x,p.y+p.slope*(raw-v.s)+p.bank*x,dt)
     // Detect crossings rather than membership. At speed a physics step
     // can span a joint. Both wheel paths may cross it in the same step.
-    if(v.track.bridge&&t.station!==null&&a>1.3){
-      for(const edge of v.track.bridge){
+    if(v.track.joints&&t.station!==null&&a>1.3){
+      for(const edge of v.track.joints){
         if((s>=edge)===(t.station>=edge))continue
         const time=v.elapsed-dt*clamp((s-edge)/(s-t.station),0,1)
         const level=clamp(.17+.012*a,.16,.52)

@@ -52,7 +52,7 @@ test('garage rig loads the suspension and winds the same rack without permanent 
 
 test('the service view reports the loaded mass and calculated axle balance for each variant',()=>{
   for(const car of cars){
-    const view=garageScreen(car,cars,7)
+    const view=garageScreen(car,7)
     assert.ok(view.includes('angle:7" aria-pressed="true"'))
     assert.ok(view.includes((car.dynamics.frontShare*100).toFixed(1)+'%'))
     assert.ok(view.includes(((1-car.dynamics.frontShare)*100).toFixed(1)+'%'))

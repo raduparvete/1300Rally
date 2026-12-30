@@ -14,6 +14,9 @@ test('reflectors stay separate from the pressed barrier, including every chunk j
     makeBarriers(w)
     const rails=meshes.filter(m=>m.name==='Zinc barrier')
     const slots=railSections(track)
+    // Walls and snow banks line the winter stage, and nothing at all the road
+    // over the plateau. They have no crash barriers.
+    if(track.winter||track.id==='costila'){assert.equal(rails.length,0);assert.equal(slots.length,0);continue}
     assert.ok(rails.length>=slots.length)
     let lenses=0
     const a=new Vector3(),b=new Vector3()

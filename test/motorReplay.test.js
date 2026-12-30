@@ -79,7 +79,10 @@ test('every car has its own exhaust and all the sweeps it asks for',()=>{
       assert.ok(engines[name]?.pull.length,car.id+' '+name)
     assert.ok(engines[spec.tail].lift.length,car.id)
   }
-  assert.equal(new Set(cars.map(car=>specOf(car).tail)).size,7)
+  // Seven exhausts, one more for each kind of Logan, for each turbo and for the
+  // hillclimb car.
+  const logans=new Set(cars.map(car=>car.sound.logan).filter(Boolean))
+  assert.equal(new Set(cars.map(car=>specOf(car).tail)).size,7+logans.size+cars.filter(car=>car.sound.turbo||car.sound.race).length)
 })
 
 test('every engine stays finite and has headroom from idle to the limiter',()=>{
@@ -151,8 +154,20 @@ test('the engine behind the driver still carries to the hood camera',t=>{
     return gains.map(g=>g.value)
   }
   const front=cars[0],rear=cars.find(c=>c.rearEngine)
+  // The turbo of the pickup sits under its bonnet, and its pipe ends beside the
+  // cab. In the Maxi all of it is right behind the seats.
+  const varf=cars.find(c=>c.id==='1304-varf'),maxi=cars.find(c=>c.id==='1410-maxi')
+  for(const cam of [1,2])for(const i of [1,2])assert.equal(heard(varf,cam)[i],heard(front,cam)[i],cam+' '+names[i])
+  // Its cabin is bare metal, so the bulkhead holds back a little less.
+  for(const i of [1,2])assert.ok(heard(varf,0)[i]>1.05*heard(front,0)[i],names[i])
+  for(const cam of [0,1])assert.ok(heard(varf,cam)[0]>1.05*heard(front,cam)[0],cam+' tail')
+  assert.ok(heard(maxi,0)[1]>heard(varf,0)[1])
   heard(front,1).forEach((x,i)=>assert.ok(Math.abs(heard(rear,1)[i]-2*x)<1e-9,names[i]))
   assert.deepEqual(heard(rear,0),heard(front,0))
+  // The trumpets of the hillclimb car stand right behind its bare cabin.
+  const climber=cars.find(c=>c.id==='1100-s-coasta')
+  assert.ok(heard(climber,0)[1]>1.1*heard(rear,0)[1])
+  for(const i of [0,1,2])assert.equal(heard(climber,2)[i],heard(rear,2)[i],names[i])
 })
 
 test('slow motion lowers the note with the picture',()=>{
@@ -191,7 +206,7 @@ test('landscape echoes decay, differ between ears and suit the place',()=>{
     return {duration:n/rate,getChannelData:i=>data[i]}
   }}
   const shapes={}
-  for(const kind of ['forest','gorge','open','gallery','town']){
+  for(const kind of ['forest','gorge','open','gallery','town','street','arch']){
     const buffer=landscapeResponse(ctx,kind),[l,r]=[0,1].map(i=>buffer.getChannelData(i))
     assert.ok([...l,...r].every(Number.isFinite))
     assert.notDeepEqual(l,r)

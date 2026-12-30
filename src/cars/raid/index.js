@@ -2,7 +2,7 @@ import {pickup} from '../lineup.js'
 import {raidSpec} from './setup.js'
 
 const name='Dacia 1304 R'
-export const pod=[-.317,-.137,.137,.317].map(x=>[x,.734,-2.311+.095*x*x])
+export const pod=[-.317,-.137,.137,.317].map(x=>[x,.734,-2.311+.27*x*x+.13*x**4])
 const headlights=[...pickup.headlights,...pod]
 const liveries=[
   {id:'jar',name:'Jar',number:'93',colour:'#f4460c',accent:'#12263a',detail:'#ffe1a0',registration:'AG 93 RLY'},

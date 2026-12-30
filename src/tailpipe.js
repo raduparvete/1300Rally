@@ -1,3 +1,4 @@
+import {racing} from './soundProfile.js'
 import {hash} from './variation.js'
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
@@ -95,7 +96,7 @@ export class Tailpipe{
     this.clock=now
     const c=v.condition,tail=c?.tail,form=exhaustLayout(v.spec)
     const lever=Math.max(.3,Math.hypot(form.tip[0]-form.hinge[0],form.tip[2]-form.hinge[2]))
-    const race=!!(profile?.twinCarbs||profile?.sixteenValve)
+    const race=racing(profile)
     const running=c?.failure?0:sat(v.rpm/500)
     // The limiter leaves raw mixture in the pipe. It lights when the spark
     // comes back, which is also when the note does.

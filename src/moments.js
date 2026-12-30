@@ -3,13 +3,13 @@
 const degrees=180/Math.PI
 const names={
   rack:'Rack released',river:'River entry',roll:'Rollover',break:'Breakthrough',
-  impact:'Impact',failure:'Mechanical failure',off:'Off the road',
+  impact:'Impact',failure:'Mechanical failure',off:'Off the road',bank:'Snow bank',
   slide:'Slide',spray:'Splash',speed:'Top speed',turn:'Cornering',brake:'Braking',air:'Airborne'
 }
-const weight={rack:13,river:12,roll:11,break:10,failure:9,impact:8,air:7,slide:6,spray:5,speed:4,turn:3,brake:2,off:1}
+const weight={rack:13,river:12,roll:11,break:10,failure:9,impact:8,air:7,bank:6.5,slide:6,spray:5,speed:4,turn:3,brake:2,off:1}
 function label({kind,value}){
   let detail=''
-  if(kind==='speed'||kind==='impact'||kind==='break')detail=Math.round(value)+' km/h'
+  if(kind==='speed'||kind==='impact'||kind==='break'||kind==='bank')detail=Math.round(value)+' km/h'
   if(kind==='slide')detail=Math.round(value)+'°'
   if(kind==='turn'||kind==='brake')detail=(value/9.81).toFixed(2)+' g'
   if(kind==='air')detail=value.toFixed(2)+' s'
@@ -87,12 +87,15 @@ export class MomentLog{
     this.accel+=.088*(-v.ax-this.accel)
     this.lateral+=.088*(v.ay-this.lateral)
     if(!supported||speed<24||v.u<4.2)return
+    // Snow gives half the grip, so a hard corner or stop shows smaller forces.
+    const winter=v.track.winter
+    if(winter&&v.plough>.3)this.peak('bank',tick,speed)
     if(Math.abs(v.v)>2&&Math.abs(v.v)>.162*v.u)
       this.peak('slide',tick,Math.abs(Math.atan2(v.v,v.u))*degrees)
     if(v.film.splash>.082)this.peak('spray',tick,v.film.splash)
     if(v.field)return
-    if(Math.abs(this.lateral)>3.54)this.peak('turn',tick,Math.abs(this.lateral))
-    if(v.brake>.28&&this.accel>3.32)this.peak('brake',tick,this.accel)
+    if(Math.abs(this.lateral)>(winter?2.1:3.54))this.peak('turn',tick,Math.abs(this.lateral))
+    if(v.brake>.28&&this.accel>(winter?1.9:3.32))this.peak('brake',tick,this.accel)
   }
 
   select(start,end){

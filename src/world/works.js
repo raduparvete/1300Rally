@@ -82,10 +82,10 @@ function finishes(w){
   }
   function finish(){
     const sources={
-      plaster:['/ground/white_plaster_rough_01_diff.webp'],
-      steel:['/ground/rusty_metal_04_diff.webp'],
-      concrete:['/ground/concrete_layers_diff.webp','/ground/concrete_layers_nor_gl.webp'],
-      slate:['/ground/roof_slates_02_diff.webp']
+      plaster:['/ground/white_plaster_rough_01_diff.ktx2'],
+      steel:['/ground/rusty_metal_04_diff.ktx2'],
+      concrete:['/ground/concrete_layers_diff.ktx2','/ground/concrete_layers_nor_gl.ktx2'],
+      slate:['/ground/roof_slates_02_diff.ktx2']
     }
     for(const [name,{pos,col,uv,idx}] of batches){
       const [base,normal]=sources[name]||[]

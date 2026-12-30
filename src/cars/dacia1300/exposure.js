@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {classic} from './linkage.js'
 import {glassUniforms,loadScreen,dirtMask,insideSoil} from './screenSoil.js'
 import {setSunDisc,softSun} from '../../world/shadow.js'
 
@@ -11,7 +12,7 @@ const projectors=`
   uniform vec3 exposureTrim;
   uniform vec4 cabSource;
   float cabTap(vec2 uv,float z) {
-    return step(z-.00009,unpackRGBAToDepth(texture2D(cabShadow,uv)));
+    return step(z-.00009,textureLod(cabShadow,uv,0.).r);
   }
   float roadShade(vec3 point){
     if(exposureTrim.x<=0.)return 1.;
@@ -33,7 +34,7 @@ const projectors=`
 
 // Only the glass and the beads scatter the low sun. Shadows from a tree,
 // gallery roof or bridge extinguish this over the actual contact patch.
-export function glazing(material){
+export function glazing(material,link=classic){
   const u=glassUniforms()
   material.userData.glassLight=true
   material.onBeforeCompile=shader=>{
@@ -42,7 +43,7 @@ export function glazing(material){
       vTrimPoint=(modelMatrix*vec4(transformed,1.)).xyz;
       #include <project_vertex>
     `)
-    shader.fragmentShader='#include <packing>\n'+projectors+dirtMask+insideSoil+shader.fragmentShader
+    shader.fragmentShader='#include <packing>\n'+projectors+dirtMask(link)+insideSoil(link)+shader.fragmentShader
       .replace('#include <opaque_fragment>',`
         float facing=scatterAngle(vTrimPoint);
         float flare=cabSource.w*roadShade(vTrimPoint)*
@@ -60,7 +61,8 @@ export function glazing(material){
         #include <opaque_fragment>
       `)
   }
-  return view=>loadScreen(u,view)
+  if(link!==classic)material.customProgramCacheKey=()=>'own-screen'
+  return view=>loadScreen(u,view,link)
 }
 
 export function dropletLight(material){
@@ -97,7 +99,7 @@ export function exposure(scene,cabin,origin=[-.34,1.245,.04]){
         vTrimPoint=(modelMatrix*vec4(transformed,1.)).xyz;
         #include <project_vertex>
       `)
-      shader.fragmentShader=shader.fragmentShader.replace('#include <packing>','#include <packing>\n'+projectors+`
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+projectors+`
         #ifdef USE_CLEARCOAT
         uniform mat3 cabToWorld;
         uniform samplerCube cabProbe;
@@ -166,7 +168,7 @@ export function exposure(scene,cabin,origin=[-.34,1.245,.04]){
     fill.intensity=climate?.39*ambient:.49
     scene.environmentIntensity=climate?.24*ambient+.13*climate.environment:.48
     const shadow=stage?.shadow
-    u.cabShadow.value=shadow?.map?.texture??null
+    u.cabShadow.value=shadow?.map?.depthTexture??null
     const source=u.cabSource.value
     source.set(direction.x,direction.y,direction.z,0).normalize()
     source.w=(climate?.opening||0)*Math.min(1,direct*.37)

@@ -138,7 +138,7 @@ test('byte and HDR fog use the same world field and lamps with or without a live
     render(){this.rendered=true}
   }
   const mast=new T.Texture()
-  sun.shadow.map={texture:mast}
+  sun.shadow.map={depthTexture:mast}
   const lamps={
     lampPower:{value:1.26},lampFrame:{value:new T.Matrix4()},headPosition:{value:new T.Vector3()},
     bulbsOn:{value:new T.Vector4(0,1,1,0)},innerSpot:{value:new T.Vector3()},auxiliary:{value:.75}

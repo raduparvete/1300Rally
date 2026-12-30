@@ -2,8 +2,8 @@ import {WheelFeedback} from './feedback.js'
 import {neutralInput} from './physics.js'
 
 const drivingKeys=['Enter','Escape','KeyC','Backspace','KeyQ','KeyE',null,null,'KeyR','Escape','KeyV','KeyL','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
-const menuKeys=['Enter','Escape','PadX','PadY','KeyQ','KeyE',null,null,'PadView','Enter']
-const menus=new Set(['home','settings','garage','stages','battle','pause','results','podium','controls','credits','error'])
+const menuKeys=['Enter','Escape','PadX','PadY','KeyQ','KeyE',null,null,'PadView','Enter','PadL3','PadR3']
+const menus=new Set(['mode','home','cars','settings','garage','stages','setup','battle','pause','results','podium','controls','credits','error'])
 
 function buttonsDown(pad){
   let mask=0
@@ -41,6 +41,8 @@ export class Controls {
     this.padIndex=null
     window.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey)return
+      // Enter on a focused link should leave the menu selection alone.
+      if(e.code==='Enter'&&e.target?.closest?.('a[href]'))return
       if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Backspace'].includes(e.code))e.preventDefault()
       this.keys.add(e.code)
       if(!e.repeat){
