@@ -12,5 +12,6 @@ export async function notices(){
   for(const name of packages){
     parts.push(name+'\n'+await read('node_modules/'+name+'/LICENSE'))
   }
+  parts.push('Basis Universal transcoder, Copyright Binomial LLC\n'+await read('licenses/Apache-2.0.txt'))
   return parts.join('\n\n')
 }

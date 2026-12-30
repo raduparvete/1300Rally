@@ -6,6 +6,7 @@ import {half,radius,kegSlots} from './cars/dacia1300/kegLayout.js'
 import {looseBox,copyBox} from './debris.js'
 import {moveLooseParts} from './droppedPanel.js'
 import {clamp} from './stages.js'
+import {bodyCentre} from './mass.js'
 
 export function kegLoad(){
   return {hit:0,bump:0,road:0,torn:0,released:0,loose:[],impact:0,
@@ -46,7 +47,7 @@ function release(v,i,force,nx=0,nz=0){
     pos.applyQuaternion(base).add(frame.position)
   }else{
     attitude.setFromEuler(angles.set(v.pitch+v.kickPitch,0,-v.roll-v.kickRoll))
-    offset.copy(pos).sub(new V(0,v.spec.cgHeight,v.spec.cgZ))
+    offset.copy(pos).sub(new V(0,bodyCentre(v.spec),v.spec.cgZ))
     spin.set(v.pitchRate,-v.rate,-v.rollRate)
     velocity.set(v.v,v.ride.velocity-(v.field?.referenceRate||0),-v.u).add(spin.cross(offset)).applyQuaternion(base)
     pos.y-=.442

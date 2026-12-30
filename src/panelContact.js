@@ -275,12 +275,15 @@ export function strikeShell(b,v,own,dt,vehicle=single){
     back-=aft*.78
   }
   const top=truck?.925:short?.806:.828
-  const width=short?.708:truck?.791:.778
+  const width=short?.708:truck?.791:d.wild==='maxi'?d.halfWidth-.02:.778
+  // The Vârf is wide at the arches and sills, its cab is that of the 1304.
+  // The Coastă is wide at the arches, its cabin is that of the 1100.
+  const wide=d.wild==='varf'||d.wild==='coasta'?d.halfWidth-.02:width
   const low=truck?.249:.177
-  let hit=box(b,v,0,(top+low)*.5,(front+back)*.5,width,(top-low)*.5,(back-front)*.5,dt)
+  let hit=box(b,v,0,(top+low)*.5,(front+back)*.5,wide,(top-low)*.5,(back-front)*.5,dt)
   // Two overlapping steps across the cabin. The pickup's bed stays open.
-  const roof=truck?1.52:short?1.389:sport?1.35:1.415
-  const rear=d.estate?1.95:truck?.464:sport?1.412:short?1.226:1.354
+  const roof=truck?1.52:short?1.389:sport?1.3:1.415
+  const rear=d.estate?1.95:truck?.464:sport?1.51:short?1.226:1.354
   const start=short?-.76:sport?-.734:-.84
   if(box(b,v,0,top+.142,(start+rear)*.5,width-.064,.158,(rear-start)*.5,dt))hit=true
   if(box(b,v,0,(roof+top+.262)*.5,(start+rear+.127)*.5,width-.127,

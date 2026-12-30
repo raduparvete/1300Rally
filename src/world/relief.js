@@ -1,5 +1,9 @@
 import {assetBytes} from '../assetBytes.js'
 import {clamp,mix} from '../stages.js'
+import {readTown} from './sighisoara/town.js'
+import {roundSurvey} from './sighisoara/relief.js'
+import {readRocks} from './bucegi/rocks.js'
+import {readWater} from './vidraru/water.js'
 
 // The elevation survey is resampled on a local 16 m grid in a stage-aligned
 // coordinate frame. Values are absolute heights in eighths of a metre.
@@ -41,7 +45,11 @@ const urls={
   balea:['/topography/balea.bin','/topography/balea-land.bin','/topography/balea-relief.bin'],
   apuseni:['/topography/apuseni.bin','/topography/apuseni-land.bin'],
   bicaz:['/topography/bicaz.bin','/topography/bicaz-land.bin'],
-  dobrogea:['/topography/dobrogea.bin','/topography/dobrogea-land.bin']
+  dobrogea:['/topography/dobrogea.bin','/topography/dobrogea-land.bin'],
+  sighisoara:['/topography/sighisoara.bin','/topography/sighisoara-land.bin','/topography/sighisoara-town.json'],
+  vidraru:['/topography/vidraru.bin','/topography/vidraru-land.bin','/topography/vidraru-ridges.bin','/topography/vidraru-water.json'],
+  costila:['/topography/costila.bin','/topography/costila-land.bin','/topography/costila-ridges.bin','/topography/costila-rocks.bin'],
+  poiana:['/topography/poiana.bin','/topography/poiana-land.bin','/topography/poiana-ridges.bin','/topography/poiana-town.json']
 }
 const cache=new Map()
 async function heights(url,name){
@@ -51,11 +59,13 @@ export async function loadRange(track){
   const files=urls[track.id]
   if(!files||track.layby)return
   if(!cache.has(track.id)){
-    const [raw,cover,correction]=await Promise.all(files.map(path=>heights(path,track.name)))
-    const survey=rangeSampler(raw,track.startAltitude)
+    const [raw,cover,correction,water]=await Promise.all(files.map(path=>heights(path,track.name)))
+    const survey=track.winter?roundSurvey(raw,track.startAltitude):rangeSampler(raw,track.startAltitude)
     if(cover.byteLength!==640*640*2)throw Error('Missing ground cover')
     survey.land=new Uint8Array(cover)
-    if(track.id==='transalpina')survey.ridges=correction
+    if(track.winter)survey.town=readTown(correction)
+    else if(track.dam)Object.assign(survey,{ridges:correction,water:readWater(water)})
+    else if(track.id==='transalpina'||track.hillclimb)Object.assign(survey,{ridges:correction,rocks:track.id==='costila'?readRocks(water):null,town:track.id==='poiana'?readTown(water):null})
     else if(correction)survey.incise=mountainSampler(correction)
     cache.set(track.id,survey)
   }

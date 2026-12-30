@@ -1,5 +1,6 @@
 // OpenAI Sound effects edited for 1300Rally, mono 24 kHz 16-bit PCM.
 // [first sample, sample count, four-stroke firing events per loop]
+export const clipRate=24000
 export const cues={
   tickover:[0,68796,84],
   advance:[68796,49984,88],
@@ -101,4 +102,8 @@ export const cues={
   spatter:[4729853,17987,0],
   mudClout:[4747840,14940,0],
   mudSlap:[4762780,11263,0],
+  liftDoor:[4774043,22800,0],
+  liftRearDoor:[4796843,19200,0],
+  shutDoor:[4816043,19200,0],
+  shutRearDoor:[4835243,20400,0],
 }

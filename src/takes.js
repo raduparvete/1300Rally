@@ -1,73 +1,124 @@
 import {assetBytes} from './assetBytes.js'
-import {underbody} from './floorCues.js'
 import {hash} from './variation.js'
-import {motors,stage,weather,rate,firings} from './rallyCues.js'
-import {power,pulses} from './powerCues.js'
-import {traction} from './tractionCues.js'
-import {cabin} from './cabinCues.js'
-import {impacts} from './impactsCues.js'
-import {impulses,continuous} from './eventCues.js'
-import {sites} from './siteCues.js'
-import {places} from './placeCues.js'
+import {firings} from './rallyCues.js'
+import {pulses} from './powerCues.js'
+import {packs,looped,guard,garagePacks,drivePacks,loopPacks,stagePacks} from './soundPacks.js'
 export {hash}
 const cycles={...firings,...pulses}
 
-// Decoding into the recording's native clock keeps the cue boundaries and
-// integral engine cycles sample accurate even on a 44.1 kHz output device.
-// Immutable buffers can also serve the exporter's second audio context.
-let library
-export function fetchTakes(){
-  return library??=decode().catch(error=>{
-    library=null
-    console.warn('Using the base sound bank',error)
-    return null
+// Every sound that is in memory, by name. The game and the clip exporter
+// share it, because decoded buffers can serve a second audio context.
+const library={places:{}}
+const shelf=new Map()
+
+// Decode one after another. Unpacked, the larger files take 70 MB each.
+let queue=Promise.resolve()
+function decode(pack,file){
+  // Decoding into the recording's native clock keeps the cue boundaries and
+  // integral engine cycles sample accurate even on a 44.1 kHz output device.
+  const ctx=new OfflineAudioContext(1,1,pack.rate)
+  const job=queue.then(()=>ctx.decodeAudioData(file)).then(pcm=>{
+    if(pcm.numberOfChannels!==pack.channels||pcm.sampleRate!==pack.rate)throw Error('Incorrect audio format in '+pack.file)
+    return Array.from({length:pack.channels},(_,i)=>splitTakes(ctx,pcm.getChannelData(i),pack.cues,pack.rate,!pack.lossless))
   })
-}
-async function decode(){
-  const ctx=new OfflineAudioContext(1,1,rate)
-  // Fetch in parallel. Unpack one at a time to limit temporary PCM memory.
-  const files=await Promise.all([
-    assetBytes('/audio/motors.flac','Engine audio unavailable'),
-    assetBytes('/audio/stage.flac','Stage audio unavailable'),
-    assetBytes('/audio/weather.flac','Ambience unavailable'),
-    assetBytes('/audio/underbody.flac','Underbody audio unavailable'),
-    assetBytes('/audio/power.flac','Powertrain audio unavailable'),
-    assetBytes('/audio/traction.flac','Tyre and road audio unavailable'),
-    assetBytes('/audio/impacts.flac','Impact audio unavailable'),
-    assetBytes('/audio/cabin.flac','Cabin audio unavailable'),
-    assetBytes('/audio/impulses.flac','Event audio unavailable'),
-    assetBytes('/audio/continuous.flac','Road and wind audio unavailable'),
-    assetBytes('/audio/sites.flac','Landmark audio unavailable'),
-    assetBytes('/audio/places.flac','Landscape audio unavailable')
-  ])
-  const takes={}
-  for(const cues of [motors,stage,weather,underbody,power,traction,impacts,cabin,impulses,continuous,sites]){
-    const pcm=await ctx.decodeAudioData(files.shift())
-    if(pcm.numberOfChannels!==1||pcm.sampleRate!==rate)throw Error('Incorrect stage audio format')
-    Object.assign(takes,splitTakes(ctx,pcm.getChannelData(0),cues))
-  }
-  // The landscapes are true stereo. Each ear gets its own mono buffer, so
-  // the mixer can stand them left and right of the car.
-  const pcm=await ctx.decodeAudioData(files.shift())
-  if(pcm.numberOfChannels!==2||pcm.sampleRate!==rate)throw Error('Incorrect landscape audio format')
-  const [left,right]=[0,1].map(i=>splitTakes(ctx,pcm.getChannelData(i),places))
-  takes.places=Object.fromEntries(Object.keys(places).map(name=>
-    [name,left[name].map((take,i)=>[take.buffer,right[name][i].buffer])]))
-  return takes
+  queue=job.catch(()=>{})
+  return job
 }
 
-export function splitTakes(ctx,samples,groups){
+// Fetch in parallel. A pack that was given up while it was still on its way
+// must not come back later.
+function load(name){
+  let entry=shelf.get(name)
+  if(!entry){
+    const pack=packs[name]
+    entry={names:Object.keys(pack.cues)}
+    shelf.set(name,entry)
+    entry.ready=assetBytes(pack.file,'No '+name+' sound').then(file=>decode(pack,file)).then(([left,right])=>{
+      if(shelf.get(name)!==entry)return
+      // Stereo recordings are true stereo. Each ear gets its own mono buffer,
+      // so the mixer can stand them left and right of the car.
+      if(right)for(const key of entry.names)library.places[key]=left[key].map((take,i)=>[take.buffer,right[key][i].buffer])
+      else Object.assign(library,left)
+    }).catch(error=>{
+      if(shelf.get(name)===entry)shelf.delete(name)
+      throw error
+    })
+  }
+  return entry.ready
+}
+function drop(name){
+  const entry=shelf.get(name)
+  if(!entry)return
+  shelf.delete(name)
+  const from=packs[name].channels>1?library.places:library
+  for(const key of entry.names)delete from[key]
+}
+// One missing landscape or a missing bell leaves the other sounds playing.
+const optional=names=>Promise.all(names.map(name=>load(name).catch(error=>console.warn('Sound missing',error))))
+
+// A handful of sounds for the title screen and the open garage.
+export async function fetchRoom(){
+  await optional(garagePacks)
+  return library
+}
+
+// Everything a drive on this track can play. Sounds that belong only to
+// another stage leave the memory first.
+export async function fetchTakes(track,loops=false){
+  const own=stagePacks[track?.id]??[]
+  for(const name of new Set(Object.values(stagePacks).flat()))if(track&&!own.includes(name))drop(name)
+  const extra=optional(own)
+  try{
+    await Promise.all([...drivePacks,...loops?loopPacks:[]].map(load))
+  }catch(error){
+    console.warn('Using the base sound bank',error)
+    return null
+  }
+  await extra
+  return library
+}
+
+// The 24 kHz bank. The car, the garage and the menus play from it, and it
+// stands in for the takes if those cannot be loaded.
+const banks=new Map()
+export function fetchBank(name){
+  if(!banks.has(name)){
+    const pack=packs[name]
+    banks.set(name,assetBytes(pack.file,'Sound recordings unavailable').then(file=>decode(pack,file))
+      .then(([bank])=>Object.fromEntries(Object.entries(bank).map(([key,[take]])=>[key,take.buffer])))
+      .catch(error=>{banks.delete(name);throw error}))
+  }
+  return banks.get(name)
+}
+
+export function splitTakes(ctx,samples,groups,rate=32000,guarded=false){
   let offset=0
   const takes={}
   for(const [name,lengths] of Object.entries(groups)){
     takes[name]=lengths.map((n,i)=>{
       const buffer=ctx.createBuffer(1,n,rate)
-      buffer.getChannelData(0).set(samples.subarray(offset,offset+n))
+      if(guarded)offset+=guard
+      const own=samples.subarray(offset,offset+n)
+      const data=buffer.getChannelData(0)
+      data.set(own)
       offset+=n
+      if(guarded){
+        // Compression bends the two ends of a loop by a different amount.
+        // Start on what follows the end and blend into the start itself.
+        if(looped.has(name)){
+          const after=samples.subarray(offset,offset+guard)
+          const fade=Math.min(guard>>1,after.length)
+          for(let k=0;k<fade;k++)data[k]=after[k]+(own[k]-after[k])*k/fade
+        }
+        offset+=guard
+      }
       return {buffer,rpm:(cycles[name]?.[i]||0)*30*rate/n}
     })
   }
-  if(offset!==samples.length)throw Error('Stage cue lengths do not match audio')
+  // A compressed file can unpack a few samples shorter, or end in silence.
+  // The guard after the last take absorbs it.
+  const over=samples.length-offset
+  if(guarded?over<-guard/4||over>rate/8:over)throw Error('Cue lengths do not match audio')
   return takes
 }
 
@@ -93,7 +144,7 @@ export function sampler(takes,clips){
   let order=0
   for(const [name,clip] of Object.entries(clips)){
     const group=family[name]||name
-    if(takes[group]&&!cycles[group])names.set(clip,group)
+    if(!cycles[group])names.set(clip,group)
   }
   function pick(name,seed){
     const choices=takes[name]
@@ -110,7 +161,6 @@ export function sampler(takes,clips){
     return choices[index].buffer
   }
   return {pick,clear(value=0){order=value;recent.clear()},replace(clip,seed){
-    const name=names.get(clip)
-    return name?pick(name,seed):clip
+    return pick(names.get(clip),seed)??clip
   }}
 }

@@ -14,14 +14,14 @@ import {industrialRanges} from './industrialRanges.js'
 export function limestone(w){
   const mat=new T.MeshStandardMaterial({
     vertexColors:true,side:T.DoubleSide,roughness:.89,metalness:0,
-    map:w.texture('/ground/marble_cliff_06_diff.webp'),
-    normalMap:w.texture('/ground/marble_cliff_06_nor_gl.webp',true),
+    map:w.texture('/ground/marble_cliff_06_diff.ktx2'),
+    normalMap:w.texture('/ground/marble_cliff_06_nor_gl.ktx2',true),
     normalScale:new T.Vector2(.94,.94)
   })
   const strata={
-    cracks:{value:w.texture('/ground/marble_cliff_01_diff.webp')},
-    seams:{value:w.texture('/ground/marble_cliff_01_nor_gl.webp',true)},
-    lichen:{value:w.texture('/ground/mossy_rock_diff.webp')},
+    cracks:{value:w.texture('/ground/marble_cliff_01_diff.ktx2')},
+    seams:{value:w.texture('/ground/marble_cliff_01_nor_gl.ktx2',true)},
+    lichen:{value:w.texture('/ground/mossy_rock_diff.ktx2')},
     stonePatch:{value:weatherField(w)}
   }
   mat.onBeforeCompile=shader=>{
@@ -67,7 +67,7 @@ const fracture=h=>1-2*Math.abs(.5-h)
 // driver can see the undercut. Upper faces have larger projecting blocks.
 const profile=[-3.68,-1.62,-.52,.07,.63,1.08,1.94,2.76,3.54,4.14,4.83,5.96,7.44,9.1,10.8,13.55,16.3,18.64,21.4,25.9,30.1,35.9,41.9,47.8,54,62,70,78,87,97,111,126,150]
 
-export function makeKarst(w){
+export function* makeKarst(w){
   const mat=limestone(w),track=w.track
   const rng=random(2474)
   const ledges=w.ledges=[]
@@ -81,6 +81,7 @@ export function makeKarst(w){
     const tone=.74+.48*rng(),u0=10*rng(),v0=10*rng()
     const near=horizontal<12,mask=side<0
     for(let i=0;i<=n;i++){
+      yield
       const s=mix(start,end,i/n)
       const p=track.sample(s)
       const footing=toe(s,face)

@@ -78,7 +78,7 @@ export function hydraulicLever(base,lever,m){
   mesh(lever,new T.CylinderGeometry(.019,.019,.004,18),m.seam,0,.392,0)
 }
 
-function tripComputer(shell,m){
+export function tripComputer(shell,m){
   const unit=group(shell,.658,-.258,-.706,-.117,-.136)
   block(unit,m.black,.305,.123,.114,0,0,-.015,.009)
   block(unit,m.graphite,.288,.109,.021,0,0,.043,.004)

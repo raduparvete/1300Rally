@@ -19,20 +19,23 @@ export function armPose(wheel,side){
   const shoulder=new V(),elbow=new V(),axis=new V(),wrist=new V(),hand=new V()
   const orientation=new Q(),feed={},twist=new Q()
   const pose={hand,orientation,shoulder,elbow,wrist}
+  // The Logan has a smaller wheel and seats its driver a little differently.
+  const {radius:rim=.189,sit:[sx,sy,sz]=[0,0,0]}=wheel.userData
   return (angle,motion,lean=0,nod=0,bounce=0)=>{
-    const {polar,free}=steeringGrip(angle,side,feed,Math.max(motion.change,motion.brake))
-    const lift=smooth((free-.112)/.888)
-    const radius=.189+.014*lift
-    hand.set(radius*Math.cos(polar),radius*Math.sin(polar),.061*lift)
+    const {polar,free}=steeringGrip(angle,side,feed,Math.max(motion.change,motion.brake),motion.rate)
+    const lift=smooth((free-.09)/.91)
+    const radius=rim+.015*lift
+    const high=Math.sin(polar)
+    hand.set(radius*Math.cos(polar),radius*high,.037*lift)
       .applyQuaternion(column).add(wheel.position)
     // The local knuckle line follows the tangent. Travel over the top of
     // the wheel rolls the forearm instead of reversing the hand.
     orientation.setFromAxisAngle(out,polar-(side<0?pi:0)).premultiply(column)
-    orientation.multiply(twist.setFromAxisAngle(up,-side*(.57-.14*lift)))
+    orientation.multiply(twist.setFromAxisAngle(up,-side*(.57-.17*lift)))
     const change=side>0?motion.change:0
     const brake=side>0?motion.brake:0
     const reachFor=Math.max(change,brake)
-    pose.open=Math.max(smooth(free/.295),smooth(reachFor/.164)*(1-.8*smooth((reachFor-.788)/.212)))
+    pose.open=Math.max(smooth(free/.37),smooth(reachFor/.164)*(1-.8*smooth((reachFor-.788)/.212)))
     if(change>0){
       hand.lerp(motion.knob,change)
       hand.z+=.063*Math.sin(pi*change)
@@ -45,14 +48,18 @@ export function armPose(wheel,side){
       hand.z+=.096*Math.sin(pi*brake)
       orientation.slerp(motion.upright?stickPose:handlePose,brake)
     }
-    shoulder.set(-.046+.155*side-.46*lean,-.215-.36*bounce,.089+.63*nod)
+    // Protract the reaching shoulder and let the elbow flare out as the
+    // opposite hand pulls down. The palm stays fixed to the tilted wheel.
+    const stretch=smooth((high-.25)/.75)*(1-reachFor)
+    shoulder.set(sx-.046+(.155-.014*stretch)*side-.46*lean,
+      sy-.215-.36*bounce+.019*stretch,sz+.089+.63*nod-.032*stretch)
     wrist.set(side*.025,-.093,.123).applyQuaternion(orientation).add(hand)
     axis.subVectors(wrist,shoulder)
     const reach=axis.length()
     axis.normalize()
     const mid=.5*(reach+(.328**2-.305**2)/Math.max(reach,.01))
     const depth=Math.sqrt(Math.max(.0005,.328**2-mid*mid))
-    elbow.set(side*.336,-1,.27)
+    elbow.set(side*(.48+.38*stretch-.14*high),-1,.27+.13*high)
     elbow.addScaledVector(axis,-elbow.dot(axis)).normalize().multiplyScalar(depth)
     elbow.add(shoulder).addScaledVector(axis,mid)
     pose.free=free
@@ -80,23 +87,24 @@ export function driver(parent,wheel,m){
   const suit=suitCloth(),leather=gloveLeather()
   const arms=[-1,1].map(s=>arm(body,s,suit,leather,wheel))
   const head=helmet(body,m),torso=harness(body,m,suit)
-  const coDriver=navigator(body,m,suit,leather)
+  const coDriver=navigator(body,m,suit,leather,wheel.userData.beside)
+  const [sx,sy,sz]=wheel.userData.sit||[0,0,0]
   return (view,motion)=>{
     body.visible=!!view.occupied
     if(!body.visible)return
-    const {steeringAngle=0,lateral=0,forward=0,heave=0,shakeSpeed=0,roll=0}=view
-    const lean=clamp(lateral*.0039+roll*.17,-.038,.038)
-    const nod=clamp(forward*.0033,-.03,.024)
-    const bounce=clamp(.012*shakeSpeed+.53*heave,-.013,.016)
+    const {steeringAngle=0,lateral=0,forward=0,heave=0,lift=0,shakeSpeed=0,roll=0,recoil}=view
+    const lean=clamp(lateral*.0039+roll*.17-(recoil?.x??0)*.62,-.044,.044)
+    const nod=clamp(forward*.0033+(recoil?.z??0)*.69,-.042,.034)
+    const bounce=clamp(.012*shakeSpeed+.53*(heave-lift)-(recoil?.y??0)*.66,-.023,.024)
     head.visible=torso.visible=!!view.shoulder
     coDriver(view,lean,nod,bounce)
     if(head.visible){
       const {steer=0,turnRate=0,time=0,speed=0,pitch=0}=view
       const look=clamp(steer*.68+turnRate*.19,-.49,.49)
       const glance=.025*Math.sin(time*2.7)*clamp(speed/20,0,1)
-      head.position.set(-.06-lean,-.002-bounce,.052+nod)
-      head.rotation.set(-.074+pitch*.7+nod,-look+glance,lean*2.4,'YXZ')
-      torso.position.set(-.043-.46*lean,-.36*bounce,.63*nod)
+      head.position.set(sx-.06-lean,sy-.002-bounce,sz+.052+nod)
+      head.rotation.set(-.074+pitch*.7+nod+(recoil?.pitch??0),-look+glance,lean*2.4,'YXZ')
+      torso.position.set(sx-.043-.46*lean,sy-.36*bounce,sz+.63*nod)
     }
     for(const apply of arms)apply(steeringAngle,motion,lean,nod,bounce)
   }

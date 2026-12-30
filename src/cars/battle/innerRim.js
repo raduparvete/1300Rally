@@ -1,5 +1,6 @@
 import {BufferAttribute,BufferGeometry,Color,Float32BufferAttribute,ShapeUtils,Vector2} from 'three'
 import {tau} from '../dacia1300/extSurface.js'
+import {rimScale} from './wheels.js'
 
 const magnesium=spec=>spec.loads.key==='r100'||spec.loads.key==='gordini'
 
@@ -7,17 +8,25 @@ const magnesium=spec=>spec.loads.key==='r100'||spec.loads.key==='gordini'
 // Leaving it on the wheel would suspend it across empty space.
 export const staysOnHub=(mesh,spec)=>magnesium(spec)&&mesh.name==='Satin aluminum'
 
+// The rims of the Maxi and the Vârf reach further out than the mould's 13 inches.
+const wideRim=r=>r<=.1||r>=.29?1:(r<.177?.1+(r-.1)*1.29:.1993+(r-.177)*.803)/r
+const onePiece=spec=>spec.wild==='varf'
+// The Coastă keeps its three nuts, in the raised hub of an open cast wheel.
+const eightSpoke=spec=>spec.wild==='coasta'
+
 export function boltCircle(spec,compact,classic){
-  const {pickup,raid}=spec,alloy=magnesium(spec),family=spec.loads.key
-  const count=pickup?5:3,coach=pickup||family==='eleven'||family==='sport'
-  const pitch=raid?.054:alloy?.061:coach?.062:.063
-  const rotation=raid?.75*tau/10:alloy?.22*tau/3:0
+  const {pickup,raid}=spec,varf=onePiece(spec),maxi=spec.wild==='maxi',alloy=magnesium(spec),family=spec.loads.key
+  const logan=family==='logan'
+  const count=pickup||maxi?5:logan?4:3,coach=pickup||family==='eleven'||family==='sport'
+  // Four studs on a 100 mm circle under the Logan's wheels, in the measure of the mould.
+  const pitch=varf?.0305:maxi?.0345:logan?.0471:raid?.054:alloy?.061:coach?.062:.063
+  const rotation=maxi||varf?.5*tau/5:raid?.75*tau/10:alloy?.22*tau/3:0
   const centres=Array.from({length:count},(_,i)=>{
     const a=rotation+tau*i/count
     return {a,y:pitch*Math.cos(a),z:pitch*Math.sin(a)}
   })
-  const covered=classic&&!pickup&&family!=='sport'
-  const seat=compact?.0816:raid?.0635:coach?.072:alloy?.0805:.0802
+  const covered=classic&&!pickup&&family!=='sport'||logan&&!compact&&!spec.battle&&!spec.cup
+  const seat=varf?.0225:maxi?.014:eightSpoke(spec)?.0305:logan?.066:compact?.0816:raid?.0635:coach?.072:alloy?.0805:.0802
   return {pitch,centres,covered,seat}
 }
 
@@ -28,14 +37,15 @@ function pressing(spec,compact,classic,bolts){
   const sx=compact?spec.tyreWidth/.155:1,sr=compact?spec.wheelRadius/.29:1
   const n=compact?24:48
   const family=spec.loads.key,truck=spec.pickup,raid=spec.raid
-  const alloy=magnesium(spec),open=compact||raid||alloy||spec.battle
+  const varf=onePiece(spec),maxi=spec.wild==='maxi'||varf,alloy=magnesium(spec),cast=maxi||eightSpoke(spec),open=compact||raid||alloy||spec.battle||spec.cup||cast
   const iron=new Color(0x655f56),dust=new Color(0x514b44),light=new Color(0xb4aea2)
   const face=new Color(open?0x9c978e:0x847e73),worn=new Color(0xd0c8b7)
   const shade=new Color(0x393735),oxide=new Color(0x764828),black=new Color(0x07080a)
   const rubber=new Color(0x272728),rib=new Color(0x393735)
   const pos=[],rgb=[],idx=[],finish=[]
   function point(x,y,z,c){
-    pos.push(x*sx,y*sr,z*sr)
+    const k=family==='logan'?rimScale(Math.hypot(y,z)):maxi?wideRim(Math.hypot(y,z)):1
+    pos.push(x*sx,y*k*sr,z*k*sr)
     const grime=.91+.09*Math.sin(48*y+27*z)*Math.cos(62*z-31*y)
     rgb.push(c.r*grime,c.g*grime,c.b*grime)
     if(compact){
@@ -62,7 +72,8 @@ function pressing(spec,compact,classic,bolts){
     [bead-.003,.174,worn],[bead-.002,.169,light],[-.068,.164,iron],[-.058,.16,dust],
     [-.049,.16,light],[-.046,.158,face],[-.042,.157,iron],
     [-.027,.157,dust],[-.016,.148,shade],[.012,.148,dust],[.031,.15,iron],[.05,.155,shade]]
-  turn(compact?[0,1,3,4,6,9,11,12,14].map(i=>barrel[i]):barrel)
+  // Where the wheel has a dish of its own, that closes the barrel from outside.
+  turn(compact?[0,1,3,4,6,9,11,12,14].map(i=>barrel[i]):cast?barrel.slice(0,-2):barrel)
   // Fine raised ribs either side of the lettering track. They stand
   // just proud of the two different carcass profiles.
   for(const [x,r] of compact?[[-.073,.188],[-.075,.211],[-.072,.251]]:
@@ -110,19 +121,21 @@ function pressing(spec,compact,classic,bolts){
     turn([[.033,.099,iron],[.031,.094,dust],[.021,.088,light],[.015,.082,iron],[.012,.077,shade]])
   }
   const holes=bolts.centres.map(({a})=>ring(.0105,compact?8:16,a,bolts.pitch))
-  const radius=raid?.073:.078,bore=truck?.033:.029
-  plate(.006,radius,bore,holes,face)
+  const radius=raid?.073:varf?.0575:maxi?.064:.078,bore=maxi?.0195:truck?.033:.029
+  // Its flat cast centre leaves the hub face further inboard.
+  const back=varf?-.006:maxi?-.012:.006,at=rows=>rows.map(([x,r,c])=>[x+back-.006,r,c])
+  plate(back,radius,bore,holes,face)
   for(const hole of holes){
-    throat(hole,.006,.029,.83)
+    throat(hole,back,back+.023,.83)
     if(!bolts.covered)throat(hole,bolts.seat,0,0,true)
   }
-  turn([[open?.052:.016,radius-.003,shade],[.013,radius+.001,iron],[.008,radius+.001,light],[.006,radius,face]])
-  turn([[.006,bore,light],[.008,bore-.002,oxide],[.022,bore-.002,shade],[.026,bore-.004,black],
-    [.026,.0002,black]])
+  turn(at([[open&&!cast?.052:.016,radius-.003,shade],[.013,radius+.001,iron],[.008,radius+.001,light],[.006,radius,face]]))
+  turn(at([[.006,bore,light],[.008,bore-.002,oxide],[.022,bore-.002,shade],[.026,bore-.004,black],
+    [.026,.0002,black]]))
   if(!compact){
     // Rust witness around the pilot and a small clip-on balance weight.
-    turn([[.006,radius-.003,dust],[.0053,radius-.004,light],[.0054,radius-.005,iron]])
-    turn([[.0059,bore+.008,iron],[.0057,bore+.007,oxide],[.0059,bore+.005,iron]])
+    turn(at([[.006,radius-.003,dust],[.0053,radius-.004,light],[.0054,radius-.005,iron]]))
+    turn(at([[.0059,bore+.008,iron],[.0057,bore+.007,oxide],[.0059,bore+.005,iron]]))
     const start=pos.length/3
     for(let i=0;i<=7;i++){
       const a=2.1+.036*i
@@ -184,6 +197,8 @@ function retained(source,spec,compact,bolts,steel){
     const x=p.getX(i)
     if(compact)return Math.abs(x/half-.395)<.006
     if(spec.battle)return false
+    // The brake disc of the rally Logan stays on its hub.
+    if(spec.cup)return x>-.027&&x<.025
     return steel&&!spec.raid&&(Math.abs(Math.abs(x)-.0485)<1e-5||Math.abs(Math.abs(x-.008)-.0085)<1e-5)
   }
   const sx=compact?.155/spec.tyreWidth:1,sr=compact?.29/spec.wheelRadius:1
@@ -208,7 +223,9 @@ function retained(source,spec,compact,bolts,steel){
 export function insideWheel(mesh,material,spec,cache){
   const src=mesh.geometry,compact=!!src.userData.near
   const steel=mesh.name==='Blued steel'
-  if(!compact&&!steel&&!['Satin aluminum','Polished chrome','Shadows and cavities'].includes(mesh.name))return src
+  // The red nuts of the Vârf stay on the hub as well.
+  const nuts=onePiece(spec)&&mesh.name==='Signal red'
+  if(!compact&&!steel&&!nuts&&!['Satin aluminum','Polished chrome','Shadows and cavities'].includes(mesh.name))return src
   let g=cache.get(src)
   if(!g){
     const classic=mesh.parent.name==='13-inch saloon wheel'

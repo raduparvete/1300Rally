@@ -6,11 +6,11 @@ body[data-screen="photo"].noFrame .icon{transition:none}
 body[data-screen="photo"] #footer{bottom:3.55vh;right:var(--edge)}
 #ui>.viewfinder{animation:none}
 .photoTitle{position:fixed;left:var(--edge);top:4.7vh}
-.photoTitle h2{font-size:min(3.12vw,5.45vh)}
-.photoTitle p{display:flex;align-items:center;gap:.6em;margin-top:.62vh;font-size:min(1.16vw,2.1vh);font-weight:700}
+.photoTitle h2{font-size:min(3.12*var(--vw),5.45*var(--vh))}
+.photoTitle p{display:flex;align-items:center;gap:.6em;margin-top:.62vh;font-size:min(1.16*var(--vw),2.1*var(--vh));font-weight:700}
 .dials{position:fixed;bottom:10vh;left:var(--edge);right:var(--edge);display:flex;gap:.5vw;isolation:isolate;padding:.6em 0;align-items:center}
 .dials:before{content:'';position:absolute;inset:0 -.68vw;background:#081015cd;transform:skewX(-9deg);z-index:-1;backdrop-filter:blur(8px)}
-.dial{display:grid;grid-template-columns:1.75em 1fr 1.75em;align-items:center;text-align:center;flex:1;align-content:center;line-height:1;height:7.85vh;position:relative;font-size:min(1.03vw,1.9vh)}
+.dial{display:grid;grid-template-columns:1.75em 1fr 1.75em;align-items:center;text-align:center;flex:1;align-content:center;line-height:1;height:7.85vh;position:relative;font-size:min(1.03*var(--vw),1.9*var(--vh))}
 .dial small{grid-column:1/-1;font-size:.95em;font-weight:700;color:#d3d9db}
 .dial b{font:700 1.55em/1.26 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dial button{display:grid;place-items:center;height:2.4em;font-size:1.03em}
@@ -22,9 +22,9 @@ body[data-screen="photo"] #footer{bottom:3.55vh;right:var(--edge)}
 .dial+.dial:before{content:'';position:absolute;left:-.25vw;top:15%;bottom:15%;width:1px;background:#ffffff30;transform:skewX(-9deg)}
 .dial[data-dial="pose"]{position:fixed;left:50%;top:4.5vh;transform:translateX(-50%);width:15vw;isolation:isolate}
 .dial[data-dial="pose"]:before{content:'';position:absolute;inset:0;transform:skewX(-9deg);background:#071017bc;z-index:-1}
-.dials .gold{height:7.65vh;font-size:min(1.65vw,3.8vh);padding:.5em 1.21em;white-space:nowrap}
+.dials .gold{height:7.65vh;font-size:min(1.65*var(--vw),3.8*var(--vh));padding:.5em 1.21em;white-space:nowrap}
 .printing{position:absolute;height:2px;inset:auto 0 0;background:var(--gold);transform-origin:left center}
-body[data-screen=photo] .hint{font-size:clamp(11px,min(1.03vw,2.36vh),23px)}
+body[data-screen=photo] .hint{font-size:clamp(11px,min(1.03*var(--vw),2.36*var(--vh)),23px)}
 body[data-screen=photo] aside{gap:1.55vw}
 @media(min-aspect-ratio:1.89/1){
   .dial{height:8.55vh}
@@ -32,20 +32,20 @@ body[data-screen=photo] aside{gap:1.55vw}
 }
 @media(max-aspect-ratio:1.24/1){
   .dials{bottom:11vh}
-  body[data-screen=photo] .hint{font-size:min(1.35vw,1.5vh)}
-  .dial{font-size:1.14vw;height:6.23vh}
+  body[data-screen=photo] .hint{font-size:min(1.35*var(--vw),1.5*var(--vh))}
+  .dial{font-size:calc(1.14*var(--vw));height:6.23vh}
   .dial b{font-size:1.36em}
   .dials .gold{height:6vh}
 }
 @media(max-aspect-ratio:1/1){
-  .photoTitle{top:4vh}.photoTitle h2{font-size:6.4vw}.photoTitle p{font-size:2.6vw}
+  .photoTitle{top:4vh}.photoTitle h2{font-size:calc(6.4*var(--vw))}.photoTitle p{font-size:calc(2.6*var(--vw))}
   .dial[data-dial="pose"]{top:14vh;width:32vw}
   .dials{display:grid;grid-template-columns:repeat(3,1fr);bottom:8.45vh}
   .dials:before{transform:none}
-  .dial{font-size:min(2.7vw,1.64vh);height:5.8vh}
+  .dial{font-size:min(2.7*var(--vw),1.64*var(--vh));height:5.8vh}
   .dial b{font-size:1.42em}
   .dial:nth-child(4):before{display:none}
-  .dials .gold{grid-column:1/-1;justify-self:center;height:5.5vh;font-size:min(4.6vw,2.72vh)}
-  body[data-screen=photo] #footer .hint{font-size:min(2.75vw,1.75vh)}
+  .dials .gold{grid-column:1/-1;justify-self:center;height:5.5vh;font-size:min(4.6*var(--vw),2.72*var(--vh))}
+  body[data-screen=photo] #footer .hint{font-size:min(2.75*var(--vw),1.75*var(--vh))}
   body[data-screen=photo] #footer .hint:not(button){display:none}
 }

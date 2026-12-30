@@ -1,4 +1,5 @@
-import {makeRoadside} from './roadside.js'
+import {roadsideSteps} from './roadside.js'
+import {inSteps} from '../steps.js'
 import {assetURL} from '../assetBytes.js'
 import {makeSpectators} from './spectatorView.js'
 import {crowdPlan} from '../spectators.js'
@@ -7,12 +8,12 @@ import {Course} from '../scenery.js';
 import * as THREE from 'three';
 import { Details,random } from './core.js';
 import { makeSky } from './sky.js';
-import { makeGround } from './terrain.js';
-import {bakeHorizon} from './horizon.js'
+import { groundSteps } from './terrain.js';
+import {horizonSteps} from './horizon.js'
 import {distantShadows} from './distantShadows.js'
-import {bodyLight} from './canopy.js'
-import { makeRoad } from './road.js';
-import { makeFlora } from './flora.js';
+import {bodyLight,lampsOver} from './canopy.js'
+import { roadSteps } from './road.js';
+import { floraSteps } from './flora.js';
 import {setPlantView} from './plantVisibility.js'
 import { makeCableway } from './cableway.js';
 import { makeCables } from './wire.js';
@@ -22,7 +23,8 @@ import { sightLines } from './linesOfSight.js'
 import {reflectionLayer} from './probe.js'
 import {waterLayer} from './wetMirror.js'
 import {MirrorDetail} from './mirrorDetail.js'
-export function createWorld(scene,track,climate=localWeather(track),{survey,stones,wood,trees,yards,faces}={}) {
+export const createWorld=(...args)=>inSteps(worldSteps(...args))
+export function* worldSteps(scene,track,climate=localWeather(track),{survey,stones,wood,trees,yards,faces,at=()=>{}}={}) {
   const group=new THREE.Group(),chunks=[];
   group.name='Stage '+track.name;
   scene.add(group);
@@ -34,10 +36,10 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
   loader.itemStart('stage');
   const w={
     track,scene,group,climate,loader,survey,stones,wood,trees,yards,alpine:track.id==='balea',forest:track.id==='santa',
-    gorge:track.id==='bicaz',steppe:track.id==='dobrogea',pass:track.id==='transalpina',
+    gorge:track.id==='bicaz',lush:track.id==='bicaz'||!!track.dam,dam:track.dam,steppe:track.id==='dobrogea',pass:track.id==='transalpina',bucegi:track.id==='costila',poiana:track.id==='poiana',
     gravel:track.surface==='gravel',buildings:[],sightLines:[],mirrorDetail:new MirrorDetail(),
     shadowCentre:new THREE.Vector2(.5,.5),
-    range:track.id==='balea'?1020:track.id==='santa'?365:track.id==='bicaz'?538:track.id==='dobrogea'?1230:track.id==='transalpina'?1210:730,
+    range:track.id==='balea'?1020:track.id==='santa'?365:track.id==='bicaz'?538:track.id==='dobrogea'?1230:track.id==='transalpina'?1210:track.dam?860:track.id==='costila'?1260:730,
     rand:random(track.length+961),
     put(mesh,range,always=false,mirrorRange=Infinity) {
       const bound=mesh.boundingSphere||mesh.geometry.boundingSphere;
@@ -52,6 +54,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
   w.cables=makeCables(w);
   makeLampRig(w);
   makeSky(w);
+  yield;
   // The water and paint probes have no full-screen integration pass. Give the
   // reflected road, trees and sky the visibility of the surrounding bank.
   let clearDensity,reflectionFar=survey?4200:165
@@ -62,31 +65,40 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
     scene.fog.density=active?Math.hypot(clearDensity,.0124*cover):clearDensity
     w.hazeSky(cover)
   }
-  makeGround(w);
-  w.solar=bakeHorizon(w)
+  yield* groundSteps(w);
+  at(.42);
+  w.solar=yield* horizonSteps(w)
   Object.assign(w.lampUniforms,w.solar?.uniforms)
   w.course=new Course(w.ground,w.creek);
-  makeRoad(w);
-  makeRoadside(w);
-  makeFlora(w);
+  yield* roadSteps(w);
+  at(.57);
+  yield* roadsideSteps(w);
+  yield* floraSteps(w);
+  at(.92);
   if(w.canopy){
     w.lampUniforms.canopyCover={value:w.canopy.map}
     w.lampUniforms.canopyFrame={value:w.canopy.frame}
   }
   if(w.alpine)makeCableway(w);
+  yield;
   w.cables.finish();
+  yield;
   w.details.finish();
+  yield;
   if(!track.layby){
     w.course.crowd=crowdPlan(track,w.course);
-    if(faces)makeSpectators(w,faces);
+    yield;
+    if(faces)yield* makeSpectators(w,faces);
   }
+  yield;
   w.moveProps=propMotion(w.course);
+  yield;
   w.distanceSun=distantShadows(track,chunks)
   loader.itemEnd('stage');
   let blocked
   return {
-    ready,lightAt:bodyLight(w),updateSun:w.distanceSun?.update,
-    fitLighting:w.fitLighting,lamps:w.lampUniforms,shadowCentre:w.shadowCentre,
+    ready,lightAt:bodyLight(w),lampsAt:lampsOver(w),updateSun:w.distanceSun?.update,
+    fitLighting:w.fitLighting,lamps:w.lampUniforms,shadowCentre:w.shadowCentre,canopy:w.canopy,
     blocked(eye,target){
       blocked??=sightLines(w)
       return blocked(eye,target)
@@ -94,7 +106,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
     ground:w.ground,
     course:w.course,
     get reflectionFar(){return reflectionFar},
-    prepare(renderer){w.prepareWoodland?.(renderer)},
+    prepare(renderer){return w.prepareWoodland?.(renderer)},
     capturing(enabled){
       reflectedAir(enabled)
       w.captureSky(enabled);
@@ -118,7 +130,8 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
     update(s,dt,camera,quality,car,view,mode,lights,vehicle,pack){
       w.wake.update(climate,view,car,vehicle,pack)
       w.showCuttings?.(view.history,view.time,s,camera.position)
-      if(!track.circuit&&!view.excursion&&!view.field)w.paths?.update(s,view);
+      if(!track.circuit&&!view.excursion&&(track.winter||!view.field))w.paths?.update(s,view);
+      w.fieldPrints?.update(view);
       const propsChanged=w.moveProps?.(view.wreckage,view.debris);
       w.disturbStream?.(view.excursion,view.time);
       const railsChanged=w.moveRails?.(view.barriers,view.time);

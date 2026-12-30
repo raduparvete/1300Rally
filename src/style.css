@@ -6,15 +6,20 @@
 @import '@fontsource/barlow-condensed/latin-800-italic.css';
 @import '@fontsource/barlow-condensed/latin-ext-800-italic.css';
 @import '@fontsource/barlow/latin-ext-500.css';
+@import '@fontsource/barlow/latin-ext-700.css';
+@import '@fontsource/barlow-condensed/latin-ext-600.css';
 @import '@fontsource/archivo-black/latin-400.css';
+@import '@fontsource/archivo-black/latin-ext-400.css';
 :root {
   color-scheme: dark;
+  /* Text sizes use these window units, never vw or vh. See textScale.js. */
+  --vw:1vw; --vh:1vh;
   --gold:#ffc329; --white:#fffdf2; --ink:#101717;
   --display:'Barlow Condensed',Impact,sans-serif;
   --big:'Archivo Black',Impact,sans-serif;
   --edge:clamp(28px,5.6vw,120px);
-  --navsize:clamp(18px,min(2.1vw,3.8vh),44px);
-  font:500 clamp(14px,1.08vw,21px)/1.35 'Barlow',sans-serif;
+  --navsize:clamp(18px,min(2.1*var(--vw),3.8*var(--vh)),44px);
+  font:500 clamp(14px,1.08*var(--vw),21px)/1.35 'Barlow',sans-serif;
   color:var(--white);
   background:var(--ink)
 }
@@ -31,8 +36,8 @@ button svg{pointer-events:none}
 #view{visibility:hidden;z-index:-2;touch-action:none}
 body.render #view{visibility:visible}
 #layer{z-index:-1;background:linear-gradient(90deg,rgba(8,15,16,.48),transparent 54%),linear-gradient(0deg,#070e10b8,transparent 23%);pointer-events:none}
-body[data-screen="home"] #cover{animation:appear .72s both}
-body[data-screen="home"].render #view{animation:enterCar .45s ease-out both}
+body:is([data-screen=home],[data-screen=mode],[data-screen=cars]) #cover{animation:appear .72s both}
+body:is([data-screen=home],[data-screen=mode],[data-screen=cars]).render #view{animation:enterCar .45s ease-out both}
 @keyframes enterCar{from{opacity:0}}
 @keyframes appear{from{filter:brightness(.5)}to{filter:none}}
 body[data-screen="garage"] #view{cursor:grab}
@@ -49,8 +54,14 @@ body[data-screen="stages"] #layer{background:#0b141a;backdrop-filter:none}
 #ui>section{animation:enter .22s ease-out both}
 @keyframes enter{from{opacity:0;transform:translateY(7px)}}
 #meta{position:fixed;top:4.5vh;right:4.1vw;display:flex;gap:12px}
-.icon{display:grid;place-items:center;width:clamp(38px,3.25vw,62px);aspect-ratio:1;border:1px solid #ffffff52;background:#0c141949;border-radius:50%;font-size:clamp(18px,1.48vw,30px);backdrop-filter:blur(10px);transition:.15s}
+.icon{display:grid;place-items:center;width:clamp(38px,3.25vw,62px);aspect-ratio:1;border:1px solid #ffffff52;background:#0c141949;border-radius:50%;font-size:clamp(18px,1.48*var(--vw),30px);backdrop-filter:blur(10px);transition:.15s}
 .icon:hover{background:#131b20a8;border-color:#fff}
+/* The two languages share the frame of the round buttons beside them. */
+#language{display:flex;align-items:center;gap:.16em;height:clamp(38px,3.25vw,62px);padding:0 .3em;border:1px solid #ffffff52;background:#0c141949;border-radius:9em;font:600 clamp(14px,1.14*var(--vw),24px)/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;backdrop-filter:blur(10px);transition:.15s}
+#language:hover{background:#131b20a8;border-color:#fff}
+#language span{display:grid;place-items:center;height:1.86em;min-width:1.86em;border-radius:9em}
+#language .chosen{background:var(--white);color:#12191c}
+body:is([data-screen=replay],[data-screen=photo],[data-screen=error]) #language{display:none}
 .options{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(4px,.75vh,14px)}
 .options button,.gold{position:relative;display:flex;align-items:center;justify-content:space-between;font:italic 800 var(--navsize)/1 var(--display);text-transform:uppercase;letter-spacing:.015em;isolation:isolate;transition:color .12s,transform .15s}
 .options button{width:clamp(240px,min(23.2vw,41vh),475px);height:clamp(43px,6.6vh,85px);padding:0 1.05em 0 .92em;text-shadow:0 2px 6px #0007}
@@ -62,12 +73,12 @@ body[data-screen="stages"] #layer{background:#0b141a;backdrop-filter:none}
 .options button.selected:before,.gold:before{background:var(--gold);border:0}
 .options button.selected>svg{opacity:1;transform:none}
 .options button:active,.gold:active{transform:translateX(4px)}
-.gold{padding:.69em 1.2em;font-size:clamp(19px,1.7vw,32px)}
+.gold{padding:.69em 1.2em;font-size:clamp(19px,1.7*var(--vw),32px)}
 .gold:hover:before{background:#ffda5c}
 #footer{position:fixed;bottom:4.7vh;left:var(--edge);right:4.1vw;display:flex;align-items:center;justify-content:space-between}
 aside,.hint{display:flex;align-items:center}
 aside{gap:1.75rem}
-.hint{gap:.42em;color:#fffcf2e6;font-weight:700;font-size:clamp(13px,1.03vw,20px);text-shadow:0 1px 5px #0008}
+.hint{gap:.42em;color:#fffcf2e6;font-weight:700;font-size:clamp(13px,1.03*var(--vw),20px);text-shadow:0 1px 5px #0008}
 .hint svg{font-size:1.6em}
 button.hint:hover{color:var(--gold)}
 kbd{font:600 .94em/1.1 'Barlow',sans-serif;min-width:1.64em;height:1.64em;padding:.1em .33em;display:inline-grid;place-items:center;border:1px solid #fff9;border-bottom-width:2px;background:#1a22255e;border-radius:4px}
@@ -80,7 +91,7 @@ kbd+kbd{margin-left:-.22em}
 .flag i{background:#2860cc;flex:1}
 .flag i:nth-child(2){background:#ffd032}
 .flag i:last-child{background:#e83731}
-h2{font:italic 800 clamp(42px,min(6vw,9.3vh),117px)/1 var(--display);text-transform:uppercase;letter-spacing:-.027em}
+h2{font:italic 800 clamp(42px,min(6*var(--vw),9.3*var(--vh)),117px)/1 var(--display);text-transform:uppercase;letter-spacing:-.027em}
 header p,.guide p,.loading p,.resultsPage p{color:#e0e3e1;font-size:1.07rem;margin-top:.7em}
 header{margin-bottom:4vh}
 .page{margin:0 auto;width:min(100%,150vh,1550px)}
@@ -99,7 +110,7 @@ header{margin-bottom:4vh}
 .garageTop h2,.garageInfo h2{text-shadow:0 2px 6px #0006,0 0 32px #07111ccc}
 .garageInfo>span{position:absolute;bottom:108%;font-weight:700}
 .garageInfo .flag{margin-right:.55em}
-.garageInfo h2{font-size:clamp(36px,4vw,86px)}
+.garageInfo h2{font-size:clamp(36px,4*var(--vw),86px)}
 .liveries{display:flex;gap:.45em;align-self:center}
 .liveries button{display:flex;align-items:center;gap:.65em;font-weight:700;padding:.32em .9em .32em .36em;background:#11171ed1;border-radius:.28em;color:#d4d7d9;box-shadow:inset 0 0 0 1px #fff3}
 .liveries button:hover{box-shadow:inset 0 0 0 1px #fff9}
@@ -111,21 +122,22 @@ header{margin-bottom:4vh}
 .garageStats{display:flex;gap:3vw;font:700 1.6em var(--display)}
 .garageStats small{display:block;color:#cad3d9;font:500 .92rem 'Barlow'}
 .pane{width:min(550px,60vw)}
-.problem h2{font-size:clamp(34px,min(5.3vw,8vh),88px)}
+.problem h2{font-size:clamp(34px,min(5.3*var(--vw),8*var(--vh)),88px)}
 .pane.problem header{margin-bottom:1vh}
-#diagnosis{font-size:clamp(12px,1.7vh,18px);color:#bfced4;margin-bottom:3vh;overflow-wrap:anywhere;pointer-events:auto;user-select:text;-webkit-user-select:text}
-.pane .options button{width:clamp(275px,25vw,500px);height:clamp(39px,6vh,74px);font-size:min(3.2vh,1.5rem)}
+#diagnosis{font-size:clamp(12px,1.7*var(--vh),18px);color:#bfced4;margin-bottom:3vh;overflow-wrap:anywhere;pointer-events:auto;user-select:text;-webkit-user-select:text}
+.pane .options button{width:clamp(275px,25vw,500px);height:clamp(39px,6vh,74px);font-size:min(3.2*var(--vh),1.5rem);white-space:nowrap}
+@media(max-aspect-ratio:1.35/1){.pane .options button:lang(ro){font-size:min(3.2*var(--vh),1.32rem)}}
 .pane header{margin-bottom:3vh}
 .pane.settingsPage{width:min(100%,74rem);max-height:80vh;display:flex;flex-direction:column;min-width:0}
-.settingsPage .brand{font-size:min(1.07rem,2.35vh)}
+.settingsPage .brand{font-size:min(1.07rem,2.35*var(--vh))}
 .pane.settingsPage header{margin-bottom:2.6vh}
 .settingsRows{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:min(5vw,5em);overflow-y:auto;pointer-events:auto;
-  scrollbar-width:thin;scrollbar-color:#fff6 transparent;font-size:clamp(13px,min(1.24vw,2.45vh),24px)
+  scrollbar-width:thin;scrollbar-color:#fff6 transparent;font-size:clamp(13px,min(1.24*var(--vw),2.45*var(--vh)),24px)
 }
 .settingGroup+.settingGroup{margin-top:2.5vh}
 .settingGroup h3{margin:0;padding:0 0 .36em;font:italic 800 1.38em/1 var(--display);text-transform:uppercase;letter-spacing:.025em;border-bottom:2px solid #ffffff63}
-.setting{display:flex;align-items:center;gap:.28em;border-bottom:1px solid #fff3;min-height:clamp(28px,4.3vh,3em)}
+.setting{display:flex;align-items:center;gap:.28em;border-bottom:1px solid #fff3;min-height:clamp(27px,3.94vh,3em)}
 .setting span{flex:1;padding-left:.6em}
 .setting kbd{font-size:.76em;margin-left:.75em;transform:translateY(-.1em)}
 .setting small{margin-left:.9em;color:#d0d6db;font-size:.81em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -136,7 +148,7 @@ header{margin-bottom:4vh}
 .setting button:hover{background:#fff2}
 @media(max-width:940px){
   .pane.settingsPage{width:min(100%,560px)}
-  .settingsRows{display:block;font-size:clamp(13px,1.9vh,18px)}
+  .settingsRows{display:block;font-size:clamp(13px,1.9*var(--vh),18px)}
   .settingsRows>.settingGroup{margin-top:2.5vh}
   .setting{min-height:clamp(34px,4.7vh,3em)}
 }
@@ -155,22 +167,20 @@ header{margin-bottom:4vh}
 .guide p{font-size:.92em}
 .loading{position:absolute;left:var(--edge);bottom:12vh}
 .loadingBar{margin-top:1.5rem;height:4px;width:min(30vw,420px);background:#ffffff35;overflow:hidden}
-.loadingBar:before{content:'';display:block;width:60%;height:100%;background:var(--gold);animation:load 1.1s alternate infinite ease-in-out}
-@keyframes load{from{transform:translateX(-50%)}to{transform:translateX(117%)}}
-.resultTime{font:italic 800 6vh/1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold)}
+.resultTime{font:italic 800 calc(6*var(--vh))/1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold)}
 #toast{position:fixed;top:4.8vh;left:50%;transform:translateX(-50%);background:#101820dc;border-radius:3px;font-weight:700;padding:.7em 1em;opacity:0;pointer-events:none}
 #toast.show{opacity:1}
 #fps{
   position:fixed;top:.65vh;left:3.2vw;pointer-events:none;white-space:nowrap;
   background:#071016df;border-left:.23em solid var(--gold);padding:.2em .6em;
-  font:700 clamp(11px,1.84vh,20px)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.035em
+  font:700 clamp(11px,1.84*var(--vh),20px)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.035em
 }
 #frameRate{display:inline-block;text-align:right;min-width:1.5em;color:var(--gold);font-size:1.1em}
 #sceneSize:not(:empty){border-left:1px solid #fff6;padding-left:.6em;margin-left:.6em;color:#dbe4e8;font-size:.95em}
 @media(max-height:440px){#fps{top:0;padding:.08em .4em}}
 @media(min-aspect-ratio:2/1){#cover{background-position:center 55%}}
 @media(max-aspect-ratio:1.35/1){#cover{background-position:49% 50%}.options button{width:26vw;min-width:212px}.garageStats{font-size:1.26rem}}
-@media(max-height:650px){.pane header{margin-bottom:2vh}.guide table{font-size:clamp(11px,2.3vh,14px)}.guide td,.guide th{padding:.65vh}.guide p{font-size:12px}.guide h2{font-size:6.5vh}.pane h2{font-size:7.6vh}.setting{padding:0}.options button,.pane .options button{height:6.65vh;font-size:3.45vh}#footer{bottom:3.1vh}}
+@media(max-height:650px){.pane header{margin-bottom:2vh}.guide table{font-size:clamp(11px,2.3*var(--vh),14px)}.guide td,.guide th{padding:.65vh}.guide p{font-size:12px}.guide h2{font-size:calc(6.5*var(--vh))}.pane h2{font-size:calc(7.6*var(--vh))}.setting{padding:0}.options button,.pane .options button{height:6.65vh;font-size:calc(3.45*var(--vh))}#footer{bottom:3.1vh}}
 @media(max-width:760px){.garageStats span:last-child{display:none}.pane{width:90%}.garageStats{gap:2vw}}
 @media(max-aspect-ratio:1/1){#cover{background-position:65% 50%}.options button{width:60vw;min-width:180px}.garageStats{display:none}.hint{font-size:12px}.gold{font-size:1.2rem}.pane{width:100%}.setting{font-size:1rem;gap:.25em}.guide{font-size:.9em}.guide td+td{width:23%}aside{gap:.5em}#meta{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -180,7 +190,7 @@ body[data-screen="race"] #layer,body[data-screen="count"] #layer{
 }
 @media(max-aspect-ratio:1/1){
   .garageInfo{display:block;bottom:15vh}
-  .garageStats{display:flex;flex-wrap:wrap;font-size:clamp(15px,3vw,26px);gap:.9em;margin-top:.5em}
+  .garageStats{display:flex;flex-wrap:wrap;font-size:clamp(15px,3*var(--vw),26px);gap:.9em;margin-top:.5em}
   .garageStats small{font-size:.77em}
   .garageInfo>span{bottom:102%}
 }
@@ -198,7 +208,7 @@ body:has(.angles [data-act="angle:4"][aria-pressed=true]) #layer{background:line
 
 /* Compare the drivetrains without changing the garage angle. */
 .carPicker{position:fixed;left:var(--edge);top:22.5vh;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.carPicker button{background:#0d141bce;color:#f6fafb;border-left:3px solid transparent;display:flex;align-items:baseline;justify-content:space-between;width:9em;padding:.35em .62em;text-transform:uppercase;font:italic 800 clamp(16px,min(1.45vw,2.7vh),30px)/1.2 var(--display)}
+.carPicker button{background:#0d141bce;color:#f6fafb;border-left:3px solid transparent;display:flex;align-items:baseline;justify-content:space-between;width:9em;padding:.35em .62em;text-transform:uppercase;font:italic 800 clamp(16px,min(1.45*var(--vw),2.7*var(--vh)),30px)/1.2 var(--display)}
 .carPicker small{font:700 .77em/1.2 var(--display)}
 .carPicker button:hover{border-left-color:var(--white)}
 .carPicker button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-left-color:#fff8}
@@ -207,7 +217,7 @@ body:has(.angles [data-act="angle:4"][aria-pressed=true]) #layer{background:line
 @media(max-width:1210px){.garageStats{gap:1.55vw}}
 @media(max-width:850px),(max-aspect-ratio:1/1){
   .carPicker{flex-direction:row;top:calc(21vh + 3.25rem);left:50%;transform:translateX(-50%);white-space:nowrap}
-  .carPicker button{width:auto;gap:.45em;font-size:clamp(12px,2.8vw,18px)}
+  .carPicker button{width:auto;gap:.45em;font-size:clamp(12px,2.8*var(--vw),18px)}
   .angles{top:21vh}
 }
 @media(max-height:520px){.carPicker{top:16vh}.carPicker button{font-size:13px}.angles{top:4.5vh}}
@@ -218,7 +228,7 @@ body:has(.angles [data-act="angle:4"][aria-pressed=true]) #layer{background:line
 .angles:has([data-act="angle:6"][aria-pressed=true],[data-act="angle:7"][aria-pressed=true])+.garageInfo{display:none}
 .angles:has([data-act="angle:6"][aria-pressed=true],[data-act="angle:7"][aria-pressed=true])~.benchInfo{display:flex}
 .angles:has([data-act="angle:6"][aria-pressed=true])~.benchInfo .engineReadout,.angles:has([data-act="angle:7"][aria-pressed=true])~.benchInfo .chassisReadout{display:block}
-.benchInfo{pointer-events:none;position:fixed;left:var(--edge);right:var(--edge);bottom:13vh;align-items:flex-end;justify-content:space-between;font:600 clamp(13px,1.05vw,19px)/1.44 var(--display);text-shadow:0 1px 5px #000b}
+.benchInfo{pointer-events:none;position:fixed;left:var(--edge);right:var(--edge);bottom:13vh;align-items:flex-end;justify-content:space-between;font:600 clamp(13px,1.05*var(--vw),19px)/1.44 var(--display);text-shadow:0 1px 5px #000b}
 .benchInfo>div{background:#0d141bd9;padding:.66em .96em}
 .benchInfo strong{font-size:1.55em;text-transform:uppercase;font-style:italic;line-height:1.1}
 .benchInfo span{display:block;color:#e3e5e6}
@@ -239,13 +249,13 @@ body:has(.angles [data-act="angle:4"][aria-pressed=true]) #layer{background:line
    finish is spelled out above the model and on each button's tooltip. */
 .liveries i,.paintDial i{color:var(--ink,#151920)}
 .garageInfo.fleet{align-items:flex-end;column-gap:1.75vw}
-.garageInfo.fleet h2{white-space:nowrap;font-size:clamp(28px,3.55vw,78px)}
+.garageInfo.fleet h2{white-space:nowrap;font-size:clamp(28px,3.55*var(--vw),78px)}
 .fleet .liveries{gap:clamp(3px,.39vw,8px);align-self:flex-end}
 .fleet .liveries button{padding:clamp(3px,.32vw,6px);position:relative}
-.fleet .liveries i{font-size:clamp(15px,1.58vw,31px);min-width:2.08em}
+.fleet .liveries i{font-size:clamp(15px,1.58*var(--vw),31px);min-width:2.08em}
 .fleet .liveries button span{display:none}
-.fleet .garageStats{gap:1.56vw;font-size:clamp(15px,1.68vw,35px);white-space:nowrap}
-.fleet .garageStats small{font-size:clamp(10px,1.03vw,20px)}
+.fleet .garageStats{gap:1.56vw;font-size:clamp(15px,1.68*var(--vw),35px);white-space:nowrap}
+.fleet .garageStats small{font-size:clamp(10px,1.03*var(--vw),20px)}
 @media(max-width:1070px){
   .fleet .garageStats span:nth-child(3){display:none}
   .fleet .liveries i{min-width:1.9em}
@@ -259,14 +269,14 @@ body:has(.angles [data-act="angle:4"][aria-pressed=true]) #layer{background:line
   .garageInfo.fleet>span{position:static}
   .fleet .liveries{position:static;align-self:center}
   .fleet .liveries button{padding:2px}
-  .fleet .liveries i{font-size:clamp(12px,3.1vw,17px)}
+  .fleet .liveries i{font-size:clamp(12px,3.1*var(--vw),17px)}
 }
 
 .angles:has([data-act="angle:8"][aria-pressed=true])+.garageInfo,
 .carPicker:has(+.angles [data-act="angle:8"][aria-pressed=true]){display:none}
 body:has(.angles [data-act="angle:8"][aria-pressed=true]) #layer{background:linear-gradient(0deg,#080b1090,transparent 11%,transparent 80%,#080b10a0)}
 @media(max-width:1210px){
-  .angles:has([data-act="angle:8"]){font-size:clamp(10px,1.15vw,14px)}
+  .angles:has([data-act="angle:8"]){font-size:clamp(10px,1.15*var(--vw),14px)}
 }
 
 /* Detail views leave the body unobstructed. Park the controls on the
@@ -280,7 +290,13 @@ body:has(.angles [data-detail][aria-pressed=true]) .liveryKeys{display:none}
 #paintReadout{width:11.5em;display:flex;align-items:center;gap:.61em;padding:0 .4em;white-space:nowrap;letter-spacing:.01em}
 #paintReadout i{font-size:1.35em}
 #paintReadout b{font:700 1.17em var(--display)}
+/* A lid and the doors both have a switch: make room beside the dial. */
+@media(max-width:1230px){
+  .garageKeys:has(#panelSwitch:not([hidden])):has(#doorSwitch:not([hidden])) .hint:nth-child(2){display:none}
+}
 @media(max-width:1020px){
+  .garageKeys:has(#panelSwitch:not([hidden])):has(#doorSwitch:not([hidden]))~.garageMouse{display:none}
+  .garageKeys:has(#panelSwitch:not([hidden])):has(#doorSwitch:not([hidden]))~.paintDial{left:auto;right:0;transform:none}
   .garageKeys{gap:1em}
   .paintDial{font-size:13px}
 }
@@ -294,11 +310,16 @@ body:has(.angles [data-detail][aria-pressed=true]) .liveryKeys{display:none}
   .garageKeys:has(#panelSwitch:not([hidden])) .hint:first-child{display:none}
   #paintReadout{width:10.5em}
 }
-body[data-screen=stages] .paintDial{
+body:is([data-screen=stages],[data-screen=cars]) .paintDial{
   display:flex;left:49.17%;right:auto;transform:translateX(-50%);
-  font-size:clamp(12px,1.04vw,20px);background:#121e28ed;
+  font-size:clamp(12px,1.04*var(--vw),20px);background:#121e28ed;
 }
-body[data-screen=stages] .paintDial button{width:4.15em;gap:.24em}
+body:is([data-screen=stages],[data-screen=cars]) .paintDial button{width:4.15em;gap:.24em}
+/* The car list has one hint more on the left. */
+body[data-screen=cars] .paintDial{left:54.5%}
+@media(max-width:1250px){
+  body[data-screen=cars] #footer:has(.paintDial) aside:first-child .hint:last-child{display:none}
+}
 .paintDial button:hover kbd,.paintDial button:focus-visible kbd{background:#ffdf80;border-color:#97691d}
 @media(max-width:1000px){
   #footer:has(.paintDial) aside:not(.garageKeys) .hint:last-child{display:none}
@@ -307,20 +328,25 @@ body[data-screen=stages] .paintDial button{width:4.15em;gap:.24em}
   #footer:has(.paintDial) aside:not(.garageKeys) span.hint{display:none}
 }
 @media(max-width:600px){
-  body[data-screen=stages] .paintDial kbd{display:none}
-  body[data-screen=stages] .paintDial button{width:2.5em}
-  body[data-screen=stages] #footer:has(.paintDial)>.hint{font-size:0}
-  body[data-screen=stages] #footer:has(.paintDial)>.hint svg{font-size:20px}
+  body:is([data-screen=stages],[data-screen=cars]) .paintDial kbd{display:none}
+  body:is([data-screen=stages],[data-screen=cars]) .paintDial button{width:2.5em}
+  body:is([data-screen=stages],[data-screen=cars]) #footer:has(.paintDial)>.hint{font-size:0}
+  body:is([data-screen=stages],[data-screen=cars]) #footer:has(.paintDial)>.hint svg{font-size:20px}
 }
 @media(max-width:410px){
-  body[data-screen=stages] .paintDial{position:static;transform:none;font-size:clamp(10px,3vw,12px)}
+  body:is([data-screen=stages],[data-screen=cars]) .paintDial{position:static;transform:none;font-size:clamp(10px,3*var(--vw),12px)}
 }
 
 /* Keep the expanded garage clear of the car, including a wide pickup
    and the inspection readout. Mirror the keyboard order on short screens. */
 .carPicker{top:20.9vh;gap:clamp(2px,.38vh,6px)}
-.carPicker button{font-size:clamp(13px,min(1.38vw,2.52vh),28px);width:9.55em;white-space:nowrap}
-.garageInfo.series h2{white-space:nowrap;font-size:clamp(28px,3.55vw,78px)}
+.carPicker button{font-size:clamp(13px,min(1.38*var(--vw),2.52*var(--vh)),28px);width:9.55em;white-space:nowrap}
+/* Nine or ten cars below the tabs still end above the engine readout. */
+@media(min-width:921px) and (min-aspect-ratio:1/1) and (min-height:521px){
+  body[data-screen=garage] .carPicker:has(button:nth-child(9)) button{padding-block:.12em}
+  body[data-screen=garage] .carPicker:has(button:nth-child(10)) button{padding-block:.06em}
+}
+.garageInfo.series h2{white-space:nowrap;font-size:clamp(28px,3.55*var(--vw),78px)}
 .series .liveries{gap:.35em}
 .series .liveries button{padding:.32em .53em .32em .32em;gap:.41em}
 @media(max-width:1460px){
@@ -328,12 +354,14 @@ body[data-screen=stages] .paintDial button{width:4.15em;gap:.24em}
   .series .liveries button span{display:none}
 }
 @media(max-width:1210px){
-  .garageInfo.series .garageStats{font-size:clamp(16px,1.92vw,26px)}
+  .garageInfo.series .garageStats{font-size:clamp(16px,1.92*var(--vw),26px)}
 }
 @media(max-width:920px),(max-aspect-ratio:1/1),(max-height:520px){
   .carPicker{display:flex;flex-direction:row;align-items:stretch;justify-content:center;left:50%;top:calc(16.5vh + 2.7rem);transform:translateX(-50%);white-space:nowrap;gap:2px}
-  .carPicker button{display:block;width:auto;padding:.45em .66em;font-size:clamp(12px,1.93vw,17px)}
+  .carPicker button{display:block;width:auto;padding:.45em .66em;font-size:clamp(12px,1.93*var(--vw),17px)}
   .carPicker small{display:none}
+  .carPicker{max-width:calc(100vw - 2*var(--edge));overflow:auto hidden;scrollbar-width:none;justify-content:safe center}
+  .carPicker button{flex:none}
   .angles{top:16.5vh}
   .garageInfo.series{justify-content:space-between}
   .garageStats{gap:1.26vw}
@@ -345,10 +373,10 @@ body[data-screen=stages] .paintDial button{width:4.15em;gap:.24em}
 }
 @media(max-width:640px){
   .carPicker{gap:1px}
-  .carPicker button{font-size:clamp(10px,2.4vw,14px);padding:.43em .4em;border-left:0}
-  .angles button{font-size:clamp(9px,2.1vw,12px);padding:.49em .34em}
+  .carPicker button{font-size:clamp(10px,2.4*var(--vw),14px);padding:.43em .4em;border-left:0}
+  .angles button{font-size:clamp(9px,2.1*var(--vw),12px);padding:.49em .34em}
   .garageInfo.series .liveries{position:static}
-  .garageInfo.series .garageStats{font-size:clamp(14px,3.28vw,19px)}
+  .garageInfo.series .garageStats{font-size:clamp(14px,3.28*var(--vw),19px)}
   .series .liveries{margin-top:.37em}
   .series .liveries i{font-size:17px}
 }

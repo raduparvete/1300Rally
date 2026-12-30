@@ -4,19 +4,21 @@ body[data-screen="results"] #layer{backdrop-filter:none;background:
 body[data-screen="results"] #footer{bottom:4.2vh;right:var(--edge)}
 #ui>.resultsPage{position:fixed;left:var(--edge);top:7.3vh;width:min(36.5vw,67vh);max-width:848px}
 .resultsPage header{margin:0 0 2.45vh}
-.resultsPage header p{font-size:clamp(12px,min(1.21vw,2.1vh),26px);margin-top:.65em;font-weight:600}
+.resultsPage header p{font-size:clamp(12px,min(1.21*var(--vw),2.1*var(--vh)),26px);margin-top:.65em;font-weight:600}
 .resultsPage .brand{margin-bottom:1.55vh}
-.resultsPage h2{white-space:nowrap;font-size:min(5.2vw,8.5vh)}
+.resultsPage h2{white-space:nowrap;font-size:min(5.2*var(--vw),8.5*var(--vh))}
 .resultScore{display:flex;align-items:center;gap:1.27em;line-height:1}
-.resultScore .resultTime{font-size:min(4.4vw,7.55vh)}
-.resultTag{font-weight:600;font-size:min(1.32vw,2.26vh);color:var(--white)}
+.resultScore .resultTime{font-size:min(4.4*var(--vw),7.55*var(--vh))}
+.resultTag{font-weight:600;font-size:min(1.32*var(--vw),2.26*var(--vh));color:var(--white)}
 .resultTag b{display:block;font:800 italic 1.49em/1.26 var(--display);font-variant-numeric:tabular-nums}
-/* Keep the actions at the same height when switching from six stages
+/* Keep the actions at the same height when switching from eight stages
    to three sectors. Both tables take part in intrinsic sizing. */
 .scoreTables{display:grid;align-items:start;margin:2.28vh 0 2.45vh}
 .scoreTables .splits{grid-area:1/1}
-.splits.legs tbody th{height:3.47vh}
-.splits{width:100%;border-collapse:collapse;text-align:right;font-size:min(1.26vw,2.19vh);font-variant-numeric:tabular-nums}
+.splits.legs tbody{line-height:1.2}
+.splits.legs tbody td{padding-block:0}
+.splits.legs tbody th{height:2.92vh}
+.splits{width:100%;border-collapse:collapse;text-align:right;font-size:min(1.26*var(--vw),2.19*var(--vh));font-variant-numeric:tabular-nums}
 .splits tr{border-bottom:1px solid #ffffff36}
 .splits th:first-child{text-align:left}
 .splits thead th{padding:0 0 .58em;color:#dce1de;font-size:.81em;font-weight:700;letter-spacing:.068em;text-transform:uppercase}
@@ -38,50 +40,55 @@ body[data-screen="results"] #footer{bottom:4.2vh;right:var(--edge)}
 }
 @media(max-height:650px) and (min-aspect-ratio:1.011/1){
   #ui>.resultsPage{top:4.7vh}
-  .resultsPage .options button{height:5.76vh;font-size:3.15vh}
+  .resultsPage .options button{height:5.76vh;font-size:calc(3.15*var(--vh))}
 }
 .finishStats{position:fixed;right:var(--edge);bottom:14.5vh;display:flex;align-items:center;gap:1em;
-  font:800 italic min(2.84vw,4.7vh)/1 var(--display);text-shadow:0 2px 6px #0007;font-variant-numeric:tabular-nums}
+  font:800 italic min(2.84*var(--vw),4.7*var(--vh))/1 var(--display);text-shadow:0 2px 6px #0007;font-variant-numeric:tabular-nums}
 .finishStats span{position:relative}
 .finishStats small{display:block;font:700 .45em/1.67 Barlow,sans-serif}
 .finishStats i{font-size:.52em;font-weight:600}
 .finishStats span+span:before{content:'';position:absolute;left:-.52em;top:.25em;height:1.5em;width:2px;background:#ffffff65;transform:skewX(-11deg)}
 #ui>.resultsPage{animation-name:enterCar}
 @media(min-aspect-ratio:2/1){
-  .resultsPage .brand{font-size:min(1.07rem,2.48vh)}
-  .splits{font-size:2.23vh}
+  .resultsPage .brand{font-size:min(1.07rem,2.48*var(--vh))}
+  .splits{font-size:calc(2.23*var(--vh))}
 }
 @media(max-aspect-ratio:1.34/1){
   #ui>.resultsPage{width:40.6vw}
-  .splits{font-size:1.53vw}
-  .resultTag{font-size:1.48vw}
+  .splits{font-size:calc(1.53*var(--vw))}
+  .resultTag{font-size:calc(1.48*var(--vw))}
 }
 @media(max-aspect-ratio:1.01/1){
   #ui>.resultsPage{top:4.4vh;right:var(--edge);width:auto}
   body[data-screen="results"] #layer{background:linear-gradient(180deg,#050c12d9,#050c1270 19%,transparent 30%,transparent 48%,#071015eb 65%)}
-  .resultsPage .brand{font-size:min(3vw,2vh)}
-  .resultsPage h2{font-size:min(9vw,6.6vh)}
-  .resultsPage header p,.resultTag{font-size:clamp(11px,min(3vw,2.08vh),22px)}
+  .resultsPage .brand{font-size:min(3*var(--vw),2*var(--vh))}
+  .resultsPage h2{font-size:min(9*var(--vw),6.6*var(--vh))}
+  .resultsPage header p,.resultTag{font-size:clamp(11px,min(3*var(--vw),2.08*var(--vh)),22px)}
   .resultsPage header{margin-bottom:1.06vh}
-  .resultScore .resultTime{font-size:min(8.5vw,5.55vh)}
+  .resultScore .resultTime{font-size:min(8.5*var(--vw),5.55*var(--vh))}
   .scoreTables{position:fixed;left:var(--edge);right:var(--edge);bottom:25.6vh;margin:0}
-  .splits{font-size:min(3.2vw,2.12vh)}
+  .splits{font-size:min(3.2*var(--vw),2.12*var(--vh))}
   .splits tbody th{height:4.58vh}
-  .splits.legs tbody th{height:3.12vh}
+  .splits.legs{font-size:min(3.2*var(--vw),1.9*var(--vh))}
+  .splits.legs tbody th{height:2.36vh}
   .resultsPage .options{position:fixed;left:var(--edge);right:var(--edge);bottom:11.6vh;display:grid;grid-template-columns:repeat(2,1fr);gap:.72vh 2.5vw}
-  .resultsPage .options button{min-width:0;width:100%;font-size:min(3.58vw,2.45vh);height:5.7vh}
-  .finishStats{bottom:50.2vh;font-size:min(5.3vw,4.7vh)}
+  .resultsPage .options button{min-width:0;width:100%;font-size:min(3.58*var(--vw),2.45*var(--vh));height:5.7vh}
+  .finishStats{bottom:50.2vh;font-size:min(5.3*var(--vw),4.7*var(--vh))}
   .finishStats small{font-size:.54em}
-  body[data-screen=results] #footer .hint{font-size:min(2.71vw,1.76vh)}
+  body[data-screen=results] #footer .hint{font-size:min(2.71*var(--vw),1.76*var(--vh))}
 }
 @media(max-width:550px){
   body[data-screen=results] #footer aside:first-child .hint:first-child{display:none}
+  body[data-screen=results] #footer:has([data-act=details]) aside:first-child{display:none}
+  body[data-screen=results] #footer:has([data-act=details]) aside:last-child{width:100%;justify-content:space-between}
 }
+/* What can still be changed before the next stage. */
+.nextLeg{position:fixed;right:var(--edge);top:15vh;display:grid;justify-items:end;gap:1.25vh;font-size:clamp(11px,min(1.16*var(--vw),2.1*var(--vh)),25px)}
+.nextLeg button{font-size:inherit;width:16.4em}
+html[lang=ro] .nextLeg button{width:21em}
 .legWeather{
-  position:fixed;right:var(--edge);top:15vh;
-  display:grid;grid-template-columns:1fr max-content;align-items:center;
-  gap:.28em 1.16em;text-align:right;font-size:clamp(11px,min(1.16vw,2.1vh),25px);
-  text-shadow:0 2px 6px #000b
+  position:relative;display:grid;grid-template-columns:1fr max-content;align-items:center;
+  gap:.28em 1.16em;text-align:right;white-space:nowrap;text-shadow:0 2px 6px #000b
 }
 .legWeather:before{
   content:'';position:absolute;inset:-1.6em -1em -1.6em -4em;z-index:-1;
@@ -89,16 +96,15 @@ body[data-screen="results"] #footer{bottom:4.2vh;right:var(--edge)}
 }
 .legWeather>span:first-child{font-weight:750}
 .legWeather>span:last-child{font-weight:600;color:#eeeede}
-.legWeather .forecastChoice{grid-row:1/3;grid-column:2;font-size:inherit;width:15.5em}
+.legWeather .forecastChoice{grid-row:1/3;grid-column:2}
 @media(max-aspect-ratio:1.3/1){
-  .legWeather{grid-template-columns:auto;text-align:center;gap:.45em;font-size:min(1.61vw,1.9vh)}
-  .legWeather .forecastChoice{grid-row:2;grid-column:1}
+  .nextLeg{font-size:min(1.61*var(--vw),1.9*var(--vh))}
+  .legWeather{grid-template-columns:max-content max-content;justify-content:end;gap:.5em 1em}
+  .legWeather .forecastChoice{grid-row:2;grid-column:1/3;justify-self:end}
 }
 @media(max-aspect-ratio:1.01/1){
-  .legWeather{top:29vh;font-size:2.55vw;right:var(--edge)}
-  .legWeather .forecastChoice{height:4.55vh}
-}
-@media(max-width:550px){
-  body[data-screen=results] #footer:has([data-act=details]) aside:first-child{display:none}
-  body[data-screen=results] #footer:has([data-act=details]) aside:last-child{width:100%;justify-content:space-between}
+  .nextLeg{left:var(--edge);top:27vh;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;justify-items:stretch;gap:0 2vw;font-size:min(2.55*var(--vw),1.6*var(--vh))}
+  .nextLeg button,html[lang=ro] .nextLeg button{width:100%;height:4.55vh}
+  html[lang=ro] .nextLeg{font-size:min(2.24*var(--vw),1.5*var(--vh))}
+  .legWeather{justify-content:start}
 }

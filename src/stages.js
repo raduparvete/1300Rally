@@ -1,4 +1,10 @@
 import {liaison} from './liaison.js'
+import {isGravel,seams} from './surfaces.js'
+import {surveyedRoad} from './surveyedRoad.js'
+import {route as sighisoara} from './route/sighisoara.js'
+import {route as vidraru} from './route/vidraru.js'
+import {route as costila} from './route/costila.js'
+import {route as poiana} from './route/poiana.js'
 const rad = Math.PI / 180
 const fields = ['x','y','z','slope','bank','heading','curvature']
 export const clamp = (x, lo, hi) => Math.min(hi,Math.max(lo,x))
@@ -60,7 +66,7 @@ const data = [
     id:'bicaz', recordsId:'bicaz-r1', name:'Cheile Bicazului', sign:'Bicaz',
     region:'Hășmaș • Eastern Carpathians', width:6.62, surface:'asphalt',
     bearing:-7,grade:-.031,startAltitude:926,waves:[[.57,87,.67],[.17,42,0],[.052,12,.54]],
-    gallery:[331,399], bridge:[1948,1969],
+    gallery:[331,399], tunnel:true, bridge:[1948,1969],
     // A portal cut into the spur above the three descending serpentines.
     // The river changes bank beneath the straight at the stone bridge.
     descent:[262,1075,.045],
@@ -105,12 +111,62 @@ const data = [
       [46,101,-57,-.29],[14,78,11],[68,72,-31,.37],[141,96,42],
       [28,59,12],[18,87,-52,.32],[32,86,17,-.37],[69,69,-4]
     ]
+  },
+  {
+    // The real streets, from the old oaks at Breite down to the town, up
+    // through the citadel and out along the main street to the river. The
+    // splits fall where the gravel ends and below the Tailors' Tower.
+    id:'sighisoara', recordsId:'sighisoara-r1', name:'Sighișoara', sign:'Sighișoara',
+    region:'Sighișoara • Mureș County', width:5.2, surface:'mixed', winter:true,
+    startAltitude:sighisoara.altitude, splits:[1751,3036], survey:sighisoara
+  },
+  {
+    // The real DN7C, up the side gorge below the dam, through two tunnels
+    // onto the crest and out along the lake. The first split falls in the
+    // climb after the hairpin, the second before the tunnel to the dam.
+    id:'vidraru', recordsId:'vidraru-r1', name:'Vidraru', sign:'Vidraru',
+    region:'Vidraru • Argeș County', width:6.3, surface:'asphalt',
+    startAltitude:vidraru.altitude, splits:[1262,2486], survey:vidraru
+  },
+  // The hillclimbs. They are driven on their own, never in the full rally.
+  {
+    // The service road of the relay station on Coștila, from the cable car
+    // past Babele and the Sphinx. The splits fall where it leaves the
+    // plateau path and on the shelf above the second pair of hairpins.
+    id:'costila', recordsId:'costila-r1', name:'Coștila', sign:'Vf. Coștila', hillclimb:true,
+    region:'Babele • Bucegi Mountains', width:5, surface:'gravel',
+    startAltitude:costila.altitude, splits:[1700,3440], survey:costila
+  },
+  {
+    // The championship course on the DN1E, out of Brașov and up through the
+    // forest. The splits fall below the Belvedere and before the last climb.
+    id:'poiana', recordsId:'poiana-r1', name:'Drumul Poienii', sign:'Poiana Brașov', hillclimb:true,
+    region:'Brașov • Postăvaru Mountains', width:6.9, surface:'asphalt',
+    startAltitude:poiana.altitude, splits:[1640,3380], survey:poiana
   }
 ]
 // Fixed locations make a clean line repeatable in both time trial and rally.
 // Each patch describes the same ellipse to the tyre and the road renderer.
 function damage(def,length) {
   const sections={
+    costila:[[26,.7],[88,.83],[173,-1.1],[267,.93],[350,-.94],[414,.69],[509,-.71],[607,1.35],[727,-.76],[799,1.35],
+      [873,1.12],[952,-.93],[1047,-1.23],[1142,1.53],[1244,-1.45],[1325,1.06],[1423,-1.17],[1495,.77],[1578,-1.13],[1652,-1.25],
+      [1717,-.71],[1830,.71],[1911,-.82],[2027,1.44],[2109,-.8],[2178,.71],[2273,-.82],[2342,1.41],[2430,-1.33],[2506,1.48],
+      [2610,-1.17],[2702,.67],[2775,-.77],[2885,.76],[2997,1.18],[3053,-1.21],[3151,1.51],[3231,.72],[3319,-.95],[3420,.89],
+      [3530,.88],[3629,-1.59],[3736,.68],[3832,-1.42],[3911,.82],[4017,.69],[4133,-1.17],[4223,1.24],[4281,1.56],[4398,.7],
+      [4507,.84],[4595,-1.37],[4687,.8],[4761,-.88]],
+    poiana:[[29,2.21],[242,-2.05],[446,.69],[663,-1.79],[850,-.84],[959,-.67],[1102,-.83],[1269,1.62],[1442,-1.15],[1573,.74],
+      [1784,-.77],[2006,1.52],[2181,-1.89],[2325,.94],[2519,-1.63],[2693,.79],[2844,-.77],[3071,.89],[3224,-.91],[3344,1.06],
+      [3495,.68],[3645,-1.21],[3763,-1.83],[3971,-.73],[4123,.8],[4229,-1.35],[4437,.83],[4666,.7],[4886,-1.07]],
+    vidraru:[[23,-.81],[96,1.64],[171,-1.92],[242,.77],[331,-.66],[402,1.88],[487,-1.41],[566,.92],[648,-2.07],[733,1.21],
+      [829,-.74],[884,1.72],[1004,-1.18],[1087,.83],[1163,-1.97],[1249,1.46],[1337,-.69],[1418,2.04],[1487,-1.27],
+      [1662,.88],[1744,-1.79],[1813,1.13],[2119,-1.52],[2187,.71],[2268,1.93],[2354,-.94],[2437,-1.81],[2531,1.08],
+      [3042,-1.36],[3126,.84],[3208,1.97],[3297,-.72],[3384,-1.68],[3466,1.31],[3549,-.89],[3628,1.76],[3717,-1.98],
+      [3803,.67],[3871,-1.14]],
+    sighisoara:[[14,-.72],[27,.86],[41,-.83],[104,.71],[189,-1.37],[263,.92],[338,-.61],[427,1.21],[512,-1.04],[604,.77],[688,-.88],
+      [779,1.33],[861,-.69],[934,.81],[1017,-1.16],[1063,.74],[1171,-.93],[1238,1.12],[1311,-.72],[1402,.86],
+      [1487,-1.28],[1559,.67],[1631,-.79],[1702,1.04],[1841,-1.31],[2077,1.42],[2188,-.94],[2343,1.17],
+      [3528,-1.36],[3617,1.52],[3714,-1.09]],
     transalpina:[[33,-.72],[123,.75],[226,-.95],[367,-2.36],[481,1.24],[620,-.67],[713,2.38],
       [902,-1.89],[1050,.61],[1147,1.86],[1283,-1.67],[1396,-.91],[1503,2.1],[1672,-.63],
       [1821,-1.25],[1914,.94],[2072,-2.23],[2212,.76],[2281,-.82],[2407,1.87],[2576,-1.5],
@@ -138,7 +194,7 @@ function damage(def,length) {
   let state=length
   const next=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
   for(const [s,d] of sections[def.id]){
-    const gravel=def.surface==='gravel'
+    const gravel=isGravel(def,s)
     patches.push({s,d,a:.29+next()*.29,b:.36+next()*(gravel?.52:.32),depth:.046+next()*(gravel?.055:.035)})
     if(next()<.49)patches.push({s:s+1.6+next()*2.2,d:d*(.38+next()*.61),a:.21+.15*next(),b:.25+.2*next(),depth:.025+.03*next()})
   }
@@ -183,7 +239,12 @@ function compile(def,index) {
     points.push({x,y:height(i),z,s:i,heading,slope,bank:-curvature*1.35,curvature})
   }
   const entry=liaison(def.id,points[0],-1),exit=liaison(def.id,points[length],1)
-  function sample(d) {
+  const elevation=Math.round(height(length))
+  return {...def,joints:def.bridge,number:index+1,length,points,notes,sample:sampler(points,entry,exit),elevation,potholes:damage(def,length),splits:def.splits??[Math.round(length*.33), Math.round(length*.68)]}
+}
+function sampler(points,entry,exit){
+  const length=points.length-1
+  return function sample(d) {
     const line=d<0?entry:d>length?exit:points
     const distance=d<0?-d:d>length?d-length:d
     const i=Math.min(Math.floor(distance),line.length-2)
@@ -191,10 +252,25 @@ function compile(def,index) {
     for(const k of fields)p[k]=mix(a[k],b[k],distance-i)
     return p
   }
-  const elevation=Math.round(height(length))
-  return {...def,number:index+1,length,points,notes,sample,elevation,potholes:damage(def,length),splits:def.splits??[Math.round(length*.33), Math.round(length*.68)]}
 }
-export const stages=data.map(compile)
+function compileSurvey({survey,...def},index){
+  const {points,entry,exit,notes,room,length}=surveyedRoad(survey)
+  const {sections,passages,tunnels,bridges,dam}=survey
+  const track={...def,number:index+1,length,points,notes,sample:sampler(points,entry,exit),room,
+    sections,seams:sections&&seams(sections),passages,tunnels,elevation:Math.round(points[length].y)}
+  // The crest of the dam and the small bridges carry the road clear of the ground.
+  // Kerbs and parapets go on over solid rock at both ends of the crest.
+  if(dam)Object.assign(track,{dam,spans:[...bridges,dam],decks:[...bridges,{from:dam.crest[0],to:dam.crest[1]}],
+    joints:[...bridges,dam].flatMap(b=>[b.from,b.to])})
+  track.potholes=damage(track,length)
+  return track
+}
+// The rally and the hillclimbs are numbered separately.
+export const stages=data.map((def,i)=>{
+  const index=data.slice(0,i).filter(d=>!d.hillclimb===!def.hillclimb).length
+  return def.survey?compileSurvey(def,index):compile(def,index)
+})
+export const rallyStages=stages.filter(t=>!t.hillclimb)
 export function stagePoint(track,s,offset=0,lift=0){
   const p=track.sample(s)
   p.x+=Math.cos(p.heading)*offset

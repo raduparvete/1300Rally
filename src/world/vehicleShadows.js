@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {sunVector} from '../climate.js'
 import {parts} from '../parts.js'
-import {inset} from '../hubs.js'
+import {inset,sectionOf} from '../hubs.js'
 import {wheelPose} from '../wheelDebris.js'
 
 const freeBudget=4,panelBudget=8
@@ -62,7 +62,7 @@ export function shadowShape(spec,box,shape,cabin,tyres){
   shape.set(spec.halfWidth,spec.halfLength,centre,box?box.y-.14:1.43)
   cabin.set(spec.pickup?-.4:spec.estate?.45:.11,
     spec.pickup?.63:spec.estate?1.32:spec.rearEngine?.88:.99)
-  tyres.set(spec.track/2,spec.wheelbase/2,1/(spec.tyreWidth*.5+.106),.76/spec.wheelRadius)
+  tyres.set(spec.track/2,spec.wheelbase/2,1/((sectionOf(spec,true)+sectionOf(spec,false))*.25+.106),.76/spec.wheelRadius)
 }
 
 export function shadowUniforms(track){

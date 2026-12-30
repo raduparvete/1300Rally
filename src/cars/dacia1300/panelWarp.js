@@ -4,6 +4,8 @@ import {breakSweep} from './breakProfile.js'
 import {clamp} from './extSurface.js'
 
 export function panelWarp(shape,estate){
+  // The Logan's panels are cut from a finished skin.
+  if(shape?.logan)return ()=>{}
   // The bonnet and the grille wrap around the front corners. Below the
   // bumper both valances turn back toward the wheels. Warp the matching
   // trim along the same sections, transforming normals by the inverse slope.

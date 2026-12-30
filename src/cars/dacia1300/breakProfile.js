@@ -9,8 +9,8 @@ export const breakHinge=[0,1.392,1.714]
 export const loadBay={front:-.805,back:1.984,width:1.347,listener:[-.32,.04],axle:[.656,1.2205]}
 export const breakSweep=(x,y)=>-.046*x*x+.057*(Math.min(y,.79)-.74)-.23*Math.max(0,.405-y)
 export const clusters={
-  stop:[.695,.61,breakTail+.044],
-  tail:[.695,.546,breakTail+.044],
+  stop:[.6706,.632,breakTail+.043],
+  tail:[.673,.573,breakTail+.041],
   reverse:[.387,.594,breakTail+.058]
 }
 export const breakLights=Object.fromEntries(Object.entries(clusters).map(([name,[x,y,z]])=>

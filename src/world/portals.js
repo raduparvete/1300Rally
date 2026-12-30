@@ -16,7 +16,7 @@ function lining(w){
   const frame=new T.Matrix4().makeRotationY(-p.heading)
   frame.setPosition(p.x,p.y,p.z).invert()
   const mat=masonry(w,'marble_cliff_06')
-  mat.normalMap=w.texture('/ground/marble_cliff_06_nor_gl.webp',true)
+  mat.normalMap=w.texture('/ground/marble_cliff_06_nor_gl.ktx2',true)
   mat.normalScale.set(.9,.9)
   // Portal skylight falls off along the tunnel. Keep the lamp projection
   // separate so the headlights still work at the centre of the passage.

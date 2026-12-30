@@ -218,12 +218,12 @@ export function highlandMaterials(w){
   crag.flipY=false
   return {
     cirques:{value:crag},
-    crevices:{value:w.texture('/ground/marble_cliff_02_diff.webp')},
-    crevicesN:{value:w.texture('/ground/marble_cliff_02_nor_gl.webp',true)},
-    terraces:{value:w.texture('/ground/aerial_rocks_02_diff.webp')},
-    heath:{value:w.texture('/ground/aerial_rocks_04_diff.webp')},
-    heathN:{value:w.texture('/ground/aerial_rocks_04_nor_gl.webp',true)},
-    veins:{value:w.texture('/ground/rock_face_diff.webp')},
+    crevices:{value:w.texture('/ground/marble_cliff_02_diff.ktx2')},
+    crevicesN:{value:w.texture('/ground/marble_cliff_02_nor_gl.ktx2',true)},
+    terraces:{value:w.texture('/ground/aerial_rocks_02_diff.ktx2')},
+    heath:{value:w.texture('/ground/aerial_rocks_04_diff.ktx2')},
+    heathN:{value:w.texture('/ground/aerial_rocks_04_nor_gl.ktx2',true)},
+    veins:{value:w.texture('/ground/rock_face_diff.ktx2')},
   }
 }
 export function shadeHighlands(shader,w,textures){

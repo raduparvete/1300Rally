@@ -64,7 +64,7 @@ function cage(b,m,p,rival){
   // Tie the rear cell into the actual main hoop and wheel towers.
   // Use the crush model's brace station so the roof can fold around it.
   const {hoop,brace}=panelFrame(p,m.estate,true)
-  const high=p?.sport?1.206:1.248,width=p?.eleven?.507:.542
+  const high=p?.sport?1.159:1.248,width=p?.eleven?.507:.542
   const low=m.estate?.719:.894
   const corner=s=>[s*width,high,brace]
   // The estate ties forward to the tops of the wheel tubs. Behind that
@@ -136,9 +136,11 @@ export function luggageKit(entry,p,m,shell,mould=batch){
   const revealMounts=fitAprons(entry,p,m,shell,rival?mould:null)
   // The gutter is spot-welded to the shell. Apply the same forming die
   // and dent field as the outer panel, separately from the tubular guards.
+  // The Maxi has its engine there instead of a boot.
   let well,pressWell
-  if(!m.estate&&!p?.pickup){
+  if(!m.estate&&!p?.pickup&&p?.engineAt!=='middle'){
     const coat=rival?m:{...m,ivory:material('Inner wing enamel',entry?.colour??m.ivory.color,.48,.12,{vertexColors:true})}
+    if(p?.logan&&!rival)coat.felt=material('Boot felt',0x26282a,.97,0,{vertexColors:true})
     const b=rival?mould('Spare wheel well',coat):batch('Spare wheel well',.049)
     const gear=rival?mould('Strapped spare',coat):batch('Strapped spare')
     const seat=luggageWell(b,gear,coat,p,rival,entry)

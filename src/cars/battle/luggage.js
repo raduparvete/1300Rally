@@ -3,6 +3,8 @@ import {deckSeam,panelY,windscreen} from '../dacia1300/extBody.js'
 import {mix,seq,tau,smooth} from '../dacia1300/extSurface.js'
 import {pressParts} from '../dacia1300/deformation.js'
 import {spareCentre} from './wheels.js'
+import {loganBoot} from '../logan/boot.js'
+import {noseLoad} from '../wild/coasta/road.js'
 
 const sides=[-1,1]
 
@@ -74,13 +76,14 @@ export function serviceTools(b,m,x,y,z,front){
 // sill rolls inward at the lamp rail and steps round the fuel filler.
 // It must stay behind the pressed registration pocket even under load.
 export function luggageWell(b,gear,m,p,compact=false,entry){
+  if(p?.logan)return loganBoot(b,gear,m,compact,entry,spare)
   const front=!!p?.eleven,sport=!!p?.sport,sign=front?-1:1
   const stop=front?p.nose:(p?.tail??2.172)
   const half=z=>front?.59:sport?p.boot[0]:deckSeam(z)
   const cap=(x,z)=>p?p.top(z,x):panelY(x,z)
-  const base=x=>front?p.bonnet[1]:p?p.windscreen(1,x/p.ledge(p.back[0]),0)[2]:windscreen(1,x/.714,0)[2]
-  const depth=front?.54:sport?.547:.54
-  const lip=front?.686:sport?.776:.705
+  const base=x=>front?p.hoodEdge(x):p?p.lidEdge(x/p.ledge(p.back[0]))+.003:windscreen(1,x/.714,0)[2]
+  const depth=front?.54:sport?.497:.54
+  const lip=front?.686:sport?.703:.705
   const z0=base(0)-sign*.04,z1=stop-sign*.068
   const z=front?-1.298:sport?1.686:1.79
   // The 1100 carries the spare between the front wheelhouses. Press
@@ -165,19 +168,20 @@ export function luggageWell(b,gear,m,p,compact=false,entry){
     gear.rod(m.trim,[.041+s*.108,depth+.017,z-.234],[.041+s*.108,depth+.017,z+.234],.006)
   }
   const radius=front?.25:sport?.252:.267
-  spare(gear,m,.041,depth+.012,z,radius,compact,entry)
+  if(p?.wild)noseLoad(gear,m,.041,depth+.012,z)
+  else spare(gear,m,.041,depth+.012,z,radius,compact,entry)
   serviceTools(b,m,-.364,depth+(front?.145:.012),z,front)
   return {z,depth,sign,radius,stop,lip}
 }
 
 // Bake the occlusion of the folded joints, tools and spare into the
 // interior paint. The same colours work in shade, rain and sun.
-function shadowPaint(well,m,{depth,z}){
+function shadowPaint(well,m,{depth,z,light:shade}){
   for(const mesh of well.children){
     const g=mesh.geometry,points=g.attributes.position
     let c=g.attributes.color
     if(!c){
-      if(mesh.material!==m.ivory)continue
+      if(mesh.material!==m.ivory&&mesh.material!==m.felt)continue
       c=new BufferAttribute(new Uint8Array(3*points.count).fill(255),3,true)
       g.setAttribute('color',c)
     }
@@ -187,7 +191,7 @@ function shadowPaint(well,m,{depth,z}){
       const tool=(1-smooth((Math.abs(Math.abs(x+.021)-.343)-.052)/.064))*(1-smooth((Math.abs(d)-.15)/.081))
       const edges=Math.min(.59-Math.abs(x),.303-Math.abs(d))
       const cavity=.32+.68*smooth((edges+.077)/.191)
-      const light=mix(cavity*(.13+.87*(1-tyre)*(1-tool)),.86,smooth(h/.304))
+      const light=shade?shade(points.getX(i),points.getY(i),points.getZ(i)):mix(cavity*(.13+.87*(1-tyre)*(1-tool)),.86,smooth(h/.304))
       c.setXYZ(i,light*c.getX(i),light*c.getY(i),light*c.getZ(i))
     }
   }

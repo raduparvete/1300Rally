@@ -9,6 +9,7 @@ import {batch} from '../dacia1300/extSurface.js'
 import {pressParts} from '../dacia1300/deformation.js'
 import {deck} from '../dacia1300/extPaint.js'
 import {onScreen} from '../dacia1300/linkage.js'
+import {lidTurn} from '../dacia1300/attachments.js'
 
 // Near pass for the long-door coupé, 1100 and single cab. Keep the
 // moving panel, wings and scuttle in the exterior's rest coordinates.
@@ -27,7 +28,7 @@ export function forwardView(assembly,m,entry){
   const dark=m.seam.clone()
   dark.side=DoubleSide
   const body=batch('Fixed front wings'),door=batch('Moving front panel')
-  const mat={deck:colour,ivory:colour,grille:dark,seals:dark,rubber:dark}
+  const mat={deck:colour,ivory:colour,grille:dark,seals:dark,rubber:dark,arch:dark,slats:m.graphite}
   pressDeck(body,door,mat,p,-1,true)
   if(entry.battle)fittings(door,{grille:dark,slats:m.graphite,trim:m.metal},entry,p)
   if(p.raid)bonnetPins(door,{rubber:dark,steel:dark,trim:m.metal},p)
@@ -41,7 +42,8 @@ export function forwardView(assembly,m,entry){
   const crease=pressParts(parts,1,entry)
   const pivot=new Group()
   pivot.name='Cabin bonnet hinge'
-  pivot.position.set(0,p.bonnet[3],p.bonnet[2])
+  if(p.bonnetHinge)pivot.position.set(0,p.bonnetHinge[1],p.bonnetHinge[0])
+  else pivot.position.set(0,p.bonnet[3],p.bonnet[2])
   lid.position.copy(pivot.position).negate()
   pivot.add(lid)
   assembly.add(wings,pivot)
@@ -52,7 +54,7 @@ export function forwardView(assembly,m,entry){
   assembly.scale.set(width,1,stretch)
   return c=>{
     crease(c)
-    pivot.rotation.x=-(c?.lid||0)
+    pivot.rotation.x=lidTurn(p)*(c?.lid||0)
     pivot.visible=!(c?.missing&released.bonnet)
   }
 }

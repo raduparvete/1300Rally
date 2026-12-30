@@ -8,6 +8,13 @@ Data source: Objaverse, released under the Open Data Commons Attribution License
 https://huggingface.co/datasets/allenai/objaverse
 https://opendatacommons.org/licenses/by/1-0/
 
+Dacia 1300, 1300 Break, 1410 Sport, 1100 S, 1304 Papuc and 1304 R
+Apart from the sections named above, bodies, doors and cabins are original 3D work, checked against a dimensioned drawing and three models. Neither mesh nor texture of these models is distributed.
+Dimensions Renault 12 / Dacia 1300 by Simiprof, CC0 1.0 — https://commons.wikimedia.org/wiki/File:Renault_12_dimensions.jpg
+Dacia 1300 HighPoly Model by solid3DDD, CC BY 4.0 — https://sketchfab.com/3d-models/dacia-1300-highpoly-model-b9c72e6667024d4a97e56d90f3298741
+Dacia 1410 Sport by Valentin N, CC BY-SA 4.0 — https://sketchfab.com/3d-models/dacia-1410-sport-94f868bfea2d4c039d77b63fc66cc7fe
+Renault 8 GORDINI by Configcars / maxipub, CC BY 4.0 — https://sketchfab.com/3d-models/renault-8-gordini-c3f7a7aae0d64f4facb0464c6fbea279
+
 Dacia 1300 Break
 Original 3D coachwork, cargo, rally and road finishes. Reference photographs are not distributed.
 1976 estate and colour history — https://daciarosie.ro/colectie/dacia76/
@@ -20,3 +27,21 @@ Custom in-game livery inspired by the brewery's otter, colours and Văcărești 
 Original otter illustration (delta-otter.webp) generated with OpenAI ImageGen for 1300Rally.
 The lettering, reeds, rack, webbing and keg models are original game artwork. No sponsorship is implied.
 Stainless keg construction reference — https://redwoodstainless.com/products/euro-standard-kegs-10l-20l-30l-50l-us-standard-beer-kegs-stainless-steel-stackable-detailed-specifications
+
+Dacia Logan 1.6 MPI and Logan Cupa
+Original 3D bodywork, cabin, wheels, liveries and lettering. See src/cars/logan.
+Proportions measured from two models under Creative Commons Attribution 4.0 International. Neither mesh nor texture is distributed.
+Renault Logan 2004 by Denis Petrushin — https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c
+logan scan by Amir_hmi — https://sketchfab.com/3d-models/logan-scan-1309bf12d1264d5d890633f52e4361af
+Dimensioned views — https://www.renaultbook.ru/Logan/1_p/main/structure/obschie-svedeniya-ob-avtomobile
+Rules of the one-make cup — https://cupadacia.ro/wp-content/uploads/2020/07/Cupa-DACIA-2020-REGULAMENT-TEHNIC.pdf
+The paint schemes, crew names and event of the rally car are fictional. No sponsorship is implied.
+
+Dacia 1410 Maxi, 1300 Break Lup, 1304 Vârf and 1100 S Coastă
+Fictional cars. Their added bodywork, engines, cabins, wheels, liveries and lettering are original 3D work. See src/cars/wild.
+They stand on the bodies of the 1410 Sport, 1300 Break, 1304 and 1100 S, with the sources named above.
+Renault 5 Turbo, engine behind the seats — https://en.wikipedia.org/wiki/Renault_5_Turbo
+Clio RS engine — https://www.auto-data.net/en/renault-clio-iii-phase-i-3-door-rs-2.0-16v-197hp-25037
+Mégane RS 275 Trophy engine — https://www.ultimatecarpage.com/spec/5898/Renault-Megane-R.S.-275-Trophy.html
+Alpine A110 1800 Group 4 engine — https://www.topspeed.com/cars/renault/1974-renault-alpine-a110-1800-group-4-works-ar183330.html
+Radiator in the nose of a rear-engined saloon — https://www.supercars.net/blog/1964-fiat-abarth-1000-berlina-corsa

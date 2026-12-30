@@ -1,3 +1,4 @@
+import {tr,decimal} from './language.js'
 import {flag,icon} from './icons.js'
 import {clamp} from './stages.js'
 import {time} from './timing.js'
@@ -7,25 +8,26 @@ import {activeMoment,replayReader,ticksPerSecond} from './replay.js'
 import {saveFrame} from './photo.js'
 import {ClipDesk} from './clipDesk.js'
 import {saveChase} from './chaseClearance.js'
+import {momentText} from './momentText.js'
 
 const cameras=[...views,'Director']
 const rates=[.25,.5,1,1.5,2]
 const director=cameras.length-1
 const seekDistance=5*ticksPerSecond
 const number=t=>time(t/ticksPerSecond).slice(0,-1)
-const button=(code,art,title)=>`<button data-act="tape:${code}" title="${title}" aria-label="${title}">${icon(art)}</button>`
+const button=(code,art,title)=>`<button data-act="tape:${code}" title="${tr(title)}" aria-label="${tr(title)}">${icon(art)}</button>`
 
 export function replayFooter(){
   return `<aside>
-    <button class="hint" data-act="back"><kbd>Esc</kbd> Back</button>
-    <span class="hint"><kbd>Space</kbd> Play / pause</span>
-    <span class="hint"><kbd>Shift</kbd> + <kbd>←</kbd><kbd>→</kbd> Frame</span>
+    <button class="hint" data-act="back"><kbd>Esc</kbd> ${tr('Back')}</button>
+    <span class="hint"><kbd>Space</kbd> ${tr('Play / pause')}</span>
+    <span class="hint"><kbd>Shift</kbd> + <kbd>←</kbd><kbd>→</kbd> ${tr('Frame')}</span>
   </aside><aside>
-    <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Speed</span>
-    <button class="hint" data-act="tape:KeyC"><kbd>C</kbd> Camera</button>
-    <button class="hint" data-act="tape:KeyH"><kbd>H</kbd> Hide</button>
-    <button class="hint" data-act="tape:KeyK"><kbd>K</kbd> Photo</button>
-    <button class="hint" data-act="tape:KeyV"><kbd>V</kbd> Save clip</button>
+    <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> ${tr('Speed')}</span>
+    <button class="hint" data-act="tape:KeyC"><kbd>C</kbd> ${tr('Camera')}</button>
+    <button class="hint" data-act="tape:KeyH"><kbd>H</kbd> ${tr('Hide')}</button>
+    <button class="hint" data-act="tape:KeyK"><kbd>K</kbd> ${tr('Photo')}</button>
+    <button class="hint" data-act="tape:KeyV"><kbd>V</kbd> ${tr('Save clip')}</button>
   </aside>`
 }
 
@@ -36,24 +38,24 @@ function markers(tape){
     const crossings=tape.entries[tape.seat].crossings
     for(let i=1;i<crossings.length;i++){
       const tick=Math.round(crossings[i]*ticksPerSecond)
-      if(tick>tape.start&&tick<=tape.tick)marks.push([tick,'Lap '+i])
+      if(tick>tape.start&&tick<=tape.tick)marks.push([tick,tr('Lap')+' '+i])
     }
   }else for(const [index,s] of track.splits.entries()){
     const mark=tape.trace.find(p=>p.s>=s)
-    if(mark&&mark.tick>tape.start)marks.push([mark.tick,'Split '+(index+1)])
+    if(mark&&mark.tick>tape.start)marks.push([mark.tick,tr('Split {n}',{n:index+1})])
   }
-  if(tape.resultTick>tape.start)marks.push([tape.resultTick,tape.retired?'Retirement':'Finish'])
-  for(const tick of tape.cuts)if(tick>tape.start)marks.push([tick,'Recovery'])
-  return marks.map(([tick,label])=>{
+  if(tape.resultTick>tape.start)marks.push([tape.resultTick,tr(tape.retired?'Retirement':'Finish')])
+  for(const tick of tape.cuts)if(tick>tape.start)marks.push([tick,tr('Recovery'),true])
+  return marks.map(([tick,label,recovered])=>{
     const f=100*(tick-tape.start)/(tape.tick-tape.start)
-    return `<i class="${label==='Recovery'?'recovered':'sector'}" title="${label}" style="left:${f}%"></i>`
+    return `<i class="${recovered?'recovered':'sector'}" title="${label}" style="left:${f}%"></i>`
   }).join('')
 }
 
 function momentPins({moments,tape}){
   return moments.map(({label,tick},i)=>{
     const f=100*(tick-tape.start)/(tape.tick-tape.start)
-    const text=label+' at '+number(tick)
+    const text=tr('{moment} at {time}',{moment:momentText(label),time:number(tick)})
     return `<button data-act="tape:moment-${i}" class="momentPin" style="left:${f}%" aria-label="${text}"
       data-edge="${f<18?'start':f>82?'end':'middle'}"></button>`
   }).join('')
@@ -61,9 +63,9 @@ function momentPins({moments,tape}){
 function momentControls(moments){
   if(!moments.length)return ''
   return `<div class="momentControls">
-    <button data-act="tape:KeyJ" aria-label="Previous moment (J)" title="Previous moment (J)">${icon('left')}<kbd>J</kbd></button>
-    <span>Moments</span>
-    <button data-act="tape:KeyL" aria-label="Next moment (L)" title="Next moment (L)"><kbd>L</kbd>${icon('right')}</button>
+    <button data-act="tape:KeyJ" aria-label="${tr('Previous moment (J)')}" title="${tr('Previous moment (J)')}">${icon('left')}<kbd>J</kbd></button>
+    <span>${tr('Moments')}</span>
+    <button data-act="tape:KeyL" aria-label="${tr('Next moment (L)')}" title="${tr('Next moment (L)')}"><kbd>L</kbd>${icon('right')}</button>
   </div>`
 }
 
@@ -71,8 +73,8 @@ export function replayScreen(session,stageIndex){
   const {tape,vehicle}=session
   return `<section class="replay">
     <div class="replayHeader">
-      <h2>Replay</h2>
-      <p>${flag} ${tape.battle?'Rally battle':stageNumber(stageIndex)} · ${vehicle.track.name}</p>
+      <h2>${tr('Replay')}</h2>
+      <p>${flag} ${tape.battle?tr('Rally battle'):stageNumber(stageIndex)} · ${vehicle.track.name}</p>
       <span class="replaySpeed"></span>
       <span class="momentLabel"></span>
     </div>
@@ -80,7 +82,7 @@ export function replayScreen(session,stageIndex){
     <div class="transport">
       <div class="scrub">
         <div class="scrubLine">${markers(tape)}</div>
-        <input aria-label="Replay position" type="range" min="${tape.start}" max="${tape.tick}" value="${session.tick}" step="1">
+        <input aria-label="${tr('Replay position')}" type="range" min="${tape.start}" max="${tape.tick}" value="${session.tick}" step="1">
         ${momentPins(session)}
       </div>
       <div class="playback">
@@ -90,9 +92,9 @@ export function replayScreen(session,stageIndex){
         ${button('ArrowRight','plusFive','Forward five seconds (→)')}
         <span class="replayTime"><b></b> / ${number(tape.tick)}</span>
         ${momentControls(session.moments)}
-        <button data-act="tape:rate" class="rate" title="Change playback speed (↑ ↓)"></button>
-        <button data-act="tape:KeyC" class="switchLens" title="Change camera (C or 1–5)">${icon('movie')} <b></b></button>
-        <button class="gold" data-act="photo" title="Open photo mode (O)"><span>${icon('camera')} Photo mode</span></button>
+        <button data-act="tape:rate" class="rate" title="${tr('Change playback speed (↑ ↓)')}"></button>
+        <button data-act="tape:KeyC" class="switchLens" title="${tr('Change camera (C or 1–5)')}">${icon('movie')} <b></b></button>
+        <button class="gold" data-act="photo" title="${tr('Open photo mode (O)')}"><span>${icon('camera')} ${tr('Photo mode')}</span></button>
       </div>
     </div>
   </section>`
@@ -147,11 +149,11 @@ export class ReplaySession{
   update(){
     if(!this.play)return
     this.play.innerHTML=icon(this.playing?'pause':'play')
-    this.play.title=this.playing?'Pause replay (Space)':'Play replay (Space)'
+    this.play.title=tr(this.playing?'Pause replay (Space)':'Play replay (Space)')
     this.play.setAttribute('aria-label',this.play.title)
-    this.camera.textContent=cameras[this.index]
-    this.speedButton.textContent=this.rate+'×'
-    this.speedButton.setAttribute('aria-label','Playback speed '+this.rate+'×')
+    this.camera.textContent=tr(cameras[this.index])
+    this.speedButton.textContent=decimal(this.rate)+'×'
+    this.speedButton.setAttribute('aria-label',tr('Playback speed {n}×',{n:decimal(this.rate)}))
     this.updateTime()
   }
   updateTime(){
@@ -162,8 +164,8 @@ export class ReplaySession{
     this.slider.setAttribute('aria-valuetext',number(t))
     this.progress.style.setProperty('--played',(t-this.tape.start)*100/(this.tape.tick-this.tape.start)+'%')
     const race=this.reader.source
-    const location=this.tape.battle?'Lap '+race.lap+' / '+race.lastLap:
-      t>=this.tape.resultTick?(this.tape.retired?'Retired':'Finish'):Math.round(v.s)+' m'
+    const location=this.tape.battle?tr('Lap')+' '+race.lap+' / '+race.lastLap:
+      t>=this.tape.resultTick?tr(this.tape.retired?'Retired':'Finish'):Math.round(v.s)+' m'
     const reading=Math.round(v.speed)+' km/h  ·  '+(v.gear===-1?'R':v.gear)+'  ·  '+location
     if(this.speed.textContent!==reading)this.speed.textContent=reading
     // Close shunts can fall inside one label's linger time. At each pin
@@ -172,7 +174,7 @@ export class ReplaySession{
     if(i!==this.current){
       this.pins[this.current]?.removeAttribute('aria-current')
       this.pins[i]?.setAttribute('aria-current','true')
-      this.label.textContent=this.moments[i]?.label||''
+      this.label.textContent=momentText(this.moments[i]?.label||'')
       this.current=i
     }
   }
@@ -282,7 +284,7 @@ export class ReplaySession{
     if(this.capture&&!this.settle){
       this.capture=false
       saveFrame(this.view.r.domElement,v.track.name+' '+Math.round(v.s)+'m Replay',
-        ok=>this.toast(ok?'Photo captured':'Capture unavailable'))
+        ok=>this.toast(tr(ok?'Photo captured':'Capture unavailable')))
     }
   }
   close(){

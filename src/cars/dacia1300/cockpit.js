@@ -1,4 +1,8 @@
-import {competitionCabin} from '../raid/cabin.js'
+import {whole} from '../../steps.js'
+import {competitionCabin,tripComputer} from '../raid/cabin.js'
+import {maxiLower,louvredMirror} from '../wild/maxi/cabin.js'
+import {maxiDash} from '../wild/maxi/dash.js'
+import {bareCabin} from '../wild/stance.js'
 import {forwardView} from '../coachworks/forwardView.js'
 import {shellFor} from '../coachworks/profiles.js'
 import {bonnetCoat} from '../roadCoat.js'
@@ -13,13 +17,14 @@ import { makeInstruments } from './cabDials.js'
 import { column, dashboard, steering } from './cabFittings.js'
 import { glassAndTrim, rearview } from './cabGlass.js'
 import { lowerCabin } from './cabLower.js'
-import { wiperAssembly,pane } from './linkage.js'
+import { wiperAssembly,linkageFor } from './linkage.js'
 import { exposure } from './exposure.js'
 import { rainOnGlass } from './beads.js'
 import { perch, rollingMotion, driverEye } from '../../drivingViews.js'
 import { moveEye } from '../../onboardMotion.js'
 import { driver } from './driver.js'
 import { cabinDoors } from '../doors/cabin.js'
+import {loganCabin} from '../logan/cockpit.js'
 
 // The near pass hides the exterior to avoid a second windscreen. When the
 // bonnet leaves, project the live engine (or 1100's spare wheel) instead.
@@ -63,38 +68,55 @@ function engineView(cabin,hood,family){
   }
 }
 
-/** Dedicated near-field pass with a matching road-view projection. */
-export function createCockpit(entry) {
-  const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(60.5, 16 / 9, .022, 4)
-  const eye=new THREE.Vector3()
-  const cabin = group(scene)
-  const fixed = group(cabin)
-  const m = cabinMaterials()
-  if(entry?.colour)m.paint.color.set(entry.colour)
-  const family=entry?.family,raid=!!entry?.raid
-  const {rail:mount,origin}=perch(family)
+function standardCabin(cabin,hood,m,entry){
+  const family=entry?.family,raid=!!entry?.raid,maxi=entry?.wild==='maxi',bare=bareCabin(entry)
+  if(entry?.wild==='varf')m.carbon=true
+  const fixed=group(cabin)
   if(!family)dashboard(fixed, m)
   const doors=cabinDoors(cabin,fixed,m,family)
-  const shifter=lowerCabin(fixed,m,cabin,family,raid,doors)
-  const hood=group(cabin),wings=entry?.battle&&!family?group(cabin):null
+  const shifter=bare?maxiLower(fixed,m,cabin,doors,maxi):lowerCabin(fixed,m,cabin,family,raid,doors)
+  const wings=entry?.battle&&!family?group(cabin):null
   const screenFilm=glassAndTrim(fixed,m,entry,hood,wings,doors)
   if(!family)batch(hood)
   if(wings)batch(wings)
   const creaseWings=wings?bonnetDamage(wings):null
-  const {wheel,swing} = steering(cabin, fixed, m,family,raid)
-  const instruments = family?driverStation(fixed,cabin,m,family,raid):makeInstruments(fixed, cabin, m, column, -.252, -.769, -.285,entry?.works,entry?.gordini)
+  const {wheel,swing} = steering(cabin, fixed, m,family,raid||bare)
+  const instruments = bare?maxiDash(fixed,cabin,m,bare):family?driverStation(fixed,cabin,m,family,raid):makeInstruments(fixed, cabin, m, column, -.252, -.769, -.285,entry?.works,entry?.gordini,entry?.wild==='lup')
   const { mirror, outside, setMirror, updateMirror } = rearview(cabin, m, family)
+  if(maxi)louvredMirror(mirror)
   doors.mount(outside)
-  const rallyEquipment=raid?competitionCabin(fixed,cabin,m):null
+  const rallyEquipment=raid?competitionCabin(fixed,cabin,m):bare?tripComputer(fixed,m):null
   batch(fixed)
-  const dents=family?forwardView(hood,m,entry):bonnetDamage(hood),glass=fracturedPane(cabin)
+  const dents=family?forwardView(hood,m,entry):bonnetDamage(hood)
+  return {doors,shifter,screenFilm,creaseWings,wheel,swing,instruments,mirror,outside,setMirror,updateMirror,
+    rallyEquipment,dents,mirrorAt:[.352,.186,-.346]}
+}
+
+/** Dedicated near-field pass with a matching road-view projection. */
+export const createCockpit=whole(cockpitSteps)
+export function* cockpitSteps(entry) {
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(60.5, 16 / 9, .022, 4)
+  const eye=new THREE.Vector3()
+  const cabin = group(scene)
+  const m = cabinMaterials()
+  if(entry?.colour)m.paint.color.set(entry.colour)
+  const family=entry?.family,link=linkageFor(family)
+  const {rail:mount,origin}=perch(family)
+  const hood=group(cabin)
+  const {doors,shifter,screenFilm,creaseWings,wheel,swing,instruments,mirror,outside,setMirror,updateMirror,
+    rallyEquipment,dents,mirrorAt,sit}=(family==='logan'?loganCabin:standardCabin)(cabin,hood,m,entry)
+  yield
+  const glass=fracturedPane(cabin,(u,t)=>link.onScreen(u,t,-.002))
   const bay=engineView(cabin,hood,family)
-  const sweepScreen=wiperAssembly(cabin,pane)
-  const beads=rainOnGlass(cabin)
+  yield
+  const sweepScreen=wiperAssembly(cabin,link.pane,link,family==='pickup'||family==='logan')
+  const beads=rainOnGlass(cabin,link)
   const pose=driver(cabin,wheel,m)
+  yield
 
   const lightCabin=exposure(scene,cabin,origin)
+  yield
   const dirt=bonnetCoat(m.bonnetColours,entry,shellFor(entry))
 
   let mounted=false
@@ -104,7 +126,7 @@ export function createCockpit(entry) {
     camera.fov=shoulder?mount.fov:60.5
     if(shoulder){
       camera.position.copy(eye.set(mount.x,mount.y,mount.z))
-      mirror.position.set(.352,.186,-.346)
+      mirror.position.set(...mirrorAt)
       mirror.scale.setScalar(1)
       mirror.rotation.y=-.19
       camera.updateProjectionMatrix()
@@ -120,18 +142,19 @@ export function createCockpit(entry) {
 
   function update(view={}) {
     const {
-    steeringAngle = 0, speed = 0, rpm = 0, roll = 0, pitch = 0, heave = 0,
+    steeringAngle = 0, speed = 0, rpm = 0, roll = 0, pitch = 0, heave = 0, lift = 0,
     aspect = camera.aspect, time = 0, throttle = 0, brake = 0, shake = 1, sweep = 0,
     rain = 0, rainClock = 0, lateral = 0, forward = 0, shakeSpeed = 0, background, odometer = 0, cover = 0,
     look = 0, lights = false, handbrake = false, shoulder=false,
     }=view
     if (aspect !== camera.aspect||shoulder!==mounted) resize(aspect,shoulder)
+    sit?.(shoulder)
     camera.position.copy(eye)
     camera.rotation.set(shoulder?-mount.pitch:-driverEye.pitch,shoulder?-mount.yaw:-look,0,'YXZ')
     moveEye(camera,view.recoil,shake,shoulder)
     const vib = (.00011 + throttle * .00029) * Math.min(1, rpm / 850) * rollingMotion(speed)
     cabin.position.x = THREE.MathUtils.clamp(roll * .12, -.014, .014) * shake
-    cabin.position.y = (THREE.MathUtils.clamp(heave * .21 + shakeSpeed*.018, -.013, .013) + Math.sin(time * 117) * vib) * shake
+    cabin.position.y = (THREE.MathUtils.clamp((heave-lift) * .21 + shakeSpeed*.018, -.013, .013) + Math.sin(time * 117) * vib) * shake
     cabin.position.z = (.004 * brake - .002 * throttle - .0013*forward) * shake
     cabin.rotation.x = THREE.MathUtils.clamp(pitch * .085, -.009, .009) * shake
     cabin.rotation.z = -THREE.MathUtils.clamp(roll * .11, -.012, .012) * shake
@@ -155,9 +178,9 @@ export function createCockpit(entry) {
     dirt(view.film)
     beads(rain,rainClock,sweep,speed,lateral,background,cover,view.screen?.washAt)
     updateMirror(view)
-    doors.update(view.condition)
+    doors.update(view.condition,view.doors)
     rallyEquipment?.(view)
-    instruments(time, Math.abs(speed), rpm, throttle, roll, odometer, lights, handbrake, view.litres, view.condition,view.fourWheelDrive)
+    instruments(time, Math.abs(speed), rpm, throttle, roll, odometer, lights, handbrake, view.litres, view.condition,view.fourWheelDrive,view.boost)
   }
   resize(camera.aspect)
   update()

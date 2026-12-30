@@ -2,6 +2,8 @@
 // real stage course and the game mixer, without opening the 3D renderer.
 import * as T from 'three'
 import {Sound} from '/src/audio.js'
+import {Radio} from '/src/copilotRadio.js'
+import {Copilot} from '/src/copilot.js'
 import {Vehicle,neutralInput,stepSize} from '/src/physics.js'
 import {cars} from '/src/cars/index.js'
 import {stages} from '/src/stages.js'
@@ -13,26 +15,36 @@ import {Course} from '/src/scenery.js'
 import {localWeather} from '/src/climate.js'
 import {placeCar} from '/src/photography.js'
 import {makeGround} from '/src/world/terrain.js'
-import {rangeSampler,mountainSampler} from '/src/world/relief.js'
+import {loadRange,rangeSampler,mountainSampler} from '/src/world/relief.js'
 import {Details,random} from '/src/world/core.js'
 import {forestBeds} from '/src/world/woodland.js'
 import {readCrowns} from '/src/world/conifers.js'
+import {readWater} from '/src/world/vidraru/water.js'
+import {readRocks} from '/src/world/bucegi/rocks.js'
+import {readTown} from '/src/world/sighisoara/town.js'
 import {readStones,makeStone} from '/src/world/stone.js'
 import {makeRoadside} from '/src/world/roadside.js'
 import {crowdPlan} from '/src/spectators.js'
 import {Workshop} from '/src/workshop.js'
 import {driverInput} from './pilot.js'
 
+// Nobody looks at this world, so leave the pictures on the shelf.
+const blind=new T.LoadingManager()
+blind.setURLModifier(()=>'data:,')
 const file=async name=>(await fetch('/topography/'+name+'.bin')).arrayBuffer()
 async function world(track){
   const id=track.id,alpine=id==='balea',forest=id==='santa'
-  const survey=!forest&&!track.circuit?rangeSampler(await file(id),track.startAltitude):null
-  if(survey)survey.land=new Uint8Array(await file(id+'-land'))
+  // The winter stage reads its own survey and the mapped town.
+  const survey=track.winter?await loadRange(track):!forest&&!track.circuit?rangeSampler(await file(id),track.startAltitude):null
+  if(survey&&!track.winter)survey.land=new Uint8Array(await file(id+'-land'))
+  if(track.dam)survey.water=readWater(await (await fetch('/topography/vidraru-water.json')).arrayBuffer())
   if(alpine)survey.incise=mountainSampler(await file(id+'-relief'))
+  if(id==='costila')survey.rocks=readRocks(await file('costila-rocks'))
+  if(id==='poiana')survey.town=readTown(await (await fetch('/topography/poiana-town.json')).arrayBuffer())
   const trees=readCrowns(await file('crowns'),await file('stand'))
-  const w={track,survey,alpine,forest,gorge:id==='bicaz',steppe:id==='dobrogea',gravel:track.surface==='gravel',trees,
+  const w={track,survey,alpine,forest,gorge:id==='bicaz',lush:id==='bicaz'||!!track.dam,dam:track.dam,bucegi:id==='costila',poiana:id==='poiana',steppe:id==='dobrogea',gravel:track.surface==='gravel',trees,
     group:new T.Group(),climate:localWeather(track),put:m=>w.group.add(m),buildings:[],sightLines:[],cables:{run(){}},
-    rand:random(track.length+961),texture:()=>new T.Texture(),lampUniforms:{rainClock:{value:0}}}
+    rand:random(track.length+961),texture:()=>new T.Texture(),lampUniforms:{rainClock:{value:0}},loader:blind}
   makeGround(w)
   w.course=new Course(w.ground,w.creek)
   w.details=new Details(w)
@@ -45,13 +57,13 @@ async function world(track){
 
 const eyes=[[-.34,1.245,.04],[0,1.14,-.715]]
 export async function render({stage='apuseni',car='1300-17',from=120,seconds=12,mode=0,target=24,
-  script=[],settings={},wet=null,solo=null,bench=null,mic=null,volume=.7,rate=48000,fps=60,yaw=0,probe=false,crowd=false,glass=[],touch=null,burst=null,hurt=null,land=[],drop=null,log=null,battle=null,alone=false}={}){
+  script=[],settings={},wet=null,solo=null,bench=null,mic=null,volume=.7,rate=48000,fps=60,yaw=0,probe=false,crowd=false,glass=[],touch=null,burst=null,hurt=null,tyres=null,offset=null,rolling=0,clock=0,land=[],drop=null,log=null,battle=null,alone=false,copilot=false}={}){
   if(probe)return directions({stage,car,mode,settings,rate,yaw})
   const setup=cars.find(c=>c.id===car)
   const ctx=new OfflineAudioContext(2,Math.round(seconds*rate),rate)
   const sound=new Sound()
   sound.set(false,volume,{output:'Headphones Pro',engineVolume:1,roadVolume:1,roadDetail:1,underbodyVolume:1,weatherVolume:1,...settings})
-  await sound.prepare()
+  await sound.load(bench?{id:'workshop'}:[...stages,...battleTracks].find(s=>s.id===stage))
   if(drop){
     // Loops begin as soon as the sound unlocks, so silence those first.
     const loop=sound.loop.bind(sound)
@@ -93,15 +105,31 @@ export async function render({stage='apuseni',car='1300-17',from=120,seconds=12,
     // A whole Battle: six cars, all driven by the game's own drivers.
     const race=battle==null?null:new BattleRace({track,car:battleCars[battle],course:w.course,climate})
     const field=race&&new FieldAudio(),sources=race?race.player.car.sound:setup.sound
-    const v=race?race.player.vehicle:new Vehicle(track,setup.dynamics,climate,w.course)
+    const v=race?race.player.vehicle:new Vehicle(track,tyres?{...setup.dynamics,tyreSet:tyres}:setup.dynamics,climate,w.course)
     v.soundSeed=41
     if(!race)v.recover(from)
+    if(offset!=null)v.offset=offset
+    if(clock)v.wiper.clock=clock
+    // Join the road already moving, for a place that is hard to start from.
+    if(rolling){
+      Object.assign(v,{u:rolling,gear:rolling>14?3:rolling>7?2:1})
+      for(const t of v.tyres)t.speed=rolling
+    }
     for(const i of glass)v.condition.corners[i].pane=1
     const root=new T.Group(),cam=new T.PerspectiveCamera(60,16/9)
     const view={ext:{root},cam,world:w,car:setup}
     const rivals=race?.entries.slice(1).map(()=>({root:new T.Group()}))
     if(race)view.pack={race,rivals}
     const forward=new T.Vector3()
+    // The co-driver as in the game, reading the road from here on.
+    const crew=copilot&&new Copilot(new Radio(sound),()=>.3)
+    if(crew){
+      crew.radio.set(settings)
+      await crew.radio.load()
+      const play=crew.radio.play.bind(crew.radio)
+      crew.radio.play=(ids,...rest)=>{notes.push(ids.join(' ')+'@'+sound.renderTime.toFixed(2));return play(ids,...rest)}
+      crew.ride(v)
+    }
     const steps=Math.round(1/(fps*stepSize))
     for(let i=0;i<seconds*fps;i++){
       const t=i/fps,key=at(t)
@@ -130,6 +158,7 @@ export async function render({stage='apuseni',car='1300-17',from=120,seconds=12,
       cam.updateMatrixWorld(true)
       sound.renderTime=t
       sound.update(v,sources,mode,mic,1,view)
+      crew&&crew.drive(v,1/fps)
       if(!alone)field?.update(sound,view,mode===0)
       if(!(i%fps))notes.push(Math.round(v.rpm)+'/'+Math.round(v.speed)+'g'+v.gear+(hurt?' b'+v.condition.bearings.toFixed(2)+v.condition.failure:''))
     }
@@ -149,7 +178,7 @@ async function directions({stage,car,mode,settings,rate,yaw}){
   const gap=.4,ctx=new OfflineAudioContext(2,Math.round((names.length*gap+.5)*rate),rate)
   const sound=new Sound()
   sound.set(false,.7,{output:'Headphones Pro',engineVolume:1,roadVolume:1,weatherVolume:1,...settings})
-  await sound.prepare()
+  await sound.load(track)
   await sound.unlock(ctx)
   const v=new Vehicle(track,setup.dynamics,localWeather(track),null)
   v.recover(200)

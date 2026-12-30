@@ -46,7 +46,7 @@ function sleeveMap(){
   return canvasMap(768,1152,(ctx,w,h)=>{
     const rand=seeded(700)
     // The top of the canvas is the cuff and its bottom is the shoulder.
-    tape(ctx,0,0,w,h,'#35445a')
+    tape(ctx,0,0,w,h,'#2c415f')
     for(let i=0;i<24;i++){
       const x=rand()*w,y=rand()*h
       const g=ctx.createRadialGradient(x,y,0,x,y,200)
@@ -54,16 +54,18 @@ function sleeveMap(){
       g.addColorStop(1,'#24304700')
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
     }
+    // Cream yoke, dark elbows and flat-felled seams in the overalls.
+    tape(ctx,0,888,w,264,'#d0c8b3')
+    tape(ctx,0,896,w,13,'#ad2a1b')
     for(let j=0;j<6;j++){
       stitching(ctx,64+128*j,0,64+128*j,h,.93)
       stitching(ctx,68+128*j,0,68+128*j,h,.83)
     }
     // A stitched cotton racing stripe runs over the crown of the sleeve.
-    tape(ctx,326,0,116,h,'#121622')
-    tape(ctx,328,0,112,h,'#e1dac6')
-    tape(ctx,348,0,72,h,'#aa271c')
-    tape(ctx,354,0,7,h,'#c73a24')
-    for(const x of [331,336,347,421,433,438])stitching(ctx,x,0,x,h,1.66)
+    tape(ctx,346,0,76,h,'#121622')
+    tape(ctx,348,0,72,h,'#e1dac6')
+    tape(ctx,361,0,46,h,'#aa271c')
+    for(const x of [351,360,408,417])stitching(ctx,x,0,x,h,1.66)
     // Woven national colours, with a manufacturer's team patch on twill.
     ctx.save()
     ctx.translate(382,820)
@@ -85,9 +87,9 @@ function sleeveMap(){
     for(const y of [-56,56])stitching(ctx,-92,y,92,y,2)
     for(const x of [-92,92])stitching(ctx,x,-57,x,57,2)
     ctx.restore()
-    tape(ctx,0,0,w,123,'#1b2434')
-    for(let i=0;i<128;i++)tape(ctx,6*i,0,2.4,116,'#e3ebff29')
-    for(const y of [114,120,128])stitching(ctx,0,y,w,y,1.57)
+    tape(ctx,0,0,w,76,'#191d26')
+    for(let i=0;i<128;i++)tape(ctx,6*i,0,2.4,76,'#e3ebff29')
+    for(const y of [72,78,87,885,913])stitching(ctx,0,y,w,y,1.57)
     for(let i=0;i<33000;i++){
       ctx.fillStyle=rand()<.55?'#0c0d1524':'#f8f6dd1b'
       ctx.fillRect(rand()*w,rand()*h,rand()*4,rand()*2)
@@ -99,7 +101,7 @@ export function suitCloth(){
   const props={roughness:.846,metalness:.012,bumpMap:grain,bumpScale:.00023}
   const sleeve=new T.MeshStandardMaterial({...props,map:sleeveMap(),vertexColors:true})
   const knit=canvasMap(768,512,(ctx,w,h)=>{
-    tape(ctx,0,0,w,h,'#334257')
+    tape(ctx,0,0,w,h,'#293952')
     const r=seeded(10)
     for(let i=0;i<26;i++){
       const x=r()*w,y=r()*h
@@ -132,10 +134,17 @@ export function suitCloth(){
       stitching(ctx,14,385+k*39,240,423+k*39,2)
       stitching(ctx,14,423+k*39,240,385+k*39,2)
     }
+    // Harness maker's woven label lies flat over the shoulder blade.
+    ctx.fillStyle='#192130';ctx.fillRect(13,564,230,188)
+    ctx.strokeStyle='#e2d9c0';ctx.lineWidth=5;ctx.strokeRect(21,572,214,172)
+    ctx.fillStyle='#efe6d1';ctx.textAlign='center'
+    ctx.font='italic 900 68px Arial';ctx.fillText('UAP',128,665,167)
+    for(const [i,c] of ['#1a5693','#e6ad2a','#bc3421'].entries())tape(ctx,44+56*i,684,56,21,c)
   })
   const chest=new T.MeshStandardMaterial({...props,map:knit})
+  const yoke=new T.MeshStandardMaterial({...props,color:0xd0c8b3})
   const webbing=new T.MeshStandardMaterial({...props,map:belt,roughness:.64})
-  return {sleeve,chest,webbing}
+  return {sleeve,chest,yoke,webbing}
 }
 
 const rings=68,sides=40,split=.516
@@ -151,9 +160,9 @@ function pattern(side){
   let k=0
   for(let i=0;i<=rings;i++){
     const t=i/rings
-    let girth=.053+.017*falloff((t-.155)*5.5)+.004*falloff((t-.698)*10)-.019*smooth((t-.681)*3.9)
+    let girth=.047+.015*falloff((t-.165)*5.5)+.005*falloff((t-.665)*10)-.016*smooth((t-.73)*4.4)
     girth*=.24+.76*Math.sqrt(Math.max(0,1-Math.max(0,1-t*8)**2))
-    girth+=.005*falloff((t-.861)*47)
+    girth+=.004*falloff((t-.907)*53)
     for(let j=0;j<=sides;j++,k++){
       const u=j/sides,theta=(u-.5)*tau
       const armpit=.5+.5*cos(theta+pi+.39*side)
@@ -163,8 +172,8 @@ function pattern(side){
       const rolls=sin(q*88+.55*sin(theta*2))+.4*sin(q*164+theta*4)
       const creases=.72*sin(t*24+3*theta)+.32*sin(theta*4-t*36)+.18*cos(t*54-7*theta)
       const f=rolls*(.0017+.003*elbow+.002*bunch)+creases*.0029
-      const wrinkles=f*(.43+.75*armpit)*(1-smooth((t-.868)*26))
-      const hem=.00142*falloff((Math.abs(u-.5)-.074)*157)
+      const wrinkles=f*(.48+.65*armpit)*(1-smooth((t-.898)*26))
+      const hem=.0011*falloff((Math.abs(u-.5)-.048)*157)
       const r=girth+wrinkles+hem+.00054*sin(theta*5-27*t)
       const occlusion=.954+Math.min(.07,wrinkles*29)-.14*elbow*armpit
         -.18*falloff((t-.23)*7)*armpit-.22*falloff((t-.887)*69)

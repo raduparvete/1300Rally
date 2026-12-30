@@ -22,7 +22,7 @@ function windowChannel(card,m,s,end){
 
 // Only damaged panes need a side-window pass. The clear region stays
 // transparent and the missing granules show the track through the opening.
-function temperedGlass(){
+export function temperedGlass(){
   const glass=new MeshBasicMaterial({color:0x9eaeaf,transparent:true,opacity:.028,
     side:DoubleSide,depthWrite:false,forceSinglePass:true})
   glass.name='Cabin side glass'
@@ -77,15 +77,17 @@ export function cabinDoors(cabin,shell,m,family){
       // The mirror's broken-stem motion remains local to the moving door.
       sides[0].card.add(mirror)
     },
-    update(c){
-      stress(c)
-      for(const {s,hinge,pane,index} of sides){
-        const door=c?.doors?.[index]
-        const open=door?.loose&&door.angle>.002
-        const sag=open?Math.atan2(door.drop||0,end-pin):0
-        hinge.rotation.set(sag,open?s*door.angle:0,-s*.32*sag,'YXZ')
-        pane.visible=c?.corners?.[index]?.pane>.108
-      }
-    }
+    update:swingSides(sides,stress,end-pin)
+  }
+}
+
+export const swingSides=(sides,stress,span)=>(c,shown)=>{
+  stress(c)
+  for(const {s,hinge,pane,index} of sides){
+    const door=(shown||c?.doors)?.[index]
+    const open=door?.loose&&door.angle>.002
+    const sag=open?Math.atan2(door.drop||0,span):0
+    hinge.rotation.set(sag,open?s*door.angle:0,-s*.32*sag,'YXZ')
+    pane.visible=c?.corners?.[index]?.pane>.108
   }
 }

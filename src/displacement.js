@@ -1,4 +1,5 @@
 import {clamp,mix} from './stages.js'
+import {sectionOf} from './hubs.js'
 import {smooth} from './surface.js'
 
 // Each tyre leaves a short drainage history sampled every 25 cm. This runs
@@ -49,7 +50,7 @@ function mark(t,now,speed,depth){
 export function displaceWater(v,t,oppositeAxle,vx,vy,dt){
   const depth=t.depth
   const speed=Math.hypot(vx,vy)
-  const width=v.spec.tyreWidth??.155
+  const width=sectionOf(v.spec,t.front)??.155
   const trailing=t.front!==(v.u>=0)
   const cleared=depth&&trailing?clearedDepth(t,oppositeAxle,v.elapsed,width):0
   const film=t.freeDepth=Math.max(.0,depth-cleared)

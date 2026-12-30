@@ -1,5 +1,6 @@
+import {inSteps} from '../steps.js'
 import {weigh} from '../mass.js'
-import {coupe,swingAxle,utility} from '../runningGear.js'
+import {coupe,swingAxle,utility,family} from '../runningGear.js'
 
 // All hard points are metres about the axle midpoint. The crew and 18 L
 // of stage petrol come from weigh(). Road and competition paint share the
@@ -13,25 +14,24 @@ function model(id,name,trim,era,engine,engineCode,power,layout,lights,rearLights
   const livery=liveries[0]
   return {id,name,trim,era,engine,engineCode,power,layout,gears:dynamics.ratios.length+'-speed',
     weight:Math.round(dynamics.mass)+' kg',liveries,livery,number:livery.number,headlights:lights,rearLights,
-    // Selective yellow bulbs, as fitted to the surviving Sport. Four lamps
-    // side by side share one veil of glare, so each adds less.
-    lampGlow:key==='sport'?{colour:0xffb21c,strength:.42}:key==='eleven'?{colour:0xffe6ae,strength:.6}:{colour:0xffeccb,strength:.85},
+    // Four lamps side by side share one veil of glare, so each adds less.
+    lampGlow:key==='sport'?{colour:0xffe6ae,strength:.46}:key==='eleven'?{colour:0xffe6ae,strength:.6}:{colour:0xffeccb,strength:.85},
     dynamics,sound,hood,chase,pickup:!!dynamics.pickup,rearEngine:!!dynamics.rearEngine,
-    exterior:(e=livery)=>import('./dacia1300/exterior.js').then(m=>m.createExterior(e)),
-    cockpit:(e=livery)=>import('./dacia1300/cockpit.js').then(m=>m.createCockpit(e))}
+    exterior:(e=livery)=>import('./dacia1300/exterior.js').then(m=>inSteps(m.exteriorSteps(e))),
+    cockpit:(e=livery)=>import('./dacia1300/cockpit.js').then(m=>inSteps(m.cockpitSteps(e)))}
 }
 
 // 1988, long doors and the later five-speed option. Peak figures follow
 // the 65 PS / 100 Nm specification. Intermediate torques are estimates.
 export const sport=model('1410-sport','Dacia 1410 Sport','1410 Sport','1988','1,397 cc','1.4 · Sport','65 PS','FWD',
-  [...pair(.61,.639,-1.883),...pair(.439,.639,-1.9)],
-  {stop:[.612,.631,2.054],tail:[.45,.631,2.068],reverse:[.441,.726,2.069]},[
+  [...pair(.603,.6335,-1.814),...pair(.433,.6335,-1.85)],
+  {stop:[.594,.547,2.07],tail:[.43,.547,2.082],reverse:[.422,.624,2.088]},[
     {id:'galben',name:'Galben',number:'88',year:1988,colour:'#ffce21',accent:'#262522',roadTrim:true,registration:'1-AG-1410'},
     {id:'brasov',name:'Brașov',number:'14',colour:'#ece9d9',accent:'#1e5197',registration:'2-BV-1414'},
     {id:'sprint',name:'Sprint',number:'25',colour:'#d72918',accent:'#242225',registration:'1-IL-2525'}
   ],{
     ...weigh('sport'),suspension:coupe,track:1.312,wheelRadius:.286,tyreWidth:.165,
-    halfWidth:.809,halfLength:2.075,driven:'front',
+    halfWidth:.812,halfLength:2.075,driven:'front',
     // The first release used the saloon's 2,440 mm between the hubs.
     timingClass:'1410-sport-2240',
     ratios:[42/11,38/17,34/23,29/28,31/36],finalDrive:34/9,reverse:40/13,
@@ -48,8 +48,8 @@ export const sport=model('1410-sport','Dacia 1410 Sport','1410 Sport','1988','1,
 // 53 PS DIN installed. Use that as a proxy at the flywheel and apply
 // gearbox losses separately. The FRAS 8:33 option gives a longer final.
 export const eleven=model('1100-s','Dacia 1100 S','1100 S','1971','1,108 cc','688-09 · Weber','53 PS','RWD',
-  [...pair(.521,.623,-1.805),...pair(.246,.603,-1.82)],
-  {stop:[.538,.759,1.965],tail:[.482,.758,1.97],reverse:[.522,.319,2.022]},[
+  [...pair(.483,.655,-1.8),...pair(.218,.643,-1.818)],
+  {stop:[.42,.689,1.965],tail:[.382,.689,1.966],reverse:[.522,.319,2.002]},[
     {id:'canar',name:'Portocaliu',number:'71',year:1971,colour:'#e46221',accent:'#181b21',roadTrim:true,registration:'1-AG-1100'},
     {id:'argedava',name:'Argedava',number:'16',colour:'#166399',accent:'#faf4dd',registration:'1-B-1611'},
     {id:'vultur',name:'Vulturul',number:'33',colour:'#f4ecd8',accent:'#c81911',registration:'2-PH-3300'}
@@ -66,12 +66,34 @@ export const eleven=model('1100-s','Dacia 1100 S','1100 S','1971','1,108 cc','68
     frontStiffness:33600,rearStiffness:48400,asphalt:.903,gravel:.664
   },{cylinders:4,exhaustHz:495,warmth:.987,rearEngine:true},{eye:[0,1.131,-.7],tilt:.089},{height:1.823,distance:6.485})
 
+// 2005 saloon in 1.6 MPI trim. Engine, gears, weight and turning circle
+// from table 1.1 of the workshop manual. 64 kW at 5,500 and 128 Nm at
+// 3,000 rpm are published, the torques between them are estimates.
+export const logan=model('logan','Dacia Logan 1.6 MPI','Logan','2005','1,598 cc','K7M · MPI','87 PS','FWD',
+  pair(.6,.708,-1.899),
+  {stop:[.644,.985,2.02],tail:[.644,.905,2.03],reverse:[.652,.785,2.05]},[
+    {id:'pasiune',name:'Roșu Pasiune',number:'05',year:2005,colour:'#bd121d',accent:'#d9d9d6',roadTrim:true,registration:'AG 05 LGN'},
+    {id:'platina',name:'Gri Platină',number:'16',year:2005,colour:'#a9adb0',accent:'#33373b',metallic:true,roadTrim:true,registration:'AG 16 MPI'},
+    {id:'bleumarin',name:'Bleumarin',number:'04',year:2005,colour:'#1b2740',accent:'#c9ccd0',roadTrim:true,registration:'AG 04 MIO'}
+  ],{
+    ...weigh('logan'),suspension:family,track:1.475,wheelRadius:.308,tyreWidth:.185,
+    halfWidth:.868,halfLength:2.124,driven:'front',coldPressure:[2,2],
+    ratios:[3.727,2.048,1.393,1.029,.795],finalDrive:4.214,reverse:3.545,
+    idle:750,redline:6000,launchRise:2150,maxVelocity:58,
+    torque:[[0,62],[1000,97],[1500,109],[2000,117.5],[2500,124.6],[3000,128],[3500,127],[4000,124.4],
+      [4600,120],[5100,115.4],[5500,watts(64000,5500)],[5900,99],[6400,72]],
+    flywheelInertia:.12,wheelInertia:1.06,efficiency:.89,gearEfficiency:[.9,.91,.915,.92,.915],
+    clutchCapacity:196,shift:{full:5560,part:3740,down:2360,light:1680},
+    drag:.44,maxSteer:.605,steeringRatio:16.6,brake:9.12,brakeBias:.66,
+    frontStiffness:57200,rearStiffness:50900,asphalt:.944,gravel:.664
+  },{cylinders:4,exhaustHz:380,warmth:1,logan:'road'},{eye:[0,1.215,-.79],tilt:.092},{height:1.94,distance:6.98})
+
 // Single cab, 106-10 petrol, 51 C box, 9x41 final drive, 175 R14 C.
 // In normal use the propshaft turns the rear axle. The rally driver
 // engages the front coupling on slippery ground at low speed.
 export const pickup=model('1304-4x4','Dacia 1304 Papuc','1304 4×4','2002','1,557 cc','106-10 · 51 C','68 PS','4×4',
-  pair(.517,.72,-2.097),
-  {stop:[.721,.882,2.327],tail:[.721,.627,2.327],reverse:[.721,.792,2.327]},[
+  pair(.505,.712,-2.126),
+  {stop:[.713,1.016,2.398],tail:[.713,.774,2.409],reverse:[.713,.932,2.402]},[
     {id:'molid',name:'Verde forestier',number:'02',year:2002,colour:'#285845',accent:'#efe8d2',roadTrim:true,registration:'AG 04 UAP'},
     {id:'asistenta',name:'Asistență',number:'44',colour:'#ec5420',accent:'#faf2d9',registration:'BV 44 RAL'},
     {id:'bucegi',name:'Bucegi',number:'52',colour:'#e8ebdf',accent:'#123d79',registration:'PH 52 MTN'}

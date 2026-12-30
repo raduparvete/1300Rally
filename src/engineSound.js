@@ -1,3 +1,4 @@
+import {aft,racing} from './soundProfile.js'
 import {cues} from './soundBank.js'
 import {parts} from './parts.js'
 import {drift} from './takes.js'
@@ -95,11 +96,11 @@ function recordedMotor(w,v,profile,crank,load,shift,sport,draw,pulse,tilt,openin
   w.truck=v.spec.pickup&&!sport?(.21+.35*load)*mid*(1-.65*high):0
 }
 
-// The rear-engined 1100 loses its engine cover at the opposite end.
+// The 1100 and the Maxi lose their engine cover at the opposite end.
 export function engineCover(v,profile,field,cam){
-  const mask=profile.rearEngine?parts.boot:parts.bonnet
+  const behind=aft(profile),mask=behind?parts.boot:parts.bonnet
   if(!(v.condition?.missing&mask))return
-  const exposed=cam===0?.34:cam===1&&profile.rearEngine?.13:1
+  const exposed=cam===0?.34:cam===1&&behind?.13:1
   field.inlet*=1+.44*exposed
   field.tone*=1+.51*exposed
   field.vent*=1+.47*exposed
@@ -179,7 +180,7 @@ export function powertrain(sound,clips,start){
   const mesh=extra?.jetAir&&meshSound(sound,start,box)
   function drive(set,v,crank,load,cam,shift,field,profile,startFade=1){
     const interior=cam===0,hood=cam===1
-    const race=!!(profile.twinCarbs||profile.sixteenValve)
+    const race=racing(profile)
     const sport=profile.weber?1:profile.sixteenValve?.64:race?.75:profile.rearEngine?.17:0
     const pickup=v.spec.pickup
     const idle=ramp(crank,920,1450)

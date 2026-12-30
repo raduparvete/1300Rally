@@ -1,14 +1,18 @@
+import {varfOutlet} from '../wild/stance.js'
 import {seq,tau,mix,smooth} from '../dacia1300/extSurface.js'
+import {bonnetFace} from '../logan/lids.js'
 import {foundry,iron,bright,rubber,galvanised,casting,graphite,alloy,enamel,brass,red,ceramic,cavity} from '../dacia1300/machining.js'
 
 const sides=[-1,1]
-export function closingPanel(lid,coat,p,warp){
-  const rear=p.eleven
+export function closingPanel(lid,coat,p,warp,rear=p.eleven){
+  // The Maxi's rear lid turns at the roof, so it has no hinges of its own here.
+  const middle=p.engineAt==='middle',hinged=!(rear&&middle)
   const b=foundry(rear?'Engine lid bracing and vents':'Bonnet reinforcement and latch')
   const w=(rear?p.boot[0]:p.bonnet[0])-.006
   const face=(u,v,d=.005)=>{
-    const x=u*w,z=rear?mix(p.windscreen(1,x/p.ledge(p.back[0]),0)[2]+.002,p.tail-.008,v):
-      mix(p.nose+.009,p.bonnet[1]-.006,v)
+    if(p.logan)return bonnetFace(u,v,d)
+    const x=u*w,z=rear?mix(p.lidEdge(x/p.ledge(p.back[0]))+.005,p.tail-.008,v):
+      mix(p.nose+.009,p.hoodEdge(x)-.006,v)
     return [x,p.top(z,x)-d,z]
   }
   b.grid(coat,62,47,(u,v)=>face(2*u-1,v))
@@ -23,19 +27,36 @@ export function closingPanel(lid,coat,p,warp){
     rib((t,h)=>[s*(.956+h),mix(.032,.974,t)],.03)
     rib((t,h)=>[s*(mix(.59,.157,t)+h),mix(.073,rear?.512:.944,t)],.048)
     const a=face(s*.574,.074,.032)
-    b.box(galvanised,a,[.057,.011,.078],.005)
-    for(const d of sides)b.bolt([a[0],a[1]-.008,a[2]+d*.021],.007,'y',bright,true)
-    b.rod(iron,a,face(s*.574,.006,.052),.012)
+    if(hinged){
+      b.box(galvanised,a,[.057,.011,.078],.005)
+      for(const d of sides)b.bolt([a[0],a[1]-.008,a[2]+d*.021],.007,'y',bright,true)
+      b.rod(iron,a,face(s*.574,.006,.052),.012)
+    }
     for(let i=0;i<6;i++)b.cyl(graphite,face(s*.943,.157+i*.126,.026),.008,.003,'y',12)
   }
   const pos=face(0,rear?.942:.951,.029)
   b.box(iron,pos,[.111,.014,.056],.005)
   b.pipe(bright,[[-.023,pos[1],pos[2]],[-.018,pos[1]-.036,pos[2]],[.018,pos[1]-.036,pos[2]],[.023,pos[1],pos[2]]],.005,14,7)
   for(const s of sides)b.bolt([s*.039,pos[1]-.008,pos[2]],.006)
-  if(rear)for(let i=0;i<56;i++){
+  // Air from the radiator goes out through these slots.
+  if(middle&&!rear)for(const s of sides)for(let i=0;i<6;i++){
+    const outer=.315-.012*i,at=(u,v,d)=>{const x=s*mix(.05,outer,u),z=-1.668+i*.052+.017*v;return [x,p.top(z,x)-d,z]}
+    b.grid(cavity,s>0?seq(12):seq(12,1,0),2,(u,v)=>at(u,v,.0068))
+    b.line(coat,[0,1,1,0,0].map((u,j)=>at(u,+(j>1&&j<4),.0066)),.0022,5,40)
+  }
+  // Under the outlet of the Vârf: a dark opening with a folded edge, framed
+  // below the ribs, and the undersides of its four blades.
+  if(p.wild==='varf'){
+    const [z0,z1]=varfOutlet.long,at=(u,v,d)=>{const z=mix(z0,z1,v),x=u*varfOutlet.half(z);return [x,p.top(z,x)-d,z]}
+    b.grid(cavity,seq(14,-1,1),8,(u,v)=>at(u,v,.0275))
+    for(let i=0;i<4;i++)b.grid(graphite,seq(12,-.97,.97),[0,.1,.6,.72],(u,v)=>at(u,(i+v)/4,.029+.009*v))
+    const rim=[...seq(8,-1,1).map(u=>[u,0]),...seq(6).slice(1).map(v=>[1,v]),...seq(8,1,-1).slice(1).map(u=>[u,1]),...seq(6,1,0).slice(1,-1).map(v=>[-1,v])]
+    b.line(coat,rim.map(([u,v])=>at(u,v,.028)),.006,7,90,true)
+  }
+  if(rear&&!middle)for(let i=0;i<56;i++){
     const x=(i-27.5)*p.louvres[2]
     b.grid(graphite,1,6,(u,v)=>{
-      const z=p.louvres[0]+v*p.louvres[1]+.034*(x/.56)**2,a=x+.0128*(u-.5)
+      const z=p.slotRow(x,v),a=x+.0128*(u-.5)
       return [a,p.top(z,a)-.007,z]
     })
   }
@@ -68,18 +89,19 @@ export function rearCompartment(b,p,paint){
   // Carry the full width of the bulkhead only above the wheel tubs.
   // Lower down the two rails fit between the trailing arm pivots.
   b.box(paint,[0,.578,1.151],[.742,.289,.039],.017)
-  b.box(paint,[0,.804,1.151],[1.174,.193,.039],.017)
+  b.box(paint,[0,.792,1.151],[1.174,.169,.039],.017)
   b.box(graphite,[0,.665,1.175],[.694,.426,.017],.011)
-  b.rod(rubber,[-.573,.894,1.195],[.573,.894,1.195],.009,10)
+  b.rod(rubber,[-.573,.869,1.195],[.573,.869,1.195],.009,10)
+  const open=!!p.wild
   // The pressings either side of the radiator stop short of the rolled
   // quarters. There is no full-width blanking plate across the core.
   b.box(paint,[0,.772,1.785],[1.161,.046,.032],.01)
   for(const s of sides){
     const edge=s<0?-.242:.33
-    b.box(graphite,[(s*.577+edge)*.5,.604,1.762],
+    if(!open)b.box(graphite,[(s*.577+edge)*.5,.604,1.762],
       [.577-Math.abs(edge),.35,.032],.011)
     const wall=[[.274,.307],[.304,.464],[.308,.569],[.329,.616],[.361,.666],[.382,.694],
-      [.402,.712],[.43,.723],[.504,.729],[.55,.756],[.581,.813],[.606,.879],[.634,.901]]
+      [.402,.712],[.43,.723],[.504,.729],[.55,.756],[.578,.8],[.596,.845],[.612,.871]]
     b.grid(paint,wall,seq(33,1.155,1.778),([x,y],z)=>{
       const arch=Math.exp(-(((z-1.205)/.322)**2))*.059
       const u=x-.031*smooth((z-1.473)/.164)
@@ -98,9 +120,10 @@ export function rearCompartment(b,p,paint){
     b.cyl(rubber,[x,.816,1.254],.037,.018,'y',14)
     b.bolt([x,.833,1.254],.012,'y',bright,true)
     for(let i=0;i<3;i++)b.bolt([x+.051*Math.sin(tau*i/3),.817,1.254+.051*Math.cos(tau*i/3)],.007,'y',patina)
-    b.box(paint,[s*.32,.51,1.496],[.123,.121,.517],.022)
+    b.box(paint,[s*(open?.345:.32),.51,1.496],[open?.09:.123,.121,.517],.022)
     b.box(graphite,[s*.237,.411,1.497],[.092,.078,.147],.012)
     b.bolt([s*.241,.452,1.495],.013,'y',bright,true)
+    if(open)continue
     b.box(iron,[s*.321,.716,1.771],[.042,.125,.061],.008)
     b.pipe(rubber,[[s*.453,.721,1.209],[s*.38,.709,1.456],[s*.385,.721,1.604],[s*.316,.479,1.745]],.007)
   }

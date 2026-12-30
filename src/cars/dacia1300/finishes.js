@@ -2,7 +2,7 @@ import {coatShader,coatUniforms,loadCoat} from '../roadCoat.js'
 import {shadeBody} from '../../world/canopy.js'
 import {softSun} from '../../world/shadow.js'
 import * as T from 'three'
-import {screenEdge,pivots,pivotY,bladeStart,bladeEnd,lead,glassHeight} from './linkage.js'
+import {linkageFor,glf} from './linkage.js'
 import {glassUniforms,loadScreen,dirtMask} from './screenSoil.js'
 import {noise,random} from '../../noise.js'
 
@@ -49,13 +49,14 @@ const varyings=`
   varying vec3 panelPosition;
   varying vec3 panelNormal;
 `
-const uniforms=`
+const uniforms=link=>{const {pivotY,bladeStart,bladeEnd,lead,rest,swing}=link;return `
   uniform samplerCube forestProbe;
   uniform sampler2D finishPattern;
   uniform float localLight,wetFilm,soil,roofShade;
+  uniform vec3 overhead;
   uniform vec4 rubberPass;
   #ifdef CLEAR_PANE
-    ${dirtMask}
+    ${dirtMask(link)}
     uniform float rearView;
     // Time since either blade last passed this point. Use the same
     // developed pane coordinates and linkage offset as the front blades.
@@ -64,8 +65,8 @@ const uniforms=`
       float r=sqrt(max(.0,dot(d,d)-${lead*lead}));
       if(r<=${bladeStart}||r>=${bladeEnd})return 40.;
       float theta=atan(d.y,d.x)-atan(${lead},r);
-      if(theta<.051||theta>1.769)return 40.;
-      float t=acos(clamp(1.-(theta-.051)/.859,-1.,1.))*.15915494;
+      if(theta<${glf(rest)}||theta>${glf(rest+2*swing)})return 40.;
+      float t=acos(clamp(1.-(theta-${glf(rest)})/${swing},-1.,1.))*.15915494;
       float phase=fract(rubberPass.x);
       float elapsed=rubberPass.y,period=rubberPass.z;
       // The motor parks at whole turns. The pause between cycles counts
@@ -74,9 +75,9 @@ const uniforms=`
       return (phase-(phase>=1.-t?1.-t:t))*period;
     }
   #endif
-`
+`}
 
-const surface=/* glsl */ `
+const surface=({pivots,outside})=>/* glsl */ `
   #ifdef CLEAR_PANE
   if(rearView>.5){
     // Inside the car the backlight is mostly transmissive. A bead bends
@@ -116,12 +117,11 @@ const surface=/* glsl */ `
     // A spring or river can leave beads on the washed flank in dry weather.
     float moisture=max(wetFilm,dirtLayer.wet*(1.-smoothstep(.59,1.15,loc.y)));
     #ifdef CLEAR_PANE
-      float front=step(loc.z,-.24)*smoothstep(.42,.74,blend.z);
+      float front=step(loc.z,-.24)*smoothstep(SCREEN_LEAN,blend.z);
       float swept=0.;
       float residue=0.;
       if(front>.5){
-        vec2 plane=vec2(.34+(.5-paneUV.x)*${2*.775*screenEdge},
-          (.051+paneUV.y*.885)*${glassHeight/.962});
+        vec2 plane=${outside};
         float last=min(passage(plane,${pivots[0]}),passage(plane,${pivots[1]}));
         swept=exp(-last*(.11+rubberPass.w*.88));
         if(glassSoil.x>.001)residue=screenSoil(plane).x;
@@ -163,7 +163,7 @@ const surface=/* glsl */ `
         outgoingLight*=1.-.39*seal;
         diffuseColor.a=clamp(.48+.42*fresnel+.096*moisture+water*.21-.186*rearPane-.047*swept,.32,.97);
         float silt=residue*(.16+.68*smoothstep(.43,.64,grime));
-        outgoingLight=mix(outgoingLight,vec3(.132,.082,.046),silt);
+        outgoingLight=mix(outgoingLight,mix(vec3(.132,.082,.046),vec3(.46,.49,.54),glassSnow),silt);
         diffuseColor.a=mix(diffuseColor.a,.99,silt);
         // Keep the windscreen under blade control. Only the lower side
         // windows and the unwashed backlight collect the wake.
@@ -173,6 +173,11 @@ const surface=/* glsl */ `
       #endif
     #else
       outgoingLight*=1.-.7*roofShade;
+      #ifndef METAL_TRIM
+        // Lamps under a roof hang above the car, so its flanks catch less.
+        // At half the strength on the road, a white car still reads as white.
+        outgoingLight+=diffuseColor.rgb*overhead*(.3+.25*dot(normal,viewMatrix[1].xyz));
+      #endif
       float side=smoothstep(.47,.807,abs(loc.x));
       float cover=dirtLayer.amount;
       float reflectivity=(.058+.25*fresnel+.076*water)*(1.-cover*.83);
@@ -202,20 +207,34 @@ const surface=/* glsl */ `
       outgoingLight+=vec3(highlight*(.12+.11*fresnel)*(1.-.68*cover));
     #endif
   }
+  #ifdef HEATED_PANE
+  // Thirteen heating wires and their two feeds, printed on the rear window.
+  // Each covers its true share of a pixel, so from afar they fade away.
+  vec2 px=max(fwidth(paneUV),vec2(1e-5));
+  if(panelPosition.z>.9&&abs(panelNormal.x)<.66){
+    vec2 mid=vec2(abs(abs(paneUV.x-.5)-.488),abs(fract((paneUV.y-.1143)/.0657+.5)-.5)*.0657);
+    vec2 wide=vec2(.002,.0011);
+    vec2 cover=clamp((min(wide,mid+px*.5)-max(-wide,mid-px*.5))/px,0.,1.);
+    vec2 within=step(abs(paneUV-vec2(.5,.5086)),vec2(.488,.3965));
+    float wire=max(cover.y*within.x*within.y,cover.x*within.y);
+    outgoingLight=mix(outgoingLight,vec3(.034,.017,.012),wire*.9);
+    diffuseColor.a=mix(diffuseColor.a,1.,wire*.9);
+  }
+  #endif
 `
 
 // The show car stays dry in the studio. The stage and title use the same
 // paint and glass with a live local probe and a separate road-film amount.
 export function finishKit(m,entry,halfBase){
   const coat=coatUniforms(entry,halfBase)
-  const bodyShade={value:new T.Vector3()}
+  const bodyShade={value:new T.Vector3()},link=linkageFor(m.family)
   const u={
     ...glassUniforms(),
     forestProbe:{value:null},finishPattern:{value:enamelDetail()},
     rubberPass:{value:new T.Vector4(0,30,1,1)},
-    localLight:{value:0},wetFilm:{value:0},soil:{value:0},roofShade:{value:0},rearView:{value:0}
+    localLight:{value:0},wetFilm:{value:0},soil:{value:0},roofShade:{value:0},overhead:{value:new T.Vector3()},rearView:{value:0}
   }
-  for(const mat of [m.deck,m.ends,...(m.estate?[m.hatch]:[]),...(m.battleGate?[m.battleGate]:[]),
+  for(const mat of [m.deck,m.ends,...(m.back?[m.back]:[]),...(m.skirt?[m.skirt]:[]),...(m.estate?[m.hatch]:[]),...(m.battleGate?[m.battleGate]:[]),...(m.band?[m.band]:[]),
     m.ivory,m.arch,...m.side,m.bumper,m.chrome,m.windows,m.plate,m.rearPlate]){
     const plate=mat===m.plate||mat===m.rearPlate
     mat.userData.roadCoat=true
@@ -224,7 +243,7 @@ export function finishKit(m,entry,halfBase){
     const oldCompile=mat.onBeforeCompile
     const oldKey=mat.customProgramCacheKey()
     const classic=m.classic&&!pane&&!trim
-    mat.customProgramCacheKey=()=>oldKey+(plate?'roadPlate':pane?'wetWindow':trim?'wetTrim':classic?'solidEnamel':'wetEnamel')
+    mat.customProgramCacheKey=()=>oldKey+(plate?'roadPlate':pane?m.family==='logan'?'flatWindow':'wetWindow':trim?'wetTrim':classic?'solidEnamel':'wetEnamel')
     mat.onBeforeCompile=(shader,renderer)=>{
       oldCompile.call(mat,shader,renderer)
       softSun(shader)
@@ -239,15 +258,17 @@ export function finishKit(m,entry,halfBase){
         shader.fragmentShader=varyings+shader.fragmentShader
         return
       }
-      const mode=(pane?'#define CLEAR_PANE\n':trim?'#define METAL_TRIM\n':classic?'#define SOLID_ENAMEL\n':'')+
+      const mode=(pane?'#define CLEAR_PANE\n#define SCREEN_LEAN '+(m.family==='logan'?'.26,.42\n#define HEATED_PANE':'.42,.74')+'\n':trim?'#define METAL_TRIM\n':classic?'#define SOLID_ENAMEL\n':'')+
         '#define PROBE_BLUR '+(pane?'.22':trim?'.43':classic?'.69':'1.42')+'\n'
-      shader.fragmentShader=mode+varyings+uniforms+shader.fragmentShader
-        .replace('#include <opaque_fragment>',surface+'\n#include <opaque_fragment>')
+      shader.fragmentShader=mode+varyings+uniforms(link)+shader.fragmentShader
+        .replace('#include <opaque_fragment>',surface(link)+'\n#include <opaque_fragment>')
     }
   }
-  function setFinish(probe=null,wetness=0,soil=0,lamps=true,cover=0,shade=null){
+  function setFinish(probe=null,wetness=0,soil=0,lamps=true,roof=0,shade=null,glow=null){
     if(shade)bodyShade.value.copy(shade)
     else bodyShade.value.setScalar(0)
+    if(glow)u.overhead.value.copy(glow)
+    else u.overhead.value.setScalar(0)
     for(const lens of [m.head,m.beam,m.spot,m.position,m.fog]){
       const optics=lens?.userData.optics
       if(!optics)continue
@@ -259,7 +280,7 @@ export function finishKit(m,entry,halfBase){
     u.localLight.value=probe?1:0
     u.wetFilm.value=wetness
     u.soil.value=m.classic?Math.max(0,soil-.18):soil
-    u.roofShade.value=cover
+    u.roofShade.value=roof
     const lit=lamps?1:0
     m.head.emissiveIntensity=lit*(probe?4.05:2.4)
     m.spot.emissiveIntensity=lit*(probe?3.68:1.67)
@@ -270,7 +291,7 @@ export function finishKit(m,entry,halfBase){
   }
   setFinish.contact=view=>{
     const {sweep=0,parkedFor=30,period=1,rain=1,speed=0,film,cover=0,rearCabin=false}=view
-    loadScreen(u,view)
+    loadScreen(u,view,link)
     u.rearView.value=rearCabin?1:0
     u.rubberPass.value.set(sweep,parkedFor,period,Math.min(1.45,rain*(1-cover)*(1+speed*.01)))
     loadCoat(coat,film)

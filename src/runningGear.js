@@ -1,5 +1,6 @@
 import {clamp} from './stages.js'
 import {stubRadius} from './hubs.js'
+import {parts} from './parts.js'
 
 // Rates at the wheel, in SI units. The Dacia has an independent wishbone
 // front end and a rigid, non-driven rear axle with trailing links. These
@@ -61,6 +62,16 @@ export const utility={
   antiDive:.094,tyreResponse:.328,trail:.031,scrubRadius:.038,camberGain:.74,compliance:.06
 }
 
+// The Logan rides on struts and a torsion beam: soft springs, long travel
+// and a front roll centre close to the road, so it leans before it slides.
+export const family={
+  ...touring,
+  front:{mass:33.4,spring:20800,compression:1010,rebound:1870,bar:7900,centre:.071},
+  rear:{mass:27.2,spring:18100,compression:826,rebound:1540,bar:3100,centre:.128},
+  rollInertia:352,pitchInertia:1312,tyreRate:187000,beamInertia:15.8,
+  jounce:.083,droop:.101,antiDive:.098,trail:.024,scrubRadius:.013,camberGain:.42,compliance:.054,tyreResponse:.281
+}
+
 // Coordinates relative to the tangent plane at the centre of the wheelbase,
 // positive up. Body modes are integrated about the sprung centre of mass.
 // The assembly starts in equilibrium, so spring forces are increments over
@@ -117,7 +128,7 @@ export function settleRide(v,p){
     return mount
   })
   const front=(body[0]+body[2])*.5,rear=(body[1]+body[3])*.5
-  v.heave=(front+rear)*.5
+  v.heave=(front+rear)*.5+(c.rideLift||0)
   r.height=front*r.share+rear*(1-r.share)
   v.pitch=r.pitch=(front-rear)/c.wheelbase
   v.roll=r.roll=(body[0]-body[2])/c.track
@@ -156,6 +167,13 @@ export function solveRide(v,p,dt){
   const lateral=r.ay+bankAccel,longitudinal=r.ax+slopeAccel
   const corner=c.mass*lateral,braking=c.mass*longitudinal*c.cgHeight
   const rollCentre=c.frontShare*k.front.centre+(1-c.frontShare)*k.rear.centre
+  // Wings push on the sprung body over each axle with the square of the
+  // air speed. Only cars that have them carry a downforce in their setup.
+  // A torn-off spoiler or wing takes most of its share along.
+  const air=c.downforce&&v.u>0?v.u*v.u:0,gone=air&&v.condition?.missing||0
+  const lead=air?c.downforce.front*(gone&parts.front?.3:1):0,trail=air?c.downforce.rear*(gone&parts.wing?.12:1):0
+  const press=(lead+trail)*air
+  const noseDown=air?L*((1-r.share)*lead-r.share*trail)*air:0
   const rollMoment=-corner*(c.cgHeight-rollCentre)
   const pitchMoment=braking*(1-k.antiDive)
   for(const t of wheels){
@@ -202,6 +220,10 @@ export function solveRide(v,p,dt){
       t.peakLoad=Math.max(t.peakLoad,load)
       t.acceleration=(load-t.restLoad-force-t.geometric)/a.mass-r.base
     }
+    if(air){
+      lift-=press
+      pitch-=noseDown
+    }
     // Pair each left/right contribution so identical tyres stay exactly aligned.
     const roll=rollMoment-(wheels[0].arm*wheels[0].linkForce+wheels[2].arm*wheels[2].linkForce)
       -(wheels[1].arm*wheels[1].linkForce+wheels[3].arm*wheels[3].linkForce)
@@ -231,6 +253,6 @@ export function solveRide(v,p,dt){
   v.pitch+=(r.pitch-v.pitch)*blend
   v.kickRoll=r.roll-v.roll
   v.kickPitch=r.pitch-v.pitch
-  v.heave=r.height+r.offset*r.pitch
+  v.heave=r.height+r.offset*r.pitch+(c.rideLift||0)
   v.shake=clamp(r.velocity-(v.field?.referenceRate||0),-2.95,2.95)
 }

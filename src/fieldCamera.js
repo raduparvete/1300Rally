@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {clamp} from './stages.js'
+import {boreView,held} from './tunnelBore.js'
 
 const target=new Vector3()
 const escape=new Vector3()
@@ -34,7 +35,9 @@ export function followFall(camera,v,world){
   camera.position.copy(p).add(escape)
   target.copy(p).addScaledVector(f.velocity,.009)
   target.y+=.21
-  liftEye(camera.position,p,world,.44)
+  const inside=boreView(held,camera.position,p,v,world)
+  if(inside<1)liftEye(camera.position,p,world,.44)
+  if(inside)camera.position.lerp(held,inside)
   camera.lookAt(target)
   const d=camera.position.distanceTo(target)
   camera.fov=clamp(2*Math.atan((2.94+.49*amount)/d)*180/Math.PI,12,48)

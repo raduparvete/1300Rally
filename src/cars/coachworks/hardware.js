@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {seq,tau,clamp,smooth,texture,material,inset,plateFrame} from '../dacia1300/extSurface.js'
+import {noseSweep,noseSlope} from '../dacia1300/bonnet.js'
 
 export const face=(x,y,z,w,h,sign=1)=>(u,v,lift=0)=>[x+sign*w*(u-.5),y+h*(v-.5),z+sign*lift]
 
@@ -75,44 +76,65 @@ export function indicator(b,m,s,x,y,z,w,h){
   }
 }
 
-export function repeater(b,m,p,s,z,y,lens=m.amber){
+export function repeater(b,m,p,s,z,y,lens=m.amber,w=.065,h=.029){
   const x=s*p.sideWidth(z,y)
-  b.box(m.rubber,[x,y,z],[.032,.04,.076],.008)
-  b.box(m.trim,[x+.014*s,y,z],[.011,.033,.074],.005)
-  b.box(lens,[x+.019*s,y,z],[.016,.029,.065],.006)
-  for(const t of [-1,1])b.cyl(m.steel,[x+.027*s,y,z+.025*t],.0027,.002,'x',9)
+  b.box(m.rubber,[x,y,z],[.032,h+.011,w+.011],.008)
+  b.box(m.trim,[x+.014*s,y,z],[.011,h+.004,w+.009],.005)
+  b.box(lens,[x+.019*s,y,z],[.016,h,w],.006)
+  for(const t of [-1,1])b.cyl(m.steel,[x+.027*s,y,z+(w/2-.0075)*t],.0027,.002,'x',9)
+}
+
+// Chrome horn with a black rubber face, tapered to both ends.
+function overrider(b,m,x,y,z,end){
+  const rows=[[-.117,.021,.032],[-.112,.024,.052],[-.09,.029,.072],[-.045,.0335,.083],[.01,.035,.087],[.06,.033,.083],[.098,.029,.073],[.112,.026,.06],[.117,.022,.034]]
+  const ring=[[-1,-.35],[-1,.62],[-.93,.8],[-.62,.94],[-.5,.955],[.5,.955],[.62,.94],[.93,.8],[1,.62],[1,-.35]]
+  b.grid(m.chrome,ring,rows,([u,v],[h,w,d])=>[x+u*w,y+h,z+end*d*v])
+  for(const [h,w,d] of [rows[0],rows.at(-1)])b.grid(m.chrome,[-1,-.5,0,.5,1],[-.35,.3,.94],(u,v)=>[x+u*w,y+h,z+end*d*v])
+  const pad=[[-.52,.93],[-.5,1.02],[-.36,1.085],[0,1.1],[.36,1.085],[.5,1.02],[.52,.93]]
+  const face=[[-.119,.022,.034],...rows.slice(1,-1),[.119,.023,.036]]
+  b.grid(m.rubber,pad,face,([u,v],[h,w,d])=>[x+u*w,y+h,z+end*(d*v+.002)])
 }
 
 // Swept U-channel with folded returns, independent of the body mounts.
 export function rail(b,m,p,end,y,z){
   const sport=p.sport,small=p.eleven
-  const w=sport?.771:small?.715:.793
+  const w=sport?end<0?.75:.771:small?end<0?.7:.676:.793
   const skin=p.pickup?m.slats:m.bumper
   const scale=p.pickup?1.95:small?1.02:1
   const edge=[[.052,-.026],[.047,.005],[.041,.035],[.034,.046],[.029,.048],[.016,.049],
     [-.024,.045],[-.033,.042],[-.041,.034],[-.044,.023],[-.045,.012],[-.043,-.034],[.052,-.026]]
-  const arr=[[0,.001],[w*.43,.001],[w-.14,-.001],[w-.081,-.009],[w-.038,-.023],[w-.009,-.058],[w,-.107],[w,-.172],[w,-.218]]
+  const last=sport&&end<0?-.245:-.218
+  const arr=[[0,.001],[w*.43,.001],[w-.14,-.001],[w-.081,-.009],[w-.038,-.023],[w-.009,-.058],[w,-.107],[w,-.172],[w,last]]
   const curve=new T.CatmullRomCurve3([...arr.slice(1).reverse().map(([x,a])=>[-x,a]),...arr]
     .map(([x,a])=>new T.Vector3(x,y,z+end*a)))
   // Between the 1100's front over-riders the blade steps up.
-  const step=x=>small&&end<0?.051*smooth((.424-Math.abs(x))/.02):0
+  const step=x=>small&&end<0?.051*smooth((.388-Math.abs(x))/.02):0
   const pt=(t,h,r)=>{
     const x=curve.getPoint(t),n=curve.getTangent(t)
     return [x.x-end*n.z*r,y+h*scale+step(x.x),x.z+end*n.x*r]
   }
   b.grid(skin,90,edge,(t,[h,r])=>pt(t,h,r),(t,[h])=>[t,.5+h/.107])
+  // Black strip on top of the blade, up against the body.
+  if(sport&&end<0)b.grid(m.rubber,seq(60,.09,.91),[[.0585,-.034],[.0585,-.016],[.0565,.004],[.0515,.0105],[.046,.0105]],(t,[h,r])=>pt(t,h,r))
   if(!sport)b.line(p.pickup?m.steel:small?m.trim:m.rubber,seq(89).map(t=>pt(t,-.024,.045)),small?.0028:.0048,6,94)
   for(const s of [-1,1]){
-    const x=s*(small?.413:.43)
+    const x=s*(small?end<0?.377:.333:.43)
     b.box(m.steel,[x,y,z-end*.077],[.072,.061,.17],.004)
-    if(!small)b.box(m.rubber,[s*w,y,z-end*.212],[.081,.099*scale,.019],.009)
-    if(sport){
+    if(!small&&!(sport&&end<0))b.box(m.rubber,[s*w,y,z-end*.212],[.081,.099*scale,.019],.009)
+    if(sport&&end<0){
+      // Square moulded caps wrap the whole corner, a little proud of the blade.
+      const cap=[[.054,-.03],[.0555,.034],[.0535,.047],[.0475,.0545],[.036,.0575],[-.034,.0565],[-.0455,.0535],[-.051,.045],[-.052,.02],[-.049,-.034],[.054,-.03]]
+      let from=0,to=.5
+      for(let i=0;i<26;i++){const t=(from+to)/2;if(curve.getPoint(t).x<-.688)from=t;else to=t}
+      const samples=seq(26,s<0?0:1-to,s<0?to:1)
+      b.grid(m.rubber,samples,cap,(t,[h,r])=>pt(t,h,r))
+      for(const t of [samples[0],samples.at(-1)])b.grid(m.rubber,cap,t===samples[0]?[0,1]:[1,0],([h,r],k)=>pt(t,h*k,.01+(r-.01)*k))
+    }else if(sport){
       const samples=seq(19,s===-1?0:.835,s===-1?.165:1)
       b.grid(m.slats,samples,edge,(t,[h,r])=>pt(t,h*1.065,r*1.09))
     }else if(small){
-      b.box(m.chrome,[x,y+.012,z+end*.043],[.069,.232,.081],.022)
-      b.box(m.rubber,[x,y+.013,z+end*.078],[.041,.226,.05],.017)
-      b.cyl(m.trim,[s*.622,y,z+end*.045],.009,.013,'z',12)
+      overrider(b,m,x,y+(end<0?.012:.022),z,end)
+      b.cyl(m.trim,[s*(w-.115),y,z+end*.045],.0075,.013,'z',12)
     }else{
       b.box(m.rubber,[s*.553,y,z+end*.037],[.317,.081,.027],.01)
       b.box(m.grille,[s*.553,y,z+end*.05],[.3,.063,.01],.005)
@@ -132,6 +154,25 @@ export function louvres(b,m,x,y,z,n,w,h,pitch){
 // Bend the wraparound corners and the valance after the individual
 // pieces have been made. Transform each normal by the inverse transpose
 // of the local map so the reflections follow the stamped panel.
+// The Papuc's nose is far rounder in plan than the square cars'.
+// The 1410 keeps the 1300's bonnet, and with it the same swept plan.
+const bend=(p,front)=>front?p.sweep||(p.sport?[.072,0,.078,.4]:[p.eleven?.082:.095,0,p.eleven?.017:.078,.36]):p.pickup?[.015,0,-.055,.36]:[.067,0,.081,.36]
+function valanceAt(p,front,x,y){
+  const [round,square,slope]=bend(p,front)
+  const cut=(front?.418:.423)+(p.pickup?.094:0)
+  const lower=y<cut?(p.pickup?.15:.31):0
+  const [far,turn]=front&&p.sport?[noseSweep(x),noseSlope(x)]:[0,0]
+  return {depth:round*x*x+square*x**4+far+slope*(.635-y)+lower*(cut-y),dx:2*round*x+4*square*x**3+turn,dy:slope+lower}
+}
+// How far the finished nose stands back from its flat drawing.
+export const noseDepth=(p,x,y)=>valanceAt(p,true,x,y).depth
+// Where a part has to be drawn to end up at this place on the finished nose.
+export function beforeShaping(p,[x,y,z]){
+  const front=z<0,s=front?-1:1,lim=front?p.nose:p.tail,reach=bend(p,front)[3],{depth}=valanceAt(p,front,x,y)
+  let q=z
+  for(let i=0;i<40;i++)q=.5*(q+z+s*depth*smooth(clamp(1+s*(q-lim)/reach)))
+  return [x,y,q]
+}
 export function shapeEnds(mesh,p){
   const g=mesh.geometry
   if(!g)return
@@ -139,17 +180,12 @@ export function shapeEnds(mesh,p){
   for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
     const front=z<0,s=front?-1:1,lim=front?p.nose:p.tail
-    const t=clamp(1+s*(z-lim)/.36)
+    const reach=bend(p,front)[3],t=clamp(1+s*(z-lim)/reach)
     if(!t)continue
-    const u=smooth(t)
-    const curvature=front?p.eleven?.082:.095:p.pickup?.015:.067
-    const slope=front?(p.eleven?.017:.078):p.pickup?0:.081
-    const cut=(front?.418:.423)+(p.pickup?.094:0)
-    const lower=y<cut?(p.pickup?.15:.31):0
-    const valance=curvature*x*x+slope*(.635-y)+lower*(cut-y)
-    const v=-s*valance
-    const dz=n.getZ(i)/(1+v*s*6*t*(1-t)/.36)
-    n.setXYZ(i,n.getX(i)+s*2*curvature*x*u*dz,n.getY(i)-s*(slope+lower)*u*dz,dz)
+    const u=smooth(t),{depth,dx,dy}=valanceAt(p,front,x,y)
+    const v=-s*depth
+    const dz=n.getZ(i)/(1+v*s*6*t*(1-t)/reach)
+    n.setXYZ(i,n.getX(i)+s*dx*u*dz,n.getY(i)-s*dy*u*dz,dz)
     a.setZ(i,z+u*v)
   }
   g.normalizeNormals()
@@ -165,14 +201,20 @@ export function rims(b,m,lathe){
   lathe(m.trim,[[.068,.176],[.074,.175],[.076,.171],[.073,.169]],48)
   for(let i=0;i<vents;i++){
     const t=(i+.5)*tau/vents
-    const r=small?.134:truck?.135:.127
+    const r=small?m.classic?.1405:.134:truck?.135:.127
+    if(small&&m.classic){
+      const a=Math.cos(t),c=Math.sin(t)
+      b.blob(m.trim,[.054,r*a,r*c],[.01,.0125,.0245],[t,0,0],16)
+      b.blob(m.grille,[.0595,r*a,r*c],[.007,.0092,.021],[t,0,0],16)
+      continue
+    }
     const a=Math.cos(t),c=Math.sin(t),dz=vents===5?.048:truck?.013:.027
     b.blob(m.trim,[.056,r*a,r*c],[.01,.021,dz+.004],[t,0,0],14)
     b.blob(m.grille,[.061,r*a,r*c],[.007,.016,dz],[t,0,0],14)
     if(!truck&&vents===5)b.blob(m.steel,[.062,(r-.006)*a,(r-.006)*c],[.006,.005,dz*.81],[t,0,0],8)
   }
   if(small&&m.classic){
-    lathe(m.cap,[[.073,.101],[.081,.101],[.093,.091],[.096,.083],[.097,.058],[.103,.051],[.11,.029],[.111,0]],40)
+    lathe(m.cap,[[.073,.107],[.083,.107],[.0905,.1025],[.0935,.094],[.0925,.0865],[.0895,.081],[.0905,.066],[.0925,.04],[.0935,.0225],[.1,.0195],[.1035,.012],[.1045,0]],44)
     return
   }
   const count=truck?5:3

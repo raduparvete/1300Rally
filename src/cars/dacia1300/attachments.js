@@ -19,6 +19,10 @@ export function bracket(beam,c,axle,travel){
   beam.position.z+=end*.085*drop
 }
 
+// Bonnets are hinged at the nose, except for the Logan's, which is hinged below
+// the windscreen and opens the other way.
+export const lidTurn=p=>p?.bonnetHinge?1.02/1.238:-1
+
 export function fittings(fore,aft,c){
   bracket(fore,c,0,c?.frontHang)
   bracket(aft,c,1,c?.backHang)

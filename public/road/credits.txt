@@ -30,6 +30,26 @@ https://polyhaven.com/a/brown_mud_rocks_01
 Mud Forest
 https://polyhaven.com/a/mud_forest
 
+Winter roads of Sighișoara
+
+Snow 02 by Rob Tuytel
+https://polyhaven.com/a/snow_02
+
+Snow 03 by Rob Tuytel
+https://polyhaven.com/a/snow_03
+
+Cobblestone Floor 07 by Rob Tuytel
+https://polyhaven.com/a/cobblestone_floor_07
+
+Cobblestone Floor 08 by Rob Tuytel
+https://polyhaven.com/a/cobblestone_floor_08
+
+Brown Mud 03 by Rob Tuytel
+https://polyhaven.com/a/brown_mud_03
+
+Their relief files pack the normal map in red and green and the height of
+the surface in blue.
+
 Poly Haven dedicates these assets to the public domain under CC0 1.0.
 https://polyhaven.com/license
 https://creativecommons.org/publicdomain/zero/1.0/

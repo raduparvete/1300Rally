@@ -61,6 +61,8 @@ export function shear(v,k,speed){
   const side=x<0?parts.left:parts.right,front=z<0
   const face=zone(d,x,z,nx)
   const competition=!!d.battle
+  // The wing of the Vârf stands on the bed, not on a lid.
+  const onBed=!!d.pickup
   const structure=competition?.87+.13*(d.armour??1):1
   const hit=speed*(k.carContact?1.12:1)/structure
   // Accumulate work at the brackets, not a global hit-point counter.
@@ -83,10 +85,11 @@ export function shear(v,k,speed){
       // competition cars use sacrificial tubes and quick-release pins.
       stress(face,hit*(y>.87?.49:1),competition?3.94:5.86)
       if(competition&&!front)stress(parts.wing,hit,5.41)
+      else if(d.downforce&&!front&&!onBed)stress(parts.wing,hit,7.1)
       const threshold=competition?(front?7.46:7.01):(front?10.26:9.78)
       stress(front?parts.bonnet:parts.boot,hit*(y<.31?.72:1),threshold)
     }
-  }else if(competition&&!front&&z>.89&&y>1)stress(parts.wing,hit,3.98)
+  }else if((competition||d.downforce)&&!front&&z>.89&&y>1)stress(parts.wing,hit,competition?3.98:5.6)
   // Only release a wheel when its upright has actually collapsed. An
   // eliminated car can coast to rest, not continue racing on three wheels.
   for(let i=0;i<4;i++)if(c.corners[i].arm>=1)bits|=parts.wheels[i]
@@ -97,6 +100,6 @@ export function shear(v,k,speed){
     const corner=c.corners[(x>0?2:0)+(front?0:1)]
     corner.mount=Math.max(corner.mount,.71*wear[face])
   }
-  if(competition&&bits&parts.boot)bits|=parts.wing
+  if((competition||d.downforce&&!onBed)&&bits&parts.boot)bits|=parts.wing
   release(v,k,bits)
 }

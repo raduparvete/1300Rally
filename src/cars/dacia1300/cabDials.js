@@ -7,7 +7,10 @@ const speedAngle = (value,limit=160) => (value / limit - .5) * 4.65
 const crankAngle = rpm => (rpm / 8000 - .5) * 4.89
 const smallAngle = value => (value - .5) * 1.94
 
-function paintDial(type,gordini) {
+// The dials a car can have for its speed, and where each of them ends.
+const speedLimits={speed:160,rallySpeed:200,longSpeed:240}
+
+function paintDial(type,gordini,lup) {
   return canvasMap(640, 640, ctx => {
     const random = seeded(1300)
     ctx.translate(320, 320)
@@ -51,8 +54,9 @@ function paintDial(type,gordini) {
     arc(303, 2.26, 3.17, '#cbc3ae', 1.8)
     if (type === 'revs') {
       arc(263,crankAngle(0),crankAngle(8000),faint,3)
-      arc(251,crankAngle(6100),crankAngle(gordini?6500:6780),'#e99d2b',34)
-      arc(251,crankAngle(gordini?6500:6780),crankAngle(8000),'#c4371e',34)
+      const [amber,red]=lup?[6800,7500]:gordini?[6100,6500]:[6100,6780]
+      arc(251,crankAngle(amber),crankAngle(red),'#e99d2b',34)
+      arc(251,crankAngle(red),crankAngle(8000),'#c4371e',34)
       for(let rpm=0;rpm<=8000;rpm+=100){
         const a=crankAngle(rpm),major=rpm%1000===0
         tick(a,major?218:rpm%500?254:237,274,major?8:4)
@@ -60,9 +64,10 @@ function paintDial(type,gordini) {
       }
       text('rot/min',0,-93,35,ink,true)
       text('× 1000',0,94,34)
-      text(gordini?'G O R D I N I':'R 1 0 0',0,172,26,'#ed803c',true)
-    } else if (type === 'speed'||type === 'rallySpeed') {
-      const limit=type==='speed'?160:200
+      if(lup)text('J A E G E R',0,166,16,faint)
+      else text(gordini?'G O R D I N I':'R 1 0 0',0,172,26,'#ed803c',true)
+    } else if (speedLimits[type]) {
+      const limit=speedLimits[type]
       arc(274, speedAngle(0), speedAngle(limit,limit), faint, 2)
       for (let v = 0; v <= limit; v += 2) {
         const a = speedAngle(v,limit)
@@ -227,9 +232,9 @@ export function lensFinish() {
 }
 
 // Hood depth varies around the dial. The upper half shades the face from the windshield.
-function dial(stationary, moving, m, type, x, glass,gordini) {
+function dial(stationary, moving, m, type, x, glass,gordini,lup) {
   const face = group(stationary, x, 0, 0)
-  const isSpeed = type === 'speed'||type === 'rallySpeed'
+  const isSpeed = type in speedLimits
   const fast = isSpeed||type === 'revs'
   const depth = a => .025 + .014 * Math.sin(a)
   axial(face, m.black, .064, .041, 0, 0, -.010)
@@ -260,7 +265,7 @@ function dial(stationary, moving, m, type, x, glass,gordini) {
   }
   lens.computeVertexNormals()
   mesh(face, lens, glass, 0, 0, .0201)
-  const print = new THREE.MeshBasicMaterial({ map: paintDial(type,gordini), toneMapped: false })
+  const print = new THREE.MeshBasicMaterial({ map: paintDial(type,gordini,lup), toneMapped: false })
   mesh(face, new THREE.CircleGeometry(.0582, 64), print, 0, 0, .012)
   const needle = group(moving, x, 0, .0167)
   const len = fast ? .049 : .0455
@@ -280,13 +285,14 @@ function dial(stationary, moving, m, type, x, glass,gordini) {
   return { needle, print, odometer: isSpeed && distanceWindow(face) }
 }
 
-export function makeInstruments(staticRoot, movingRoot, m, x, y, z, tilt, works=false,gordini=false) {
+export function makeInstruments(staticRoot, movingRoot, m, x, y, z, tilt, works=false,gordini=false,lup=false) {
   const panel = group(staticRoot, x, y, z, tilt)
   const animated = group(movingRoot, x, y, z, tilt)
   const glass = lensFinish()
   const fuel = dial(panel, animated, m, 'fuel', -.136, glass)
-  const speedo = dial(panel, animated, m, works?'rallySpeed':'speed', 0, glass)
-  const charge = dial(panel, animated, m, works?'revs':'charge', .136, glass,gordini)
+  const face=lup?'longSpeed':works?'rallySpeed':'speed',revs=works||lup
+  const speedo = dial(panel, animated, m, face, 0, glass)
+  const charge = dial(panel, animated, m, revs?'revs':'charge', .136, glass,gordini,lup)
   const bulbs = [0x58abdc,0xff361b].map((color,i)=>{
     const material=new THREE.MeshBasicMaterial({color,toneMapped:false})
     return mesh(animated,new THREE.CircleGeometry(.0026,16),material,(i*2-1)*.009,-.04,.015)
@@ -295,7 +301,7 @@ export function makeInstruments(staticRoot, movingRoot, m, x, y, z, tilt, works=
   const overheat=mesh(animated,new THREE.CircleGeometry(.00486,24),
     new THREE.MeshBasicMaterial({color:0xff2e0c,toneMapped:false,transparent:true,opacity:.81}),
     -.136+.03256*Math.sin(hotAngle),.03256*Math.cos(hotAngle),.015)
-  const limit=works?200:160
+  const limit=speedLimits[face]
   let lastTime, indicatedSpeed = 0, indicatedRevs = 0, battery = .49, distance = 31782.6
   speedo.odometer(distance)
   return (time, speed, rpm, throttle, roll, metres, lamps, handbrake, litres=18, condition) => {
@@ -312,7 +318,7 @@ export function makeInstruments(staticRoot, movingRoot, m, x, y, z, tilt, works=
     const vibration = Math.sin(time * 21) * Math.min(speed * .03, .4)
     indicatedSpeed += (speed + vibration - indicatedSpeed) * (1 - Math.exp(-13 * dt))
     speedo.needle.rotation.z = -speedAngle(THREE.MathUtils.clamp(indicatedSpeed, 0, limit),limit)
-    if(works){
+    if(revs){
       indicatedRevs+=(rpm-indicatedRevs)*(dt?1-Math.exp(-27*dt):1)
       charge.needle.rotation.z=-crankAngle(indicatedRevs)
     }else{

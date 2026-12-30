@@ -5,19 +5,29 @@
 //   await album.save('galben',shot,'http://127.0.0.1:5318/')
 // The receiver gets a PNG named <stage>-<paint>.png. Encode at 1920 × 1080:
 //   cwebp -preset photo -q 82 balea-galben.png -o balea-galben.webp
-// The current plates of the 1410 Sport, 1100 S and 1304 Papuc use
+// The current plates of every car except the Logans, the wild and battle ones
+// included (a battle car's paint has the car's own id, battle-1304-r), use
 //   balea     {at:[2288,-3.2,1.05,40,.62,.54,2279.5],offset:.8,lights:true}
 //   santa     {at:[91,-2.2,1,42,.68,.54,100],offset:.5,lights:true}
 //   apuseni   {at:[159,4.1,1,38,.4,.56,168],offset:.6}
 //   bicaz     {at:[412,-2.6,1,38,.62,.55,403],offset:.6,lights:true}
 //   dobrogea  {at:[112,3.2,.95,40,.62,.55,102.5],offset:-.5,speed:20,frames:60}
 //   transalpina {at:[2268,-3.6,.9,43,.66,.51,2277],offset:.55,speed:17,frames:22,lights:true}
+// and every car on the winter stage uses
+//   sighisoara {at:[3457.4,2.5,.95,25,.615,.56,3452],speed:12,lights:true,tyres:'snow',snow:.42}
+// and every car on the dam uses
+//   vidraru   {at:[2905,10.6,2.8,38,.585,.5,2896.5],lights:true}
+// and every car on the hillclimbs, with the Sphinx and the White Tower clear of
+// the stage list, uses
+//   costila   {at:[611,-.3,1,40,.74,.6,602.6],speed:14,offset:.9}
+//   poiana    {at:[848,2.2,1.05,34,.66,.6,839.5]}
 // Does not read or write player settings or times.
 import {RallyRenderer} from '../src/render.js'
 import {TripodShot} from '../src/photography.js'
 import {driverInput} from './pilot.js'
 import {Vehicle,stepSize} from '../src/physics.js'
 import {cars,inLivery} from '../src/cars/index.js'
+import {battleCars} from '../src/battle/cars.js'
 import {stages} from '../src/stages.js'
 
 const canvas=document.getElementById('screen')
@@ -34,7 +44,7 @@ function frame(){
 }
 const entries=new Map()
 const choose=paint=>{
-  if(!entries.has(paint))entries.set(paint,inLivery(cars.find(c=>c.liveries.some(l=>l.id===paint)),paint))
+  if(!entries.has(paint))entries.set(paint,inLivery([...cars,...battleCars].find(c=>c.liveries.some(l=>l.id===paint)),paint))
   return entries.get(paint)
 }
 async function open(id){
@@ -46,7 +56,7 @@ async function open(id){
 }
 // Roll up to the station under power, so spray, suspension and shutter
 // blur belong to the moving car.
-async function shoot(paint,{at,speed=16,offset=0,frames=30,height=.7,roll=0,lights=false}){
+async function shoot(paint,{at,speed=16,offset=0,frames=30,height=.7,roll=0,lights=false,tyres,snow=0,yaw=0}){
   const car=choose(paint)
   if(renderer.car!==car){
     await renderer.setCar(car)
@@ -54,13 +64,21 @@ async function shoot(paint,{at,speed=16,offset=0,frames=30,height=.7,roll=0,ligh
   }
   frame()
   const [station,side,rise,focal,frameX=.66,frameY=.5,stop=station]=at
-  vehicle=new Vehicle(track,car.dynamics,renderer.climate,renderer.world.course,car.livery)
+  const spec=tyres?{...car.dynamics,tyreSet:tyres}:car.dynamics
+  vehicle=new Vehicle(track,spec,renderer.climate,renderer.world.course,car.livery)
   vehicle.recover(stop-speed*frames/60)
   vehicle.offset=offset
   vehicle.u=speed
   vehicle.gear=speed>24?4:speed>16?3:2
   vehicle.rpm=vehicle.wheelRpm(vehicle.u,vehicle.gear)
   vehicle.lights=lights
+  // Snow that settled on the way here, and a slide already under way.
+  if(snow)vehicle.film.deposits.snow=[.8*snow,snow,.76*snow,snow]
+  if(yaw){
+    vehicle.yaw=yaw
+    vehicle.u=speed*Math.cos(yaw)
+    vehicle.v=-speed*Math.sin(yaw)
+  }
   renderer.chaseHeading=null;renderer.frame=0
   renderer.spray?.clear()
   const shot=new TripodShot({station,side,rise,focal,frameX,frameY,height,roll,depth:false})

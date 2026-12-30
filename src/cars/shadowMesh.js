@@ -43,13 +43,15 @@ function sunIndex(g){
   g.userData.stageSun={start:n,count:m}
 }
 
-export function prepareSun(root){
-  root.traverse(o=>{
-    if(!o.isMesh||!o.castShadow||o.isSkinnedMesh)return
+export function* sunSteps(root){
+  const meshes=[]
+  root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh)meshes.push(o)})
+  for(const o of meshes){
+    yield
     const g=o.geometry
     if(!g.userData.stageSun)sunIndex(g)
     const range=g.userData.stageSun
-    if(!range)return
+    if(!range)continue
     const before=o.onBeforeShadow,after=o.onAfterShadow
     let original
     o.onBeforeShadow=function(renderer,mesh,eye,sun,geometry){
@@ -62,5 +64,5 @@ export function prepareSun(root){
       if(original){g.drawRange=original;original=null}
       after.apply(this,arguments)
     }
-  })
+  }
 }

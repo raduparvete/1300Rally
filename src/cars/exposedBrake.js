@@ -77,8 +77,9 @@ function tools(b,f,compact){
   return {b,f,compact,turn,pin}
 }
 
-function flange({b,f,compact,turn,pin},truck,driven,raid){
-  const lugs=truck?5:3,pitch=raid?.054:truck?.062:.061
+// `special` is the bolt circle of the wild cars.
+function flange({b,f,compact,turn,pin},truck,driven,raid,logan,special){
+  const lugs=truck||special?5:logan?4:3,pitch=special?special:raid?.054:truck?.062:logan?.05:.061
   const radius=pitch+.011
   // The wheel and its nuts departed together. Bright shear faces sit at
   // different depths in the corroded stud seats, around a separate pilot.
@@ -110,9 +111,9 @@ function flange({b,f,compact,turn,pin},truck,driven,raid){
   }
 }
 
-function upright({b,f,compact,pin},front){
+function upright({b,f,compact,pin},steered){
   b.cyl(f.iron,[-.063,0,0],.041,.101,'x',compact?12:20,.05)
-  if(!front)return
+  if(!steered)return
   // A sheared lower ball joint has folded up against its carrier. The
   // lower wishbone is attached here instead of hanging below the skid.
   for(const y of [brokenBall,.11]){
@@ -130,9 +131,9 @@ function upright({b,f,compact,pin},front){
 
 function disc(t,entry,front){
   const {b,f,compact,turn,pin}=t
-  const vent=front&&(entry.works||entry.raid),rear=!front
+  const vent=front&&(entry.works||entry.raid||entry.wild==='varf'),rear=!front
   const x=vent?-.019:-.009,r=entry.raid?.14:stubRadius
-  const a=front?.35:Math.PI-.29,caliper=entry.raid||entry.works?f.red:f.carrier
+  const a=front?.35:Math.PI-.29,caliper=entry.raid||entry.works||entry.wild==='varf'?f.red:f.carrier
   // Folded splash shield relieved around the caliper, cast iron rim,
   // bright wear track and unworn outer ridge. No emissive highlights.
   turn(f.graphite,[[-.039,.039],[-.029,.09],[-.029,r-.006],[-.025,r-.003]],
@@ -227,17 +228,20 @@ function drum({b,f,compact,turn},truck){
 export function exposedBrake(entry={},front,compact){
   const {m,lightBatch}=compact||{}
   const truck=entry.family==='pickup',swing=entry.family==='eleven'
-  const rotor=front||swing,driven=front?!swing:truck||swing
-  const name=front?'Exposed front disc':swing?'Exposed rear disc':'Exposed rear drum'
+  // The Maxi drives its rear wheels as well, but on uprights with wishbones.
+  // So does the Vârf, on a solid axle but with discs all round.
+  const mid=entry.wild==='maxi',discs=mid||entry.wild==='varf',live=truck||entry.wild==='lup'
+  const rotor=front||swing||discs,driven=front?!swing&&!mid:live||swing||mid
+  const name=front?'Exposed front disc':swing||discs?'Exposed rear disc':'Exposed rear drum'
   const b=compact?lightBatch(name,m):foundry(name)
   const f=compact?{iron:m.slats,casting:{...casting,color:casting.colour},graphite:m.seat,rubber:m.pad,bright:m.chrome,
     red:m.red,galvanised:m.trim,patina:m.slats,baked:m.pad,brass:m.trim,turned:m.rim,carrier:m.rim}:steel
   const t=tools(b,f,!!compact)
   if(rotor){
-    upright(t,front)
+    upright(t,front||mid)
     disc(t,entry,front)
   }else drum(t,truck)
-  flange(t,truck,driven,entry.raid)
+  flange(t,truck,driven,entry.raid,entry.family==='logan',mid?.0345:discs&&.033)
   const mesh=compact?b.finish().children[0]:b.finish((x,y)=>.96-.19*Math.max(0,y*6)-.16*Math.max(0,-x*7))
   mesh.name=name
   mesh.userData.skid=skidEdge(mesh.geometry)

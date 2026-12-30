@@ -1,4 +1,4 @@
-#hud{font-family:var(--display);font-weight:700;--hEdge:3.2vw;font-size:clamp(14px,1.31vw,23px);text-shadow:0 2px 6px #000b;font-variant-numeric:tabular-nums}
+#hud{font-family:var(--display);font-weight:700;--hEdge:3.2vw;font-size:clamp(14px,1.31*var(--vw),23px);text-shadow:0 2px 6px #000b;font-variant-numeric:tabular-nums}
 .timing,#pace,#pause,#progress,#routelabel,#instruments,#feedback,#cue{position:absolute}
 .timing{top:4.7vh;left:var(--hEdge);padding:.5em 1em .65em .8em;border-left:.23em solid var(--gold);background:linear-gradient(90deg,#0b141ce3,#0d13197a)}
 #timer{font:italic 800 2em/1 var(--display);font-variant-numeric:tabular-nums}
@@ -36,15 +36,15 @@
 #feedback,#cue{left:50%;transform:translate(-50%,-50%);white-space:nowrap}
 #feedback{top:26%;padding:.4em .8em;background:#081318c7;font-size:1.18em;width:max-content;max-width:90vw;white-space:normal;text-align:center;text-wrap:balance}
 #feedback:empty,#cue:empty{display:none}
-#cue{top:40%;font:italic 800 min(20vh,18vw)/.92 var(--display);filter:drop-shadow(0 3px 15px #10151090);text-align:center}
+#cue{top:40%;font:italic 800 min(20*var(--vh),18*var(--vw))/.92 var(--display);filter:drop-shadow(0 3px 15px #10151090);text-align:center}
 #cue.green{color:var(--gold)}
 #hud.quiet>:not(#pause):not(#cue):not(#feedback){display:none}
-@media(max-width:800px){#hud{font-size:clamp(10px,1.7vw,14px)}}
+@media(max-width:800px){#hud{font-size:clamp(10px,1.7*var(--vw),14px)}}
 
 /* In a shallow viewport a split message under the co-driver can cover
    the distance or the GO cue. Keep it with the clock instead. */
 @media(max-height:510px),(min-aspect-ratio:5/2){
-  #hud{font-size:clamp(10px,2.52vh,18px)}
+  #hud{font-size:clamp(10px,2.52*var(--vh),18px)}
   #hud:not(.quiet) #feedback{top:calc(4.7vh + 6.35em);left:var(--hEdge);transform:none;max-width:31vw;text-align:left}
 }
 
@@ -53,7 +53,7 @@
 #startGuide{
   position:absolute;bottom:4.7vh;left:52.8%;transform:translateX(-50%);
   color:var(--white);text-shadow:none;white-space:nowrap;
-  font:600 clamp(14px,min(1.37vw,2.4vh),26px)/1.1 var(--display);
+  font:600 clamp(14px,min(1.37*var(--vw),2.4*var(--vh)),26px)/1.1 var(--display);
   background:linear-gradient(105deg,#071014f2,#0e181fec);
   clip-path:polygon(.76em 0,100% 0,calc(100% - .76em) 100%,0 100%);
   padding:.62em 1.65em .62em 1.85em;
@@ -87,15 +87,15 @@
 }
 @media(min-width:630px) and (max-width:949px){
   /* Hand the space back to the route bar once the keycaps have faded. */
-  #startGuide{left:var(--hEdge);transform:none;font-size:clamp(12px,min(1.88vw,2.55vh),17px)}
+  #startGuide{left:var(--hEdge);transform:none;font-size:clamp(12px,min(1.88*var(--vw),2.55*var(--vh)),17px)}
   #startGuide[aria-hidden=false]~:is(#routelabel,#progress){visibility:hidden;opacity:0}
   #startGuide[aria-hidden=true]~:is(#routelabel,#progress){transition:opacity .15s .26s,visibility 0s .26s}
 }
 @media(max-width:629px){
-  #startGuide{bottom:calc(5vh + 4.65em);left:50%;transform:translateX(-50%);font-size:clamp(12px,min(2.8vw,3.8vh),16px)}
+  #startGuide{bottom:calc(5vh + 4.65em);left:50%;transform:translateX(-50%);font-size:clamp(12px,min(2.8*var(--vw),3.8*var(--vh)),16px)}
 }
 @media(max-width:432px){
-  #startGuide{font-size:clamp(12px,3.65vw,15px);padding-block:.72em}
+  #startGuide{font-size:clamp(12px,3.65*var(--vw),15px);padding-block:.72em}
   #startGuide>div{display:grid;grid-template-columns:auto auto;gap:.5em 1em}
   #startGuide>div>span:nth-child(3){grid-column:1;grid-row:2}
   #startGuide>div+div{padding-top:.53em;border-top:1px solid #fff3}

@@ -4,6 +4,8 @@ import {hash} from './variation.js'
 // Record the material before the tyre moves on. The lines pressed into a
 // gravel road, displaced dirt and the wet bank are all per-wheel values.
 export function debrisMaterial(w,kind){
+  const c=w.snow
+  if(c&&kind!=='branch'&&kind!=='leaves')return winterDebris(c,kind)
   if(kind==='water')return w.loose>.3?'wash':'water'
   if(kind==='branch'||kind==='leaves')return w.wet>.3?'fern':kind
   const soft=w.shoulder>.28||w.soil>.24
@@ -13,6 +15,18 @@ export function debrisMaterial(w,kind){
   if(damp)return w.bed?.rut>.35||kind==='mud'?'clay':'wetRock'
   return w.bed?.rut>.27?'packed':'shale'
 }
+
+// On a winter road the tread throws whatever covers most of the patch.
+function winterDebris(c,kind){
+  if(kind==='water')return 'slush'
+  const white=c.packed+c.loose,most=Math.max(white,c.slush,c.ice,c.mud,c.bare)
+  if(most===white)return 'snow'
+  if(most===c.ice)return 'ice'
+  if(most===c.slush)return 'slush'
+  if(most===c.mud)return 'clay'
+  return c.kind==='gravel'?'wetRock':'silt'
+}
+const wintry=new Set(['snow','ice','slush'])
 
 // Coordinates are fractions of half track and half wheelbase. The front
 // axle is z = -1. No forces are fed back into the chassis or tyres.
@@ -51,14 +65,15 @@ export class FloorDebris{
       if(force<.34)return
       kind=wheel.loose>.3?'wash':'water'
       if(force>.57)this.stone=null
-    }else if(kind==='stone'&&wheel.wet>.4)kind='wash'
+    }else if(kind==='stone'&&wheel.wet>.4&&!wintry.has(material))kind='wash'
     else if(kind==='leaves'&&hash(seed+2)>.41)return
     // Most ejecta hit a wheel liner and fall clear. Only a fraction come
     // through the gap on the inboard side, especially in the packed ruts.
     // A sliding tread throws much more of the loose bed across the car.
-    const caught=kind==='stone'&&!this.stone&&material!=='earth'&&material!=='clay'&&hash(seed+4)<.18
+    // Snow breaks up, so nothing of it is left to rattle in a recess.
+    const caught=kind==='stone'&&!this.stone&&material!=='earth'&&material!=='clay'&&!wintry.has(material)&&hash(seed+4)<.18
     if(!caught&&(e.kind==='stone'||e.kind==='mud')){
-      const soft=material==='packed'||material==='clay'||material==='earth'
+      const soft=material==='packed'||material==='clay'||material==='earth'||material==='snow'
       const sideways=clamp(Math.abs(wheel.vy||0)/6,0,1)
       const pass=(soft?.12:.29)+.42*force+.17*sideways
       if(hash(seed+14)>pass)return

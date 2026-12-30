@@ -2,7 +2,7 @@
 #battleHud{--panel:#07121bdd;--frost:#e9ecdf;--danger:#ff532b}
 .tower,.circuitMap{position:absolute;left:var(--hEdge);pointer-events:none}
 .tower{
-  top:4.7vh;width:11.35em;font-size:min(1em,2.38vh);font-variant-numeric:tabular-nums;
+  top:4.7vh;width:11.35em;font-size:min(1em,2.38*var(--vh));font-variant-numeric:tabular-nums;
   text-shadow:none;text-transform:uppercase;line-height:1
 }
 .runningOrder{background:var(--panel);display:flex;justify-content:space-between;margin-bottom:3px;padding:.44em .56em;border-top:.2em solid var(--gold)}
@@ -38,7 +38,7 @@
   .circuitMap{width:min(22vw,23vh)}
 }
 @media(max-width:629px){
-  .tower{font-size:max(10px,2.25vw)}
+  .tower{font-size:max(10px,2.25*var(--vw))}
   .tower ol{display:none}
   .circuitMap{width:21vw}
   .circuitMap div,.tower li.out{display:none}
@@ -47,7 +47,7 @@
 @media(max-height:510px),(min-aspect-ratio:5/2){
   #hud.inBattle:not(.quiet) #feedback{left:50%;top:29%;transform:translateX(-50%);max-width:48vw;text-align:center}
   .circuitMap div{display:none}
-  .tower{font-size:clamp(9px,2.5vh,16px)}
+  .tower{font-size:clamp(9px,2.5*var(--vh),16px)}
 }
 @media(max-width:420px){
   #hud.inBattle #pace{font-size:9px;left:auto;right:17%;transform:none}

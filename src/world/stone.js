@@ -1,7 +1,9 @@
+import {whole} from '../steps.js'
 import {assetBytes} from '../assetBytes.js'
 import * as T from 'three'
 import {Instances,geometry,clamp,smooth,random,color,noise,point,TAU} from './core.js'
 import {valleySide} from '../edges.js'
+import {noVerge} from '../surface.js'
 import {receiveLamps} from './lamps.js'
 import {reflectionLayer} from './probe.js'
 import {shadeCanopy} from './canopy.js'
@@ -51,16 +53,15 @@ export async function stoneLibrary(){
 }
 
 const maps=[
-  ['/ground/rock_face_01_diff.webp','/ground/rock_face_01_nor_gl.webp'],
-  ['/ground/rock_face_02_diff.webp','/ground/rock_face_02_nor_gl.webp'],
-  ['/ground/boulder_01_diff.webp','/ground/boulder_01_nor_gl.webp'],
-  ['/ground/rock_moss_set_01_diff.webp','/ground/rock_moss_set_01_nor_gl.webp'],
-  ['/ground/mountainside_diff.webp','/ground/mountainside_nor_gl.webp']
+  ['/ground/rock_face_01_diff.ktx2','/ground/rock_face_01_nor_gl.ktx2'],
+  ['/ground/rock_face_02_diff.ktx2','/ground/rock_face_02_nor_gl.ktx2'],
+  ['/ground/boulder_01_diff.ktx2','/ground/boulder_01_nor_gl.ktx2'],
+  ['/ground/rock_moss_set_01_diff.ktx2','/ground/rock_moss_set_01_nor_gl.ktx2'],
+  ['/ground/mountainside_diff.ktx2','/ground/mountainside_nor_gl.ktx2']
 ]
 export function rockMaterial(w,n){
   const [base,detail]=maps[n]
   const map=w.texture(base),normalMap=w.texture(detail,true)
-  map.flipY=normalMap.flipY=false
   const mat=new T.MeshStandardMaterial({map,normalMap,vertexColors:true,
     normalScale:new T.Vector2(.87,.87),roughness:.98-.32*w.climate.wetness,
     envMapIntensity:.35,side:n<2||n===4?T.DoubleSide:T.FrontSide})
@@ -77,6 +78,22 @@ export function rockMaterial(w,n){
       diffuseColor.rgb*=.87+clamp(lum*1.35,.03,.52);
     `)
   }
+  return mat
+}
+
+// The scans of boulders are of dark, mossy stone. They lend their grain to
+// the pale conglomerate of the Bucegi.
+export function paleStone(w,n){
+  const mat=rockMaterial(w,n),compile=mat.onBeforeCompile
+  mat.onBeforeCompile=shader=>{
+    compile(shader)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+      float mean=dot(textureLod(map,vMapUv,9.).rgb,vec3(.3,.55,.15));
+      float grain=clamp(dot(texture2D(map,vMapUv).rgb,vec3(.3,.55,.15))/mean,.5,2.1);
+      diffuseColor.rgb=mix(vec3(.40,.38,.335),vec3(.33,.315,.235),.5*moss)*pow(grain,.7);
+      #include <color_fragment>`)
+  }
+  mat.customProgramCacheKey=()=>'pale-boulder'
   return mat
 }
 
@@ -148,23 +165,31 @@ function openEdges(mesh){
   })
 }
 
-function fracturedBanks(w){
+// The side where the road is cut into the hill.
+function risingSide(w,s){
+  const p=w.track.sample(s),a=point(p,-13),b=point(p,13)
+  return w.ground(a.x,a.z)>w.ground(b.x,b.z)?-1:1
+}
+function* fracturedBanks(w){
   const {track,stones,ground}=w
   const rand=random(88245),half=track.width*.5
   const faces=[stones[0],stones[1],stones[9]].map(mesh=>({...mesh}))
   const sides=faces.map(openEdges)
   const materials=[0,1,4].map(n=>rockMaterial(w,n))
   const batches=new Map()
-  for(let s=-29;s<track.length+48;s+=2.9+rand()*5.6){
-    const shoulder=w.pass?-1:w.forest?(rand()<.52?-1:1):-valleySide(s)
+  const {dam}=w,wooded=w.forest||!!dam
+  for(let s=-29;s<track.length+48;s+=(2.9+rand()*5.6)*(dam?.72:1)){
+    if(dam&&noVerge(track,s,9))continue
+    const shoulder=w.pass?-1:dam?risingSide(w,s):w.forest?(rand()<.52?-1:1):-valleySide(s)
     const formation=noise(s*.014,3)
     if(formation<.21)continue
+    yield
     for(let band=0;band<(w.forest?2:3);band++){
       if(rand()>[.91,.73,.45][band]*clamp(formation+.38))continue
       const d=half+[4.74,11.3,25.9][band]+rand()*[2.62,7.3,24][band]
       const q=point(track.sample(s),d*shoulder)
       if(w.cascade?.clear(q.x,q.z,[4,7,14][band]))continue
-      if(w.forest&&(w.plots?.clear(q.x,q.z,4)||w.creek?.clear(q.x,q.z)))continue
+      if(wooded&&(w.plots?.clear(q.x,q.z,4)||w.creek?.clear(q.x,q.z)))continue
       const near=w.nearest(q.x,q.z)
       const reach=near.d-half-1.6
       if(reach<1.6)continue
@@ -172,8 +197,10 @@ function fracturedBanks(w){
       const dxSlope=(ground(q.x+dz,q.z)-ground(q.x-dz,q.z))/(2*dz)
       const dzSlope=(ground(q.x,q.z+dz)-ground(q.x,q.z-dz))/(2*dz)
       const slope=Math.hypot(dxSlope,dzSlope)
-      if(slope<(w.forest?.35:.52))continue
+      if(slope<(w.forest?.35:dam?.62:.52)||dam&&slope>1.05)continue
       const ax=dxSlope/slope,az=dzSlope/slope
+      // Do not hang a scan like a curtain over the foot of a rock wall.
+      if(dam&&[3,6].some(d=>ground(q.x+ax*d,q.z+az*d)-ground(q.x,q.z)>1.12*d))continue
       const width=Math.min(reach*1.12,[5.8,11,19][band])*(.66+.48*rand())
       const verticalScale=.81+rand()*.31
       const cut=rand(),type=cut<.33?0:cut<.62?1:2
@@ -217,7 +244,7 @@ function fracturedBanks(w){
         const h=surface+relief*(1-join)-join*span*.062-.05
         b.pos.push(u,h,v)
         const ao=mesh.col[i]*tint*(.81+.19*y)*(.97-.44*join)*(.61+.39*smooth(0,.33,h-surface))
-        if(w.forest){
+        if(wooded){
           const moss=clamp((noise(u*.63+z*.87,v*.61)-.24)*2.3)
           b.col.push(ao*(.63-.15*moss),ao*(.66+.11*moss),ao*(.58-.36*moss))
         }else b.col.push(ao*.98,ao,ao*1.09)
@@ -229,6 +256,7 @@ function fracturedBanks(w){
     }
   }
   for(const b of batches.values()){
+    yield
     const rock=new T.Mesh(geometry(b.pos,b.idx,b.col,b.uv),materials[b.type])
     rock.castShadow=rock.receiveShadow=true
     rock.layers.enable(reflectionLayer)
@@ -241,15 +269,17 @@ function fracturedBanks(w){
   }
 }
 
-export function makeStone(w){
+export const makeStone=whole(stoneSteps)
+export function* stoneSteps(w){
   const {track,alpine,forest,stones}=w
-  if(alpine||forest||w.pass)fracturedBanks(w)
+  if(alpine||forest||w.pass||w.dam)yield* fracturedBanks(w)
   const rand=random(3571),half=track.width*.5
   const types=alpine?[2,3,7]:[3,4,5,6,7,8]
-  const set=rockMaterial(w,3)
+  const set=w.bucegi?paleStone(w,3):rockMaterial(w,3)
   const pieces=types.map(n=>new Instances(w,looseMesh(stones[n]),n===2?rockMaterial(w,2):set,
     n===2?230:103,n===2?95:59,n===2))
   for(let s=track.circuit?0:-22;s<track.length+(track.circuit?0:18);s+=.44+rand()*(alpine?1.67:2.2)){
+    yield
     const p=track.sample(s)
     const side=alpine?(rand()<.8?-1:1)*valleySide(s):rand()<.5?-1:1
     const density=noise(s*.051,side*27)
@@ -257,6 +287,7 @@ export function makeStone(w){
     const big=alpine&&rand()<.25
     const d=half+1.26+(big?1.58+rand()*8.1:rand()**1.56*5.7)
     if(track.gallery&&s>track.gallery[0]-2&&s<track.gallery[1]+2&&d<7.3)continue
+    if(d<7.3&&noVerge(track,s))continue
     const x=big?.63+rand()**1.7*2.7:(.058+rand()**2*.56)*(forest?1.31:1)
     const q=point(p,side*d)
     if(track.circuit&&w.plots.apron(q.x,q.z)>.38)continue
@@ -265,7 +296,7 @@ export function makeStone(w){
     if(radius<.06)continue
     const h=radius*(.37+rand()*.45)
     const high=w.ground(q.x,q.z)
-    const tint=color(alpine?0xe0e5e2:0xbac18a,.64+rand()*.64)
+    const tint=color(alpine?0xe0e5e2:w.bucegi?0xf6f2ea:0xbac18a,.64+rand()*.64)
     const index=big?0:Math.floor(rand()*(types.length-(alpine?1:0)))+(alpine?1:0)
     const rx=rand()*.54-.27,ry=rand()*TAU,rz=rand()*.72-.36,depth=radius*(.73+.56*rand())
     const step=Math.max(.31,radius*.57)

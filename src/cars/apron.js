@@ -1,5 +1,6 @@
 import {parts} from '../battle/breakage.js'
 import {papucInlet} from './coachworks/sheet.js'
+import {loganEnd,endAt,endBow,onWall} from './logan/ends.js'
 import {panelWarp} from './dacia1300/panelWarp.js'
 import {pressParts} from './dacia1300/deformation.js'
 import {breakTail} from './dacia1300/breakProfile.js'
@@ -12,14 +13,16 @@ const octagon=[[-1,-.62],[-.76,-1],[.76,-1],[1,-.62],[1,.62],[.76,1],[-.76,1],[-
 // the lamps and the original bumpers. Positive d points out at both ends.
 function underBeam(b,m,p,entry,end,rival){
   const front=end<0,truck=p?.pickup,small=p?.eleven,sport=p?.sport,battle=entry?.battle
-  const z=front?p?.nose??-1.988:p?.tail??(m.estate?breakTail:2.172)
-  const at=(x,y,d)=>[x,y,z+end*d]
+  // The Logan's bumpers are deep shells. Its body ends a hand's width inside.
+  const inset=p?.logan
+  const z=inset?endAt[front?'front':'rear']:front?p?.nose??-1.988:p?.tail??(m.estate?breakTail:2.172)
+  const at=inset&&!front?onWall:(x,y,d)=>[x,y,z+end*(inset?d-endBow(x):d)]
   const bank=truck&&!front?.009:0
   const skin=rival?m.arch:alloy(entry?.colour??m.ivory.color,.46,.19)
   const dark=rival?m.grille:cavity,plate=rival?m.slats:graphite,steel=rival?m.steel:iron
   const edge=rival?m.trim:galvanised,wire=rival?m.rubber:rubber
-  const h=front?truck?.46:small?.385:sport?.464:.41:truck?.452:small?.437:sport?.513:.42
-  const span=truck?.467:small?.407:battle?.448:sport?.413:front?m.tour?.496:m.classic?.381:.4:.416
+  const h=front?truck?.46:small?.385:sport?.464:.41:truck?.452:small?.437:sport?.432:.42
+  const span=truck?.467:small?.407:battle||inset?.448:sport?.413:front?m.tour?.496:m.classic?.381:.4:.416
 
   // Fold a stamped bead, crossmember or return in short sections so it
   // buckles with local strikes instead of bridging across the dent.
@@ -65,7 +68,9 @@ function underBeam(b,m,p,entry,end,rival){
 
   // The pickup had an air duct beneath the number plate. Reveal the
   // recess through the actual hole, back to the radiator matrix and tank.
-  if(front&&truck){
+  if(inset){
+    loganEnd(b,{front,rival,skin,dark,plate,steel,edge,wire,at,strip,bead,slot})
+  }else if(front&&truck){
     const {span:u,low,high}=papucInlet
     const wall=(x,y,t)=>at(x*p.sideWidth(z,y)*u*(1+.11*t),y,.003-.083*t)
     b.grid(dark,16,5,(a,t)=>wall(a*2-1,low+(high-low)*t,1))
@@ -110,14 +115,14 @@ function underBeam(b,m,p,entry,end,rival){
   }else{
     // Behind the rear bumper is the lower crossmember. Papuc has a
     // taller exposed channel under the drop gate and over the chassis.
-    const y=truck?.454:sport?.504:m.estate?.423:.422,r=truck?.046:.026
+    const y=truck?.454:sport?.426:m.estate?.423:.422,r=truck?.046:.026
     const mat=truck?steel:skin
     for(const s of sides){
       strip(mat,0,.678*s,[[y-r-.018,-.003],[y-r,.014],[y+r,.014],[y+r+.014,-.002]])
       strip(plate,0,.678*s,[[y-r-.006,.011],[y-r+.002,.015]])
       if(truck||sport)for(const x of [.133,.281])slot(s*x,y,truck?.053:.039,truck?.019:.012,.022)
       else slot(s*(m.estate?.24:.187),y,m.estate?.045:.062,.013,.022)
-      if(sport)bead(.045*s,.323*s,y-.064,.011)
+      if(sport)bead(.045*s,.323*s,y-.041,.009)
       if(truck)b.cyl(edge,at(s*.192,y+.026,.029),.008,.011,'z',6)
     }
     if(!m.estate){

@@ -1,16 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {itinerary,roadSurvey,eventPhoto,distance} from '../src/itinerary.js'
-import {paceNotes,stages} from '../src/stages.js'
-import {stagesScreen,loadingScreen,previewLivery,controlsFooter} from '../src/menus.js'
+import {itinerary,placeName,roadSurvey,eventPhoto,distance} from '../src/itinerary.js'
+import {paceNotes,rallyStages,stages} from '../src/stages.js'
+import {stagesScreen,previewLivery,controlsFooter} from '../src/menus.js'
 import {cars,inLivery,stepLivery} from '../src/cars/index.js'
+import {battleCars} from '../src/battle/cars.js'
 import {localWeather} from '../src/climate.js'
 
 test('all route previews use playable footage for the selected paint and stage',()=>{
   const photos=new Set()
-  for(const base of cars)for(const entry of base.liveries){
-    const c=inLivery(base,entry.id)
+  const entries=[...cars.flatMap(base=>base.liveries.map(entry=>inLivery(base,entry.id))),...battleCars]
+  for(const c of entries){
+    const entry=c.livery
     const menus=[false,true].map(full=>stagesScreen(full,{},c))
     for(const [i,t] of stages.entries()){
       const src=eventPhoto(t,c)
@@ -21,16 +23,19 @@ test('all route previews use playable footage for the selected paint and stage',
       assert.equal(bytes.toString('ascii',12,16),'VP8 ')
       assert.equal(bytes.readUInt16LE(26),1920)
       assert.equal(bytes.readUInt16LE(28),1080)
-      assert.ok(loadingScreen(t,i,c).includes(src))
-      for(const html of menus){
-        assert.ok(html.includes(src))
-        assert.ok(html.includes('data-act="stage:'+i+'"'))
-        assert.ok(html.includes(t.name)&&html.includes(t.region))
+      // The full rally leaves the hillclimbs out.
+      for(const [full,html] of menus.entries()){
+        const listed=!full||rallyStages.includes(t)
+        assert.equal(html.includes(src),listed)
+        assert.equal(html.includes('data-act="stage:'+i+'"'),listed)
+        assert.equal(html.includes(t.name)&&html.includes(t.region),listed)
       }
     }
-    assert.ok(menus[1].includes(distance(stages.reduce((m,t)=>m+t.length,0))))
+    assert.equal(menus[0].includes('>Hillclimb<'),true)
+    assert.equal(menus[1].includes('>Hillclimb<'),false)
+    assert.ok(menus[1].includes(distance(rallyStages.reduce((m,t)=>m+t.length,0))))
   }
-  assert.equal(photos.size,cars.reduce((n,c)=>n+c.liveries.length,0)*stages.length)
+  assert.equal(photos.size,entries.length*stages.length)
 })
 
 test('the route plan preserves the distance and orientation between any two points',()=>{
@@ -52,7 +57,7 @@ test('the route plan preserves the distance and orientation between any two poin
     assert.equal(r.sections[0].altitude,t.startAltitude)
     assert.equal(r.sections.at(-1).altitude,t.startAltitude+t.elevation)
     assert.deepEqual(r.sections.map(p=>p.s),[0,...t.splits,t.length])
-    assert.deepEqual(r.sections.map(p=>p.gate),['Start','Split 1','Split 2','Finish'])
+    assert.deepEqual(r.sections.map(p=>placeName(p).split(' · ')[0]),['Start','Split 1','Split 2','Finish'])
     assert.ok(roadSurvey(t).includes(localWeather(t).name))
   }
 })
@@ -62,15 +67,14 @@ test('the elevation cursor uses the real pace notes and clamps at timing gates',
   assert.equal(r.hairpins.length,5)
   for(const n of t.notes){
     const point=r.location(n.s+n.len*.32)
-    assert.equal(point.corner,(n.hairpin?'Hairpin':n.severity)+' '+n.dir)
-    assert.ok(point.label.includes(point.corner))
+    assert.ok(placeName(point).split(' · ').includes((n.hairpin?'Hairpin':n.severity)+' '+n.dir))
     assert.equal(point.grade,Math.round(t.sample(point.s).slope*100))
   }
   assert.deepEqual(r.location(-12),r.sections[0])
   assert.deepEqual(r.location(1e6),r.sections.at(-1))
-  assert.equal(r.sections[2].label,'Split 2')
+  assert.equal(placeName(r.sections[2]),'Split 2')
   const hairpin=t.notes.find(n=>n.hairpin)
-  assert.equal(r.location(hairpin.s).label,'Hairpin right')
+  assert.equal(placeName(r.location(hairpin.s)),'Hairpin right')
 })
 
 test('stage livery control follows the active entry without resetting the route preview',()=>{
@@ -115,7 +119,7 @@ test('changing-radius bends agree with their steering, map and pace notes',()=>{
       }
       if(!n.modifier)continue
       assert.equal(n.modifier,late?'Tightens':'Opens')
-      assert.ok(itinerary(t).location(n.s+10).label.includes(n.modifier))
+      assert.ok(placeName(itinerary(t).location(n.s+10)).includes(n.modifier))
       if(late)tightens++
       else opens++
       const pair=paceNotes(t,n.s-11,23)

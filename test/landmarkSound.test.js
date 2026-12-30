@@ -5,13 +5,17 @@ import {LandmarkSound,landmarks,carry,voices} from '../src/landmarkSound.js'
 import {sampler} from '../src/takes.js'
 import {sites} from '../src/siteCues.js'
 import {events} from '../src/eventCues.js'
+import {winter} from '../src/winterCues.js'
+import {lakeSites} from '../src/lakeCues.js'
+import {climbSites} from '../src/climbCues.js'
+import {weather} from '../src/rallyCues.js'
 import {Workroom} from '../src/workroomSound.js'
 import {stages} from '../src/stages.js'
 import {battleTracks} from '../src/battle/tracks.js'
 import {tramway,carAt} from '../src/world/cableway.js'
 import {Sound} from '../src/audio.js'
 
-const takes=Object.fromEntries(Object.entries({...sites,drip:events.drip,benchwork:events.benchwork}).map(([name,list])=>
+const takes=Object.fromEntries(Object.entries({...sites,...lakeSites,mast:climbSites.mast,city:climbSites.city,towerBell:winter.towerBell,raven:weather.raven,drip:events.drip,benchwork:events.benchwork}).map(([name,list])=>
   [name,list.map((n,i)=>({buffer:{name,i,duration:n/32000}}))]))
 const flat=()=>0
 const find=id=>[...stages,...battleTracks].find(t=>t.id===id)
@@ -47,7 +51,7 @@ function drive(track,from,seconds,{speed=22,fps=60,clock=5,rain=0,inside=false}=
 
 test('every landmark kind has a voice and a recording, and each place stands in the scenery',()=>{
   const expected={apuseni:['church','dog','flock','crow','herd'],santa:['dog','saw'],balea:['tram'],transalpina:['flock','herd'],
-    dobrogea:['dog','flock'],brasov:['hammer','furnace'],berca:['jack']}
+    dobrogea:['dog','flock'],brasov:['hammer','furnace'],berca:['jack'],sighisoara:['towerBell','raven','dog'],vidraru:['outlet','drip'],costila:['tram','mast'],poiana:['cathedral','city','dog','crow']}
   for(const track of [...stages,...battleTracks]){
     const list=landmarks(track,flat),kinds=new Set(list.map(p=>p.kind))
     for(const kind of expected[track.id]||[])assert.ok(kinds.has(kind),track.id+' '+kind)
@@ -57,6 +61,7 @@ test('every landmark kind has a voice and a recording, and each place stands in 
       if(!['church','herd'].includes(p.kind))assert.ok(voices[p.kind])
       if(p.kind==='dog')assert.ok(takes[p.voice])
       else if(p.kind==='herd')assert.ok(takes.moo&&takes.clonk&&voices.moo&&voices.clonk)
+      else if(p.kind==='cathedral')assert.ok(takes.knell)
       else if(!['church','roar'].includes(p.kind))assert.ok(takes[p.kind],p.kind)
     }
   }
@@ -142,7 +147,7 @@ test('nothing sounds without the recordings, and the garage room starts once and
   marks.update(sound,{track:find('apuseni'),course:{terrain:flat},s:100,elapsed:3},new PerspectiveCamera(),false)
   assert.equal(started.length,0)
   const s=new Sound(),nodes=[]
-  s.takes={places:{workroom:[[{duration:3},{duration:3}]]}}
+  s.shop={places:{workroom:[[{duration:3},{duration:3}]]}}
   const p=()=>({value:0,setTargetAtTime(x){this.value=x}})
   s.room(true)
   assert.ok(!s.shed)
@@ -156,11 +161,12 @@ test('nothing sounds without the recordings, and the garage room starts once and
   assert.ok(nodes.every(n=>n.end>4))
 })
 
-test('water falls inside the two mountain galleries and nowhere else',()=>{
+test('water falls inside the galleries and tunnels and nowhere else',()=>{
   for(const track of [...stages,...battleTracks]){
     const drips=landmarks(track,flat).filter(p=>p.kind==='drip')
-    assert.equal(drips.length>2,!!track.gallery,track.id)
-    for(const p of drips)assert.ok(p.s>track.gallery[0]&&p.s<track.gallery[1])
+    const covered=[...track.gallery?[track.gallery]:[],...(track.tunnels||[]).map(t=>[t.from,t.to])]
+    for(const [a,b] of covered)assert.ok(drips.filter(p=>p.s>a&&p.s<b).length>2,track.id)
+    for(const p of drips)assert.ok(covered.some(([a,b])=>p.s>a&&p.s<b),track.id)
   }
   const track=find('balea'),{heard}=drive(track,track.gallery[0]+20,12,{speed:1})
   const drops=heard.filter(a=>a.name==='drip')

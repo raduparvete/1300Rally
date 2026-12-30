@@ -4,6 +4,7 @@ import {Vehicle,neutralInput,stepSize,steeringRatio} from '../src/physics.js'
 import {stages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Sound} from '../src/audio.js'
+import {driverInput} from '../tools/pilot.js'
 
 const spec=cars[0].dynamics
 const straight={width:7,sample:()=>({bank:0,slope:0,curvature:0}),surface:'asphalt',length:200,
@@ -84,7 +85,11 @@ test('stage damage lies on each road and repeats on every run',()=>{
     const car=new Vehicle(track,spec)
     const drive=()=>{
       car.recover(0)
-      while(car.s<40 && car.elapsed<30)car.advance({...neutralInput(),gas:1})
+      // The road to the dam and the hillclimbs start inside a bend, so they
+      // need steering. The first holes on Drumul Poienii lie at its edges.
+      const far=track.id==='poiana'?1200:40
+      const from=car.elapsed
+      while(car.s<far && car.elapsed-from<130)car.advance(track.dam||track.hillclimb?driverInput(car,12):{...neutralInput(),gas:1})
       return car.bumpCount
     }
     const hits=drive()

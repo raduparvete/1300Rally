@@ -21,6 +21,11 @@ const sportShell={kg:900,front:.589,height:.484,wheelbase:2.24,yawRadius:.998,
   tank:{z:1.533,y:.367,capacity:50},crewZ:.013,crewY:.741}
 const elevenShell={kg:760,front:.375,height:.491,wheelbase:2.27,yawRadius:.981,
   tank:{z:.883,y:.599,capacity:38},crewZ:-.063,crewY:.748}
+// Logan 1.6 MPI: 980 kg ready to drive, workshop manual table 1.1. No axle
+// weights are published. A front-drive saloon like this carries about 60 %
+// on the front wheels. The tank sits ahead of the rear beam.
+const loganShell={kg:980,front:.604,height:.527,wheelbase:2.63,yawRadius:1.137,
+  tank:{z:.872,y:.327,capacity:50},crewZ:-.12,crewY:.742}
 const pickupShell={kg:1080,front:600/1080,height:.592,wheelbase:2.675,yawRadius:1.239,
   tank:{z:.706,y:.346,capacity:50},crewZ:-.196,crewY:.844}
 export const installations={
@@ -28,6 +33,8 @@ export const installations={
   sport:{shell:sportShell,block:116,gearbox:39,blockZ:-1.4685,gearZ:-.9155},
   eleven:{shell:elevenShell,block:98,gearbox:33,blockZ:1.508,gearZ:.925},
   pickup:{shell:pickupShell,block:122,gearbox:47,blockZ:-1.686,gearZ:-1.127},
+  // Engine and gearbox side by side across the car, ahead of the wheels.
+  logan:{shell:loganShell,block:109,gearbox:34,blockZ:-1.522,gearZ:-1.446},
   break:{...stockMotor,body:estateBody},
   r100:{block:123,gearbox:42,gearZ:-1.013,extras:6,rideHeight:.003},
   gordini:{block:117,gearbox:42,gearZ:-1.013,extras:2,rideHeight:-.016}
@@ -82,11 +89,20 @@ export function weigh(key='standard',litres=18,crew=150){
 // Approximate assembly masses in kg including the competition tubes,
 // the Break's window glass, the pickup latch and the Raid winch guard.
 export function assemblyMass(d,bit){
+  if(special[d.wild])return special[d.wild][bit]
   if(bit===parts.front)return (d.raid?25:9)+(d.battle?6:0)
   if(bit===parts.back)return (d.pickup?12:7)+(d.battle?6:0)
   if(bit===parts.bonnet)return d.rearEngine?10:14
   if(bit===parts.boot)return d.pickup?15:d.estate?23:10
   return bit===parts.wing?4:6
+}
+
+// Thin composite panels. The rear lid of the 1410 Maxi takes the louvres along,
+// the front of the 1304 Vârf its splitter.
+const special={
+  maxi:{[parts.front]:9,[parts.back]:6,[parts.bonnet]:9,[parts.boot]:13,[parts.wing]:8},
+  varf:{[parts.front]:11,[parts.back]:8,[parts.bonnet]:8,[parts.boot]:7,[parts.wing]:12},
+  coasta:{[parts.front]:6,[parts.back]:4,[parts.bonnet]:7,[parts.boot]:6}
 }
 
 // Rest stations measured from the donor meshes, rounded for the fittings
@@ -99,20 +115,20 @@ const saloon={
   push:[-2.095,.358,.268],guard:[2.263,.391,.265]
 }
 const pickup={
-  [parts.front]:[-2.095,.509,.264],[parts.back]:[2.227,.468,.441],
-  [parts.bonnet]:[-1.618,.935,.228],[parts.boot]:[2.262,.843,.136],
-  [parts.wing]:[2.345,1.151,.201],rail:[0,.381,.257,.851],
-  push:[-2.25,.418,.292],guard:[2.395,.444,.287]
+  [parts.front]:[-2.136,.488,.258],[parts.back]:[2.215,.555,.539],
+  [parts.bonnet]:[-1.724,.922,.209],[parts.boot]:[2.365,.909,.13],
+  [parts.wing]:[2.41,1.146,.201],rail:[0,.381,.257,.851],
+  push:[-2.11,.299,.262],guard:[2.44,.371,.287]
 }
 const stations={
   gordini:{...saloon,[parts.front]:[-2.005,.396,.19]},
   break:{...saloon,[parts.back]:[2.189,.44,.224],[parts.boot]:[2.069,.833,.135],
     [parts.wing]:[1.862,1.46,.138]},
   sport:{
-    [parts.front]:[-1.878,.459,.25],[parts.back]:[2.01,.535,.308],
-    [parts.bonnet]:[-1.397,.873,.231],[parts.boot]:[1.868,.914,.197],
-    [parts.wing]:[1.947,1.107,.186],rail:[0,.327,.196,.841],
-    push:[-1.97,.442,.268],guard:[2.13,.496,.265]
+    [parts.front]:[-1.878,.459,.25],[parts.back]:[2.01,.46,.308],
+    [parts.bonnet]:[-1.397,.873,.231],[parts.boot]:[1.868,.822,.197],
+    [parts.wing]:[1.947,1.026,.186],rail:[0,.327,.196,.841],
+    push:[-1.97,.442,.268],guard:[2.13,.415,.265]
   },
   eleven:{
     [parts.front]:[-1.821,.387,.201],[parts.back]:[1.961,.427,.218],
@@ -120,7 +136,13 @@ const stations={
     [parts.wing]:[1.871,1.024,.167],rail:[0,.298,.228,.777],
     push:[-1.875,.358,.223],guard:[2.061,.391,.222]
   },
-  pickup,raid:{...pickup,[parts.front]:[-2.026,.468,.229],[parts.back]:[2.237,.464,.426]}
+  maxi:{[parts.front]:[-1.76,.337,.295],[parts.back]:[1.813,.326,.305],[parts.bonnet]:[-1.416,.832,.219],
+    [parts.boot]:[1.545,.98,.246],[parts.wing]:[1.99,1.19,.215]},
+  varf:{...pickup,[parts.front]:[-2.198,.368,.205],[parts.back]:[2.177,.361,.32],[parts.bonnet]:[-1.716,.922,.171],
+    [parts.boot]:[2.365,.908,.087],[parts.wing]:[2.038,1.53,.367]},
+  coasta:{[parts.front]:[-1.741,.307,.24],[parts.back]:[1.966,.4,.147],[parts.bonnet]:[-1.338,.851,.282],
+    [parts.boot]:[1.654,1.017,.137]},
+  pickup,raid:{...pickup,[parts.front]:[-2.042,.458,.221],[parts.back]:[2.22,.543,.521]}
 }
 
 const sheet=parts.front|parts.back|parts.bonnet|parts.boot
@@ -132,11 +154,11 @@ const competition=sheet|parts.left|parts.right|parts.wing
 export function refreshMass(v){
   const c=v.spec
   if(!c.loads)return
-  const bits=v.condition.missing&(c.battle?competition:sheet)
+  const bits=v.condition.missing&(c.battle?competition:c.downforce?sheet|parts.wing:sheet)
   if(bits===(c.loads.missing||0))return
   const intact=c.loads.intact||Object.freeze({...c.loads})
   const m={...intact,intact,missing:bits,lateral:0}
-  const shape=stations[c.raid?'raid':intact.key]||saloon
+  const shape=stations[special[c.wild]?c.wild:c.raid?'raid':intact.key]||saloon
   function remove(kg,[z,y,r2,width=0],side=0){
     const x=side*width
     m.dryMass-=kg
@@ -165,6 +187,9 @@ export function refreshMass(v){
   }
 }
 
+// Height in the body's own frame, which a raised suspension carries along.
+export const bodyCentre=c=>(c.cgHeight??.5)-(c.rideLift||0)
+
 export function applyFuel(c,litres){
   const {dryMass,moment,vertical,polar}=c.loads
   const t=c.loads.tank||tank
@@ -172,7 +197,7 @@ export function applyFuel(c,litres){
   const mass=c.mass=dryMass+f
   const z=c.cgZ=(moment+t.z*f)/mass
   c.frontShare=.5-z/(c.wheelbase||wheelbase)
-  c.cgHeight=(vertical+t.y*f)/mass
+  c.cgHeight=(vertical+t.y*f)/mass+(c.rideLift||0)
   c.cgX=(c.loads.lateral||0)/mass
   c.inertia=polar+f*(square(t.z)+.093)-mass*(square(z)+square(c.cgX))
 }

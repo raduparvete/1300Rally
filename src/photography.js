@@ -1,6 +1,7 @@
 import {fieldPose} from './offroad.js'
 import * as T from 'three'
 import {clamp,stagePoint} from './stages.js'
+import {boreView,held} from './tunnelBore.js'
 
 // Camera distances in metres. The focal length is a 36 mm-wide sensor
 // equivalent with a 16:9 crop. Aim and orbit follow the road at the tyres.
@@ -26,8 +27,8 @@ export function placeCar(car,v,track=v.track){
 // Rear three-quarter perspective calibrated against the owner's 1280 × 858
 // photograph. The lens conversion preserves framing at this image height.
 export function rearStudy(){
-  return new OrbitShot({angle:25.6979,elevation:10.9894,roll:3.321,radius:2.4452,height:.8641,
-    pan:1.4417,focal:886.965*20.25/858,depth:false,levelWithCar:true})
+  return new OrbitShot({angle:24.9042,elevation:10.4527,roll:3.5303,radius:2.2143,height:.8549,
+    pan:1.4714,focal:828.465*20.25/858,depth:false,levelWithCar:true})
 }
 export class OrbitShot{
   constructor(options={}){
@@ -56,6 +57,8 @@ export class OrbitShot{
     this.offset.set(Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el))
       .multiplyScalar(r).applyQuaternion(car.quaternion)
     c.position.copy(this.target).add(this.offset)
+    const inside=boreView(held,c.position,car.position,vehicle,world)
+    if(inside)c.position.lerp(held,inside)
     const floor=world?.ground?.(c.position.x,c.position.z)
     if(Number.isFinite(floor))c.position.y=Math.max(floor+.19,c.position.y)
     if(this.levelWithCar)c.up.set(0,1,0).applyQuaternion(car.quaternion)

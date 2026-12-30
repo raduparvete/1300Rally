@@ -1,3 +1,4 @@
+import {whole} from '../steps.js'
 import * as T from 'three'
 import {sunVector} from '../climate.js'
 import {smooth} from '../surface.js'
@@ -6,7 +7,8 @@ import {smooth} from '../surface.js'
 // the previous sample minus the fall of the light, or the ground itself.
 // One forward sweep bakes a horizon for an entire valley. The result is a
 // *height*, so a car, treetop, or strip of mist can rise out of shadow.
-export function bakeHorizon(w){
+export const bakeHorizon=whole(horizonSteps)
+export function* horizonSteps(w){
   if(w.track.layby)return
   const {track,ground}=w
   const [x,y,z]=sunVector(track),length=Math.hypot(x,z),dx=x/length,dz=z/length
@@ -27,6 +29,7 @@ export function bakeHorizon(w){
   const data=new Uint8Array(width*height*4),terrain=new Float32Array(width*height)
   let min=Infinity,max=-Infinity
   for(let j=0,k=0;j<height;j++){
+    yield
     const across=left+.5*step,along=top+(j+.5)*step
     let px=-dz*across-dx*along,pz=dx*across-dz*along
     for(let i=0;i<width;i++,k++,px-=dz*step,pz+=dx*step){
@@ -43,7 +46,7 @@ export function bakeHorizon(w){
     const a=Math.max(0,delta)/(step*rad)
     return a/(1+a)
   }
-  for(let j=0,k=0;j<height;j++)for(let i=0;i<width;i++,k++){
+  for(let j=0,k=0;j<height;j++,yield)for(let i=0;i<width;i++,k++){
     const h=terrain[k],over=peak[i]-drop
     if(over>h){
       peak[i]=over

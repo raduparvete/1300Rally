@@ -337,8 +337,8 @@ export function makeCrossing(w){
       for(const y of [-.57,-1.16])m.beam(P(a,u,y),P(b,u,y),.34,.086,0x5b4b3b)
     }
   }
-  const material=new T.MeshStandardMaterial({map:w.texture('/ground/concrete_layers_diff.webp'),
-    normalMap:w.texture('/ground/concrete_layers_nor_gl.webp',true),
+  const material=new T.MeshStandardMaterial({map:w.texture('/ground/concrete_layers_diff.ktx2'),
+    normalMap:w.texture('/ground/concrete_layers_nor_gl.ktx2',true),
     vertexColors:true,side:T.DoubleSide,roughness:.72,envMapIntensity:.35})
   material.onBeforeCompile=shader=>receiveLamps(shader,w,1.34)
   const bridge=new T.Mesh(geometry(pos,idx,col,uv),material)

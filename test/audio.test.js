@@ -3,15 +3,14 @@ import {strike,service,conditionStep} from '../src/damage.js'
 import {bayResponse,hatchGap,LoadBaySound} from '../src/loadBaySound.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {parts} from '../src/parts.js'
 import {Sound,perspective} from '../src/audio.js'
-import {cues,instruments,loadVoices} from '../src/recordings.js'
+import {loadVoices} from '../src/recordings.js'
+import {cues} from '../src/soundBank.js'
+import {clipBank,master} from './clipBank.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
 import {cars} from '../src/cars/index.js'
 import {stages} from '../src/stages.js'
-const wav=readFileSync(new URL('../public/audio/garage.wav',import.meta.url))
-const data=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength)
 const ctx={
   currentTime:0,
   createBuffer(channels,n,rate){
@@ -35,11 +34,12 @@ function build(options){
       sources.push({clip,ch,dest,start,offset})
       return ch
     }})
-  s.voices=loadVoices(s,data)
+  s.clips=clipBank(ctx)
+  s.voices=loadVoices(s,s.clips)
   return {s,events,sources}
 }
 test('local audio cues cover the complete PCM bank and have headroom',()=>{
-  const clips=instruments(ctx,data)
+  const clips=clipBank(ctx)
   let n=0
   for(const [name,[start,length,events]] of Object.entries(cues)){
     assert.equal(start,n);n+=length
@@ -67,12 +67,7 @@ test('local audio cues cover the complete PCM bank and have headroom',()=>{
       assert.ok(rpm>750&&rpm<6200)
     }
   }
-  assert.equal(44+2*n,data.byteLength)
-  assert.throws(()=>instruments(ctx,new ArrayBuffer(64)))
-  const wrongRate=data.slice(0)
-  new DataView(wrongRate).setUint32(24,48000,true)
-  assert.throws(()=>instruments(ctx,wrongRate),/24 kHz/)
-  assert.throws(()=>instruments(ctx,data.slice(0,-2)),/PCM/)
+  assert.equal(44+2*n,master.byteLength)
 })
 test('motor layers stay synchronised through shifts, weather and wipers use a separate bus',()=>{
   const {s,sources,events}=build()
@@ -530,7 +525,7 @@ test('only losing the actual engine cover brightens the inlet',()=>{
     const {s}=build(),v=new Vehicle(stages[2],entry.dynamics)
     const update=()=>{v.elapsed+=.05;s.update(v,entry.sound,2);return s.inlet.frequency.value}
     const sealed=update()
-    v.condition.missing=entry.sound.rearEngine?parts.bonnet:parts.boot
+    v.condition.missing=entry.rearEngine||entry.engineAt?parts.bonnet:parts.boot
     assert.equal(update(),sealed,entry.id)
     v.condition.missing|=parts.boot|parts.bonnet
     assert.ok(update()>sealed*1.35,entry.id)
@@ -599,4 +594,12 @@ test('the recorded engines keep playing when a browser refuses the audio thread'
   }
   assert.ok(s.voices.engine.length>4)
   assert.ok(sources.some(e=>e.dest===s.pipe&&e.ch.gain.value>.01))
+})
+
+test('a gamepad can move through the menu before the browser has allowed sound',()=>{
+  // The clips can be there first: only a click or a key opens the audio.
+  const s=new Sound()
+  s.clips={select:{}}
+  assert.equal(s.ctx,null)
+  assert.doesNotThrow(()=>s.ui('select'))
 })

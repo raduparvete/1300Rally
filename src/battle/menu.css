@@ -15,21 +15,21 @@ body[data-screen=battle] #footer{right:var(--edge)}
 .battleBrief,.battlePicks{width:var(--wide)}
 .battleBrief .brand svg,.battleResult .brand svg{height:clamp(17px,3.05vh,46px)}
 .battleBrief h2,.battleSummary h2{
-  color:var(--paper);font:italic 800 clamp(44px,min(6.6vw,11.3vh),178px)/.95 var(--display);
+  color:var(--paper);font:italic 800 clamp(44px,min(6.6*var(--vw),11.3*var(--vh)),178px)/.95 var(--display);
   white-space:nowrap;letter-spacing:-.031em;margin:.22em 0 .16em -.035em
 }
 .battleBrief h2 em{color:var(--hot);font-style:inherit}
 .battleBrief p,.battleReason{
-  color:#f3f5ef;font-size:clamp(13px,min(1.33vw,2.38vh),31px);line-height:1.35;
+  color:#f3f5ef;font-size:clamp(13px,min(1.33*var(--vw),2.38*var(--vh)),31px);line-height:1.35;
   width:max-content;text-shadow:0 1px 5px #000b;font-weight:600
 }
 .battlePicks{display:flex;flex-direction:column;gap:1.87vh}
-.battlePicks .forecastChoice{padding:0 1.16em;font-size:clamp(11px,min(1.24vw,2.18vh),25px)}
+.battlePicks .forecastChoice{padding:0 1.16em;font-size:clamp(11px,min(1.24*var(--vw),2.18*var(--vh)),25px)}
 .circuitPick{display:grid;gap:.65vh}
 .circuitPick button{
   display:flex;align-items:center;text-align:left;isolation:isolate;position:relative;
   gap:1.4em;height:11.2vh;padding-inline:1.27em;transition:color .15s,transform .15s;
-  font-size:clamp(11px,min(1.09vw,2.08vh),23px);color:var(--paper)
+  font-size:clamp(11px,min(1.09*var(--vw),2.08*var(--vh)),23px);color:var(--paper)
 }
 .circuitPick button:before{
   content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#223036ee,#161f25ce);
@@ -47,7 +47,7 @@ body[data-screen=battle] #footer{right:var(--edge)}
 .circuitPick [aria-pressed=false]>svg:last-child{visibility:hidden}
 .battlePace{
   display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
-  font:italic 700 clamp(15px,min(1.44vw,2.7vh),34px)/1 var(--display)
+  font:italic 700 clamp(15px,min(1.44*var(--vw),2.7*var(--vh)),34px)/1 var(--display)
 }
 .battlePace button{
   position:relative;height:5.7vh;text-transform:uppercase;letter-spacing:.04em;isolation:isolate
@@ -56,7 +56,7 @@ body[data-screen=battle] #footer{right:var(--edge)}
 .battlePace [aria-pressed=true]:before{background:#33434deb;border-color:var(--gold)}
 .battlePace [aria-pressed=true],.battlePace button:hover,.battleCar button:hover{color:var(--gold)}
 .gold.launchBattle{
-  font-size:clamp(17px,min(1.92vw,3.72vh),46px);height:8.5vh;width:100%;
+  font-size:clamp(17px,min(1.92*var(--vw),3.72*var(--vh)),46px);height:8.5vh;width:100%;
   padding:0 7%;gap:.3em;white-space:nowrap;flex-shrink:0
 }
 .gold.launchBattle span{gap:.38em}
@@ -74,11 +74,11 @@ body[data-screen=battle] #footer .launchHint kbd{border-color:currentColor}
   gap:2.6vh;align-items:center;text-shadow:0 2px 6px #000b
 }
 .battleCar{display:flex;gap:1.4em;align-items:center;color:var(--paper)}
-.battleCar h3{margin:0 0 .1em;font:italic 800 clamp(29px,min(4.25vw,6.6vh),102px)/1 var(--display);letter-spacing:-.014em;text-transform:uppercase}
-.battleCar p{color:#fffff6;font-weight:600;font-size:clamp(12px,min(1.24vw,2.3vh),28px);white-space:nowrap}
-.battleCar button{font-size:clamp(22px,2.32vw,50px);padding:.43em;filter:drop-shadow(0 1px 3px #000)}
+.battleCar h3{margin:0 0 .1em;font:italic 800 clamp(29px,min(4.25*var(--vw),6.6*var(--vh)),102px)/1 var(--display);letter-spacing:-.014em;text-transform:uppercase}
+.battleCar p{color:#fffff6;font-weight:600;font-size:clamp(12px,min(1.24*var(--vw),2.3*var(--vh)),28px);white-space:nowrap}
+.battleCar button{font-size:clamp(22px,2.32*var(--vw),50px);padding:.43em;filter:drop-shadow(0 1px 3px #000)}
 .battleCar button svg{stroke-width:2.5}
-.battlePaint{display:flex;gap:.28em;font-size:clamp(14px,min(1.9vw,3.6vh),44px)}
+.battlePaint{display:flex;gap:.28em;font-size:clamp(14px,min(1.9*var(--vw),3.6*var(--vh)),44px)}
 .battlePaint button{
   position:relative;width:2.39em;height:1.88em;isolation:isolate;color:var(--number);transition:transform .15s
 }
@@ -92,34 +92,34 @@ body[data-screen=battle] #footer .launchHint kbd{border-color:currentColor}
 .battlePaint button[aria-pressed=true]:after{inset:-.14em;border:.116em solid var(--paper);box-shadow:inset 0 0 0 2px #12191b}
 .battlePaint button[aria-pressed=true]{transform:translateY(-.21em)}
 .battlePaint strong{display:block;font:italic 800 1.01em/1 var(--display);margin-right:.4em;text-shadow:none}
-.battleRecord{position:absolute;bottom:-3.9vh;font-size:clamp(11px,1vw,20px);color:var(--mist)}
+.battleRecord{position:absolute;bottom:-3.9vh;font-size:clamp(11px,1*var(--vw),20px);color:var(--mist)}
 body.gridBusy .battlePaint,body.gridBusy .battleCar{opacity:.7}
 body.gridBusy .launchBattle::after{content:'';background:#ff6327;height:3px;position:absolute;bottom:0;left:0;animation:gridPrep 1s infinite alternate ease-in-out}
 @keyframes gridPrep{from{width:3%}to{width:100%}}
 body[data-screen=podium] #layer{background:linear-gradient(90deg,#071014f2 4%,#091014ad 28%,transparent 55%,#090f15b0),linear-gradient(0deg,#050a12b8,transparent 36%)}
 .battleResult{justify-content:center}
 .battleSummary .brand{margin-bottom:5vh}
-.roundTitle,.battleStandings h3{font:italic 800 clamp(18px,2.94vh,44px)/1 var(--display);letter-spacing:.045em;text-transform:uppercase;color:var(--paper)}
+.roundTitle,.battleStandings h3{font:italic 800 clamp(18px,2.94*var(--vh),44px)/1 var(--display);letter-spacing:.045em;text-transform:uppercase;color:var(--paper)}
 .battleReason b,.battleStandings h3{color:var(--gold)}
 .battleSummary dl{display:grid;grid-template-columns:auto auto;gap:2vh 2em;width:max-content;margin:4vh 0}
-.battleSummary dt,.battleStandings p{font-size:clamp(12px,1vw,23px);color:var(--mist);font-weight:600}
-.battleSummary dd{font:italic 700 clamp(20px,4.24vh,80px)/1 var(--display);margin:.07em 0 0}
+.battleSummary dt,.battleStandings p{font-size:clamp(12px,1*var(--vw),23px);color:var(--mist);font-weight:600}
+.battleSummary dd{font:italic 700 clamp(20px,4.24*var(--vh),80px)/1 var(--display);margin:.07em 0 0}
 .battleSummary dd small{font-size:.6em}
 .battleStandings{position:absolute;right:0;top:50%;transform:translateY(-50%);width:clamp(225px,min(27vw,52vh),555px);text-align:right}
 .battleStandings ol{margin:1em 0 1em;padding:0;list-style:none}
-.battleStandings li{display:flex;align-items:center;gap:.65em;padding:.6em .84em;margin:.15em 0;background:#0c141ce3;border-left:.23em solid var(--coat);font:italic 700 clamp(15px,min(1.54vw,3vh),40px)/1 var(--display);text-transform:uppercase;text-align:left}
+.battleStandings li{display:flex;align-items:center;gap:.65em;padding:.6em .84em;margin:.15em 0;background:#0c141ce3;border-left:.23em solid var(--coat);font:italic 700 clamp(15px,min(1.54*var(--vw),3*var(--vh)),40px)/1 var(--display);text-transform:uppercase;text-align:left}
 .battleStandings li.local{color:#141b1d;background:var(--gold)}
 .battleStandings li small{min-width:.69em}
 .battleStandings li b{font-size:.88em;color:var(--number);background:var(--coat);padding:.21em .38em;min-width:1.8em;text-align:center;text-shadow:none}
 .battleStandings li span{margin-left:auto;font:600 .71em/.9 Barlow,sans-serif;text-transform:none}
 @media(max-width:900px),(max-height:520px){
   .battleSetup,.battleResult{--wide:clamp(183px,32vw,285px);top:5vh}
-  .battleBrief h2,.battleSummary h2{font-size:min(6.85vw,10vh)}
+  .battleBrief h2,.battleSummary h2{font-size:min(6.85*var(--vw),10*var(--vh))}
   .battlePicks{gap:1.45vh}
-  .battleBrief p{font-size:clamp(11px,1.63vw,14px)}
+  .battleBrief p{font-size:clamp(11px,1.63*var(--vw),14px)}
   .circuitPick button{gap:.9em;padding:0 1em}
   .battlePace button{height:max(5.6vh,24px)}
-  .gold.launchBattle{font-size:clamp(14px,2.4vw,21px)}
+  .gold.launchBattle{font-size:clamp(14px,2.4*var(--vw),21px)}
   .battleCar{gap:.45em}
   .battlePaint button{width:2.2em}
   .battleGarage{gap:1.65vh}
@@ -134,35 +134,35 @@ body[data-screen=podium] #layer{background:linear-gradient(90deg,#071014f2 4%,#0
   body[data-screen=battle] #layer{background:linear-gradient(180deg,#07121ada,transparent 32%,transparent 45%,#071018e0 66%,#06090fff)}
   .battleSetup{top:4.5vh;bottom:9vh;--wide:100%}
   .battleBrief .brand{margin-bottom:1vh}
-  .battleBrief h2{font-size:min(9vw,6.7vh)}
-  .battleBrief p{font-size:clamp(12px,2.5vw,16px)}
+  .battleBrief h2{font-size:min(9*var(--vw),6.7*var(--vh))}
+  .battleBrief p{font-size:clamp(12px,2.5*var(--vw),16px)}
   .battlePicks{gap:1.5vh}
   .battleGarage{bottom:34vh;left:0;gap:1.3vh}
-  .battlePicks .forecastChoice{font-size:clamp(11px,min(3vw,1.91vh),21px);height:4.6vh}
+  .battlePicks .forecastChoice{font-size:clamp(11px,min(3*var(--vw),1.91*var(--vh)),21px);height:4.6vh}
   .circuitPick button small{font-size:.85em}
   .battleCar{gap:.45em}
-  .battleCar h3{font-size:min(6vw,4.4vh)}
-  .battleCar p{font-size:clamp(11px,2.8vw,16px)}
-  .battlePaint{font-size:min(4vw,2.5vh)}
+  .battleCar h3{font-size:min(6*var(--vw),4.4*var(--vh))}
+  .battleCar p{font-size:clamp(11px,2.8*var(--vw),16px)}
+  .battlePaint{font-size:min(4*var(--vw),2.5*var(--vh))}
   .circuitPick{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  .circuitPick button{height:8.6vh;gap:.76em;font-size:clamp(10px,2.5vw,15px)}
+  .circuitPick button{height:8.6vh;gap:.76em;font-size:clamp(10px,2.5*var(--vw),15px)}
   .circuitPick b{font-size:1.74em}
   .circuitPick .routeStamp{width:8vw;height:7vh}
   .circuitPick button>svg:last-child,.battleRecord{display:none}
   .battlePace button{height:5.1vh}
-  .gold.launchBattle{height:7vh;font-size:min(4.85vw,3.65vh)}
+  .gold.launchBattle{height:7vh;font-size:min(4.85*var(--vw),3.65*var(--vh))}
   body[data-screen=battle] #footer{bottom:3vh}
   body[data-screen=battle] #footer aside span.hint{display:none}
 }
 @media(max-aspect-ratio: .83/1){
   .battleSummary .brand,.battleSummary dl>div:nth-child(n+3){display:none}
-  .battleSummary h2{font-size:11.7vw}
+  .battleSummary h2{font-size:calc(11.7*var(--vw))}
   .battleSummary dl{margin:2vh 0}
   .battleResult{justify-content:flex-start}
   .battleSummary .options{position:absolute;bottom:0;left:0;width:100%}
   .battleSummary .options button{width:100%;height:5.6vh}
   .battleResult .battleStandings{left:0;right:0;width:100%;top:auto;bottom:26vh;transform:none}
-  .battleStandings li{padding:.49em .73em;font-size:1.95vh}
+  .battleStandings li{padding:.49em .73em;font-size:calc(1.95*var(--vh))}
   .battleStandings p,.battleStandings h3{display:none}
 }
 @media(max-width:620px){

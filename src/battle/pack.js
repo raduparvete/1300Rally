@@ -20,12 +20,12 @@ export class Pack{
     // camera. Reuse an opponent model from the pool when switching cars.
     const climate=race.player.vehicle.climate
     const first=climate.dynamic||climate.wetness>0?0:1
-    await Promise.all(race.entries.slice(first).map(async({car})=>{
-      if(this.models.has(car))return
+    for(const {car} of race.entries.slice(first)){
+      if(this.models.has(car))continue
       const model=await car.rival()
       model.root.traverse(m=>{if(m.isMesh)m.layers.enable(waterLayer)})
       this.models.set(car,model)
-    }))
+    }
   }
   bind(view,race){
     this.detach()

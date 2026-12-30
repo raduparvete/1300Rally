@@ -128,7 +128,7 @@ export class Mist{
     u.airSize.value.set(w,h)
     const shadows=!!sun.shadow.map&&renderer.shadowMap.enabled
     u.shadowed.value=shadows
-    u.occluder.value=shadows?sun.shadow.map.texture:null
+    u.occluder.value=shadows?sun.shadow.map.depthTexture:null
     if(shadows)u.toSun.value.multiplyMatrices(sun.shadow.matrix,camera.matrixWorld)
     u.eyeToWorld.value.copy(camera.matrixWorld)
     u.hazeData.value.set(climate.mist,climate.mistSun,climate.mistLift,climate.seconds)
@@ -207,8 +207,8 @@ export const scatter=projectors+solarGLSL+encodeDepth+/*glsl*/`
     if(edge<1.){
       // Two stratified shadow comparisons only in the detailed atlas.
       // Keep one density, canopy and terrain sample per segment.
-      float a=step(sunUV.z-.00004,unpackRGBAToDepth(textureLod(occluder,sunUV.xy,0.)));
-      float b=step(secondUV.z-.00004,unpackRGBAToDepth(textureLod(occluder,secondUV.xy,0.)));
+      float a=step(sunUV.z-.00004,textureLod(occluder,sunUV.xy,0.).r);
+      float b=step(secondUV.z-.00004,textureLod(occluder,secondUV.xy,0.).r);
       local=.5*(a+b);
     }
     float distant=inversion?.76:.39;

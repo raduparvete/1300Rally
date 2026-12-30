@@ -4,6 +4,7 @@ import {RallyTape,TapeReader,forkVehicle,ticksPerSecond} from './replay.js'
 import {clamp,mix} from './stages.js'
 import {neutralInput} from './physics.js'
 import {insideMode} from './drivingViews.js'
+import {tyreSets} from './tyreSets.js'
 
 const hz=ticksPerSecond
 const sat=x=>clamp(x,0,1)
@@ -49,23 +50,41 @@ export class RetirementRoll{
 // After the car stops, line the take up with the start mark. The player's
 // condition, tyre temperatures, fuel, clock and rally tape are untouched.
 function arrival(car){
+  // The car stops where it stops, and the film moves that place to the line.
+  // Out of a bend it has to set off from the right spot, or it would steer
+  // round a bend that lies somewhere else.
+  const bent=bendBefore(car.track)
+  let run=rollUp(car,-28,bent)
+  if(bent)for(let i=0;i<3&&Math.abs(run.adjust)>.02;i++)run=rollUp(car,run.from-run.adjust,bent)
+  return run
+}
+function bendBefore(track){
+  for(let s=-28;s<0;s+=2)if(Math.abs(track.sample(s).curvature||0)>.03)return true
+  return false
+}
+function rollUp(car,from,bent){
   const v=forkVehicle(car)
   v.track={...car.track,entryLimit:-80,measuredRoad:car.track}
-  v.recover(-28)
-  v.u=7.6
+  v.recover(from)
+  // On snow a tyre with little bite needs a slower approach to stop in time.
+  const pace=7.6*(v.track.winter?Math.min(1,(tyreSets[v.spec.tyreSet]??tyreSets.snow).packed/.26):1)
+  v.u=pace
   v.rpm=v.wheelRpm(v.u,1)
   for(const t of v.tyres)t.speed=v.u
   const tape=new RallyTape()
   const input={...neutralInput(),analog:true}
   for(let i=0;i<sec(approachEnd);i++){
     const t=i/hz
-    const target=7.6*(1-ramp(1.34,4.14,t))
+    const target=pace*(1-ramp(1.34,4.14,t))
     input.gas=sat(.115+.31*(target-v.u))*(1-ramp(1.18,1.93,t))
     input.brake=clamp((v.u-target)*.46+(.17+.49*sat((t-3.54)*1.4))*ramp(1.39,2.1,t),0,.76)
-    input.turn=clamp(-v.yaw*1.6-v.offset*.35,-.3,.3)
+    if(bent){
+      const k=v.track.sample(v.s+.12*v.u).curvature
+      input.turn=clamp(16*k-3.4*v.yaw-.5*v.offset-.6*(v.rate-v.u*k),-1,1)
+    }else input.turn=clamp(-v.yaw*1.6-v.offset*.35,-.3,.3)
     tape.advance(v,input,manual)
   }
-  return {reader:new TapeReader(tape),adjust:v.s}
+  return {reader:new TapeReader(tape),adjust:v.s,from}
 }
 
 // Before the flag, time ramps into a low tracking shot. The kinks in
@@ -83,7 +102,11 @@ const stageAngles={
   santa:{side:1,crane:.38,far:.56,front:-1},
   bicaz:{side:1,crane:.66,far:.71,front:-1},
   dobrogea:{side:-1,crane:1.06,far:1.18,front:1},
-  apuseni:{side:-1,crane:.74,far:.87,front:-1}
+  apuseni:{side:-1,crane:.74,far:.87,front:-1},
+  vidraru:{side:1,crane:.52,far:.66,front:1},
+  sighisoara:{side:1,crane:.41,far:.55,front:1},
+  costila:{side:-1,crane:1.04,far:1.08,front:1},
+  poiana:{side:1,crane:.48,far:.61,front:1}
 }
 const pan=(a,b,t)=>mix(a,b,t*.53+.47*ease(t))
 const angle=(degrees)=>degrees*pi/180

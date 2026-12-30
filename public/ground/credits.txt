@@ -35,16 +35,16 @@ Grass Bermuda 01 https://polyhaven.com/a/grass_bermuda_01
 Nettle Plant https://polyhaven.com/a/nettle_plant
 Weed Plant 02 https://polyhaven.com/a/weed_plant_02
 
-Local versions include WebP encodings of the 1K JPG diffuse, normal and opacity maps.
+Local versions include KTX2 encodings of the 1K JPG diffuse, normal and opacity maps.
 
-Woodland trees (Poly Haven CC0, topography/crowns.bin and ground/canopy.webp)
+Woodland trees (Poly Haven CC0, topography/crowns.bin and ground/canopy.ktx2)
 The trunk geometry is reduced from source models. Branches and needles are
 rendered into layers and reprojected onto their measured three-dimensional depth.
 Fir Tree 01 https://polyhaven.com/a/fir_tree_01
 Pine Tree 01 https://polyhaven.com/a/pine_tree_01
 Pine Sapling Medium https://polyhaven.com/a/pine_sapling_medium
 Pine Sapling Small https://polyhaven.com/a/pine_sapling_small
-Eight further trees in topography/stand.bin and ground/stand.webp are original
+Eight further trees in topography/stand.bin and ground/stand.ktx2 are original
 branch models using Fir Tree 01 and Tree Small 02 twig, bark and leaf textures.
 Foliage shading is baked from each three-dimensional crown at asset creation.
 Tree Small 02 https://polyhaven.com/a/tree_small_02
@@ -72,7 +72,7 @@ Slate shingles https://polyhaven.com/a/roof_slates_02
 Timber https://polyhaven.com/a/weathered_brown_planks
 
 Courtyard objects (Poly Haven CC0, reduced meshes in topography/yard.bin,
-combined albedo and opacity atlas in ground/courtyard.webp)
+combined albedo and opacity atlas in ground/courtyard.ktx2)
 Wooden Ladder 02 https://polyhaven.com/a/wooden_ladder_02
 Wooden Bucket 01 https://polyhaven.com/a/wooden_bucket_01
 Wine Barrel 01 https://polyhaven.com/a/wine_barrel_01
@@ -85,3 +85,12 @@ Rusty Metal 04 (Poly Haven CC0) https://polyhaven.com/a/rusty_metal_04
 Timing controls and verge protection
 Rough Linen (Poly Haven CC0), grey fabric detail https://polyhaven.com/a/rough_linen
 Dry Straw Grass / Hay, Ground 0018 (TextureCan CC0), reduced albedo, AO and normal maps https://www.texturecan.com/details/190/
+
+Houses and walls of Sighișoara
+The relief files pack a normal in red and green and a height in blue. They
+are computed from the diffuse and normal maps of the scans named above
+(clay_roof_tiles_03, old_stone_wall, weathered_brown_planks,
+white_plaster_rough_01, wooden_gate) by tools/sighisoara/walls.mjs.
+beaver_tail_tiles and handmade_brick are original layers from the same
+script. It lays single tiles and bricks cut from Clay Roof Tiles 03 and
+White Plaster Rough 01 in the bonds of Transylvanian roofs and walls.

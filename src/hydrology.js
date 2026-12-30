@@ -1,3 +1,4 @@
+import {isGravel} from './surfaces.js'
 import {bedSample,roadWater,roadWetness,ridgeRunoff,springRunoff,smooth} from './surface.js'
 import {clamp,mix} from './stages.js'
 import {noise} from './noise.js'
@@ -26,6 +27,24 @@ const runoff={
     [2126,.97,5.45,1.71,-.56,.731],[2305,-.88,5.4,1.53,-.42,.748],
     [2400,.25,6.14,2.65,-1.16,.779],[2513,-1.01,4.7,1.71,.89,.741],
     [2711,-.83,6.89,1.71,-.78,.754],...ridgeRunoff
+  ],
+  // Seepage from the cuts, and what the tyres carry out of the tunnels.
+  vidraru:[
+    [118,-1.62,5.4,1.31,.62,.741],[291,1.18,6.2,1.42,-.71,.752],[472,-1.44,6.9,1.72,.54,.793],
+    [702,.86,5.1,1.38,-.92,.744],[861,-1.31,6.4,1.49,.77,.757],[1136,-1.12,7.2,1.93,-.58,.798],
+    [1371,1.24,5.6,1.41,.83,.749],[1712,-1.38,6.8,1.84,.66,.802],[1851,.42,4.9,1.62,-.81,.905],
+    [2071,-.37,5.8,1.77,.72,.921],[2092,1.16,5.2,1.36,-1.04,.836],[2239,-1.52,6.3,1.79,.59,.794],
+    [2556,.61,5.3,1.58,-.68,.897],[3069,1.21,6.7,1.79,.63,.797],[3186,1.42,7.1,1.41,-.63,.752],
+    [3361,-1.08,5.4,1.33,.71,.742],[3538,1.36,6.6,1.76,-.74,.791],[3742,1.17,5.9,1.47,.64,.756],[3889,-1.29,5.2,1.35,-.86,.738]
+  ],
+  // Down the inside of the bends and over the road where a street joins it.
+  poiana:[
+    [71,1.62,6.4,1.62,-.71,.752],[296,-1.74,7.2,1.88,.64,.788],[468,1.38,5.3,1.41,-.82,.741],[702,-1.86,6.8,1.73,.77,.761],
+    [912,1.51,5.8,1.76,-.66,.789],[1049,-1.92,7.4,2.04,.88,.803],[1238,1.44,5.1,1.38,-.91,.739],[1476,1.79,6.1,1.71,-.58,.757],
+    [1656,1.66,6.6,1.84,.73,.791],[1874,-1.31,5.4,1.42,-.79,.746],[2126,1.62,6.9,1.87,.61,.793],[2412,-1.72,6.3,1.62,-.69,.758],
+    [2608,.94,5.2,1.51,.87,.742],[2908,-1.58,5.9,1.61,-.63,.753],[3264,1.88,7.1,1.96,.81,.801],[3478,-1.12,5.6,1.44,-.76,.743],
+    [3706,1.27,6.2,1.53,.68,.749],[3978,-1.69,6.7,1.66,-.72,.756],[4326,1.66,6.4,1.79,.84,.791],[4446,-1.18,6.1,1.57,-.65,.752],
+    [4676,1.74,6.8,1.89,.78,.797],[4904,-1.42,5.3,1.43,-.86,.744]
   ],
   brasov:[
     [61,-2.16,7.2,1.52,.47,.763],[136,1.41,6.6,2.13,-1.16,.728],
@@ -72,27 +91,33 @@ const runoff={
 const calls={
   transalpina:[371,606,1116,1808,2400,2860,3526],
   balea:[149,762,1068,2259,2660,3038],
-  santa:[174,955,1055,1611,2154,2712,3196]
+  santa:[174,955,1055,1611,2154,2712,3196],
+  vidraru:[472,1136,1712,2239,3069,3538],
+  poiana:[912,1049,1656,2126,3264,4326,4676]
 }
+// The sheets on that list, in the order of the road.
+export const waterCalls=track=>(calls[track.id]??[]).map(s=>runoff[track.id].find(entry=>entry[0]===s)).filter(Boolean)
+export const flooded=(track,sheet,wetness,climate)=>(wetness>.55||track.id==='transalpina'&&!!climate?.dynamic)&&
+  roadWater(sheet[5],sampleFilm(track,sheet[0],sheet[1],wetness,climate))>.55
 export function waterCall(track,note,wetness,climate){
-  if(!calls[track.id]||!(wetness>.55)&&!(track.id==='transalpina'&&climate?.dynamic))return null
+  if(!calls[track.id])return null
   for(const s of calls[track.id]){
     if(s>=note.s+note.len)continue
     const sheet=runoff[track.id].find(entry=>entry[0]===s)
     // The lip can be wet even if the flow peaks just before turn-in.
-    if(sheet&&s+sheet[2]>=note.s&&roadWater(sheet[5],sampleFilm(track,s,sheet[1],wetness,climate))>.55)return sheet
+    if(sheet&&s+sheet[2]>=note.s&&flooded(track,sheet,wetness,climate))return sheet
   }
   return null
 }
 
 function bake(track){
-  const half=track.width*.5,gravel=track.surface==='gravel'
+  const half=track.width*.5
   const strips=Math.ceil((track.length+2*liaisonLength)/span)
   const channels=track.id==='transalpina'?2:1
   const width=columns*strips,height=steps+1,bytes=new Uint8Array(width*height*channels)
   const sheets=runoff[track.id]||[],bed={}
   for(let strip=0;strip<strips;strip++)for(let row=0;row<=steps;row++){
-    const s=span*strip+row/samples-liaisonLength
+    const s=span*strip+row/samples-liaisonLength,gravel=isGravel(track,s)
     const sheet=sheets.find(a=>Math.abs(a[0]-s)<a[2]+a[3]*Math.abs(a[4]))
     for(let i=0;i<columns;i++){
       const d=(i/(columns-1)*2-1)*half

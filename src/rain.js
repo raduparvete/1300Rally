@@ -15,6 +15,7 @@ export class Drizzle {
     g.setIndex([0,1,2,2,1,3])
     g.setAttribute('drop',new T.InstancedBufferAttribute(Float32Array.from({length:4*n},r),4))
     const span=new T.Vector4(0,0,0,-1),axis=new T.Vector2()
+    this.track=track
     if(track?.gallery){
       const [a,b]=track.gallery,p=track.sample((a+b)*.5)
       span.set(p.x,p.z,p.y,(b-a)*.5+.24)
@@ -115,6 +116,7 @@ export class Drizzle {
       this.mesh.visible=rain>.00001
     }
     u.shutter.value=ray ? .0015 : this.shutter
+    if(this.track?.tunnels&&vehicle)this.shelter(c.position,vehicle.s)
     renderer.getDrawingBufferSize(u.screen.value)
     u.travel.value.set(vehicle?.v||0,0,-(vehicle?.u||0)).applyQuaternion(car.quaternion)
     u.pan.value.set(0,0,0)
@@ -135,6 +137,24 @@ export class Drizzle {
       u.beams.value.set(1,1)
     }
     u.lit.value=lights?1:0
+  }
+  // Two tunnels, both longer than the volume of rain around the camera. Lay
+  // the dry box over the part of the nearest one that the camera can see.
+  shelter(eye,near){
+    const {track}=this,{spanGallery:{value:span},galleryAxis:{value:axis}}=this.uniforms
+    let s=near,best=Infinity
+    for(let i=-60;i<=60;i+=2){
+      const p=track.sample(near+i),d=(p.x-eye.x)**2+(p.z-eye.z)**2
+      if(d<best){best=d;s=near+i}
+    }
+    span.w=-1
+    for(const {from,to} of track.tunnels){
+      const a=Math.max(from,s-19),b=Math.min(to,s+19)
+      if(b<=a)continue
+      const p=track.sample((a+b)*.5)
+      span.set(p.x,p.z,p.y,(b-a)*.5+.24)
+      axis.set(Math.sin(p.heading),-Math.cos(p.heading))
+    }
   }
   dispose(){
     this.mesh.removeFromParent()

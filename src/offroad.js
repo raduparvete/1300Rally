@@ -1,5 +1,6 @@
+import {isGravel} from './surfaces.js'
 import {clamp,mix} from './stages.js'
-import {smooth,roadHeight} from './surface.js'
+import {smooth,deckAt,roadHeight} from './surface.js'
 import {noise} from './noise.js'
 
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
@@ -68,12 +69,12 @@ export function terrainFrame(v,p,dt){
     const s=track.circuit?wrapStation(track,raw):raw
     const q=track.sample(s)
     const verge=Math.max(0,Math.abs(d)-half,Math.abs(f.along)-1.4)
-    const deck=track.bridge?smooth(-1.5,0,Math.min(s-track.bridge[0],track.bridge[1]-s)):0
+    const deck=deckAt(track,s)
     // Same shoulder falloff and buried outer strip as the rendered road.
     const blend=smooth(.5,2.22,verge)*(1-deck)
     const ground=v.course?.ground?.(x,z)??q.y+q.bank*d-.048*verge
     const base=q.y+q.bank*d
-    const edge=base+roadHeight(clamp(d,-half,half),s,half,track.surface==='gravel',track)-.028*verge
+    const edge=base+roadHeight(clamp(d,-half,half),s,half,isGravel(track,s),track)-.028*verge
     const bridge=v.course?.deck
     const kerb=bridge&&deck>0?deck*bridge.rise*smooth(bridge.kerb-.17,bridge.kerb+.06,Math.abs(d)):0
     const bed=kerb>0?mix(edge,base+bridge.rise,kerb/bridge.rise):

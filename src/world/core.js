@@ -113,7 +113,7 @@ export class Instances {
     }
     if(this.w.cascade?.clear(x,z,fit?.22:0))return;
     if(this.w.hamlet?.clear(x,z,fit?.22:0))return;
-    if(this.w.track.clearView?.(x,z)||this.w.creek?.clear(x,z)||this.w.plots?.clear(x,z))return;
+    if(this.w.track.clearView?.(x,z)||this.w.creek?.clear(x,z)||this.w.plots?.clear(x,z)||this.w.valley?.kept(x,z,sy))return;
     const o=this.temp;
     o.position.set(x,y,z);o.rotation.set(rx,ry,rz,'YXZ');
     o.scale.set(sx,sy,sz);o.updateMatrix();

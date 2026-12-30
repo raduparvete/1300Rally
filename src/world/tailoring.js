@@ -8,7 +8,7 @@ const leather=0x291e18,ivory=0xf3e7d0,dark=0x221f20,navy=0x1e2c40
 const colours=[0xb43321,0x985223,0xb98d43,0x336d78,0x622827,0x263e65,
   0x4c5f3d,0xc0ad8e,0x385452,0x7d4630,0x5c7283,0x343842,0x654152]
 
-export function outfit(seed,role,wet){
+export function outfit(seed,role,wet,winter=false){
   const rand=random(seed),pick=a=>a[Math.floor(rand()*a.length)]
   const lady=rand()<.42,marshal=role==='start'||role==='finish'
   const jacket=marshal?0xc76519:pick(colours)
@@ -16,7 +16,7 @@ export function outfit(seed,role,wet){
   const knit=!wet&&!marshal&&rand()<.61
   const headgear=marshal?'peak':wet?pick(['wool','peak','wool','hood','peak','none']):
     pick(['peak','none','none','wool','none'])
-  return {lady,jacket,trousers,knit,role,marshal,headgear,
+  const kit={lady,jacket,trousers,knit,role,marshal,headgear,
     length:lady?pick([.94,.97,.925,.91]):pick([.964,.994,1.04,1.025,1.067]),
     size:lady?.856+rand()*.133:.955+rand()*.223,
     hat:marshal?ivory:pick([navy,0x4b372a,0xa23120,0x373f43,0x996c24,0x27201f]),
@@ -27,6 +27,23 @@ export function outfit(seed,role,wet){
     glasses:!wet&&rand()<.39,stache:!lady&&rand()<.53,hair:pick([0x281910,0x33231a,0x493225,0x201c1a]),
     pattern:knit?pick([1,1,1,3]):0,stripe:rand()<.45||marshal,
     faceWide:.91+rand()*.168,nose:.92+.15*rand(),stance:rand()}
+  return winter?wrapUp(kit,rand):kit
+}
+
+// An hour in the snow: padded jackets over the hip, wool or lambskin on
+// the head, a scarf for most of them and gloves for everybody.
+const coats=[0x2c3645,0x43292b,0x2e3d33,0x5a3c26,0x24282e,0x24476a,0x8c2c26,0x5e646c,0x74583a,0x2f5a57,0x94521f,0x40425a,0x1f2126]
+function wrapUp(k,rand){
+  const pick=a=>a[Math.floor(rand()*a.length)]
+  const headgear=k.marshal?'wool':pick(['wool','wool','fur','wool','hood','fur'])
+  return {...k,winter:true,knit:false,glasses:false,headgear,quilt:rand()<.58,
+    jacket:k.marshal?k.jacket:pick(coats),pattern:rand()<.3?2:0,
+    trousers:pick([0x23272e,0x2d333c,0x37322d,0x2b3547,0x3b3b3d]),
+    hat:headgear==='fur'?pick([0x1e1a18,0x33271f,0x5f5952,0x412e22]):
+      pick([navy,0x6d1f22,0x373f43,0x3b4a3c,0x27201f,0xb9b2a4,0x274a6b]),
+    accent:pick([0xc9c2b2,0x8c2a22,0x2a4266,0x4a4038,0x6f7378,0xb07a2c]),
+    scarf:rand()<.74,gloves:pick([0x1f1d1c,0x3a2b20,0x2a313b,0x5c2622,0x46484a]),
+    boots:pick([leather,0x3b2a1d,0x1a1a1b]),size:k.size*1.055}
 }
 
 // All dimensions are millimetres in the standing bind pose. A second
@@ -138,6 +155,11 @@ function face(b,k,profiles){
     if(b.level>0)b.oval(2,hair,0,80,-107,45,77,39,12)
   }
   if(headgear==='none')return
+  if(headgear==='fur'){
+    b.loft(2,hat,[[163,92,110,-9,0,.45],[168,112,130,-9,0,.8],[190,119,137,-10],[229,116,132,-14,0,.97],
+      [266,104,117,-20,0,.92],[287,75,85,-24,0,.8],[283,4,4,-24,0,.6]],24,1,8.5)
+    return
+  }
   const wool=headgear==='wool',hood=headgear==='hood'
   const dye=hood?k.jacket:hat
   if(hood){
@@ -156,6 +178,28 @@ function face(b,k,profiles){
   }
 }
 
+// Turn the plain rows of a jacket into a padded one: longer, fuller at the
+// waist, and stitched across every hand's breadth if it is quilted.
+function padded(rows,k){
+  const at=y=>{
+    let i=1
+    while(i<rows.length-1&&rows[i][0]<y)i++
+    const a=rows[i-1],c=rows[i],t=clamp((y-a[0])/(c[0]-a[0]))
+    return [0,1,2,3,4,5,6,7,8].map(n=>n===6?(t<.5?a:c)[n]??k.jacket:n===7?c[7]??1:mix(a[n]??(n===5?1:0),c[n]??(n===5?1:0),t))
+  }
+  const [hem]=rows,wide=rows[2],out=[[-126,hem[1],hem[2],1,0,.27],[-125,wide[1]*1.02,wide[2]*1.05,0,0,.5]]
+  const step=66,seam=k.quilt?[[0,-5,.62],[.16,5,.93],[.5,11,1.03],[.84,5,.9]]:[[0,2,.97],[.5,6,1]]
+  for(let y=-118;y<548;y+=step)for(const [part,puff,shade] of seam){
+    const h=y+part*step
+    if(h>560)break
+    const r=at(Math.max(6,h)),fill=1-clamp((h-500)/50)
+    // The waistband and the tuck above it are filled out.
+    const waist=h<340?clamp((340-h)/70)*13:0
+    out.push([h,r[1]+(puff+waist)*fill,r[2]+(puff+waist)*fill,r[3],r[4],mix(r[5],shade,h<330?.94:.6),
+      r[6],r[7],h<70?0:r[8]])
+  }
+  return [...out,...rows.slice(-2)]
+}
 function jacket(b,k){
   const {jacket,knit,accent,pattern,marshal}=k
   const size=k.size
@@ -174,11 +218,12 @@ function jacket(b,k){
     [512,196,105,-6,0,1,jacket,1,1],[539,159,93,-9,0,.95,jacket,1,1],
     [570,104,79,-5,0,.62,jacket,1,1],[575,71,68,-3,0,.46,jacket,1,1]
   ].map(([y,x,z,...other])=>[y,x*size,z*Math.sqrt(size),...other])
+  if(k.winter)rows.splice(0,rows.length,...padded(rows,k))
   const h=size**.67
   b.loft(0,k.trousers,[[-103,46*h,59*h,-18,0,.24],[-93,106*h,89*h,-12,0,.33],
     [-69,153*h,115*h,-11,0,.48],[-33,174*h,123*h,-9,0,.56],[19,177*h,123*h,-12,0,.41],
     [72,158*h,115*h,-8,0,.32],[84,71*h,58*h,-7,0,.21]],18,2,4.7)
-  b.loft(0,jacket,rows,22,pattern,knit?3.7:6.3)
+  b.loft(0,jacket,rows,22,pattern,knit?3.7:k.winter?3.1:6.3)
   b.loft(1,k.skin,[[237,70,69,-4,0,.48],[275,58,66,2,0,.61],[340,57,58,9,0,.67]],14)
   const collar=k.scarf?accent:knit?jacket:k.hat
   b.loft(1,collar,[[234,98,93,13,0,.4],[245,106,99,16,0,.7],
@@ -204,7 +249,7 @@ function jacket(b,k){
 function roleHasStraps(k){return k.role==='camera'||k.belt}
 
 function arm(b,k,s,n){
-  const j=k.jacket,r=k.knit?54:63,size=Math.sqrt(k.size)*(k.knit?.84:.915)
+  const j=k.jacket,r=k.knit?54:k.winter?71:63,size=Math.sqrt(k.size)*(k.knit?.84:.915)
   const band=k.stripe?ivory:j
   const sleeve=[
     [-582,32,31,0,0,.45,k.hat,n+1,1],[-567,46,43,0,0,.79,k.hat,n+1,1],
@@ -219,7 +264,7 @@ function arm(b,k,s,n){
     [28,r-4,63],[41,39,39],[51,0,0]
   ].map(([y,x,z,forward=0,side=0,...rest])=>[y,x*size,z*size,forward,side+s*clamp((y+290)/240)*4,...rest])
   b.loft(n,j,sleeve,14,k.pattern,5.1)
-  const hand=n+2,palm=k.scarf?k.boots:k.skin
+  const hand=n+2,palm=k.gloves??(k.scarf?k.boots:k.skin)
   b.loft(hand,palm,[[-133,11,15,12],[ -108,25,36,9],[-78,26,43,5],
     [-43,24,44,5],[-10,27,34],[13,28,30]],12)
   b.oval(hand,palm,-24*s,-61,34,15,41,21,8)
@@ -274,6 +319,20 @@ function equipment(b,k){
   }
 }
 
+// Flakes stay where the cloth faces the sky: on hats, shoulders and arms.
+function dustWithSnow(geo){
+  const {position:p,normal:n,color:c,uv,skinIndex:j}=geo.attributes
+  for(let i=0;i<p.count;i++){
+    const bone=j.getX(i),head=bone===2
+    // Never on a face, and not on hands and legs that keep moving.
+    if(uv.getY(i)>.25||!(head||bone<=1||bone===3||bone===9))continue
+    const x=p.getX(i),z=p.getZ(i),speck=.5+.5*sin(x*91+z*47)*sin(z*113-x*38)
+    const cover=clamp((n.getY(i)-.42)*1.9)*(.34+.5*speck)*(head?1:.8)
+    if(cover<=0)continue
+    c.setXYZ(i,mix(c.getX(i),.80,cover),mix(c.getY(i),.84,cover),mix(c.getZ(i),.9,cover))
+  }
+}
+
 export function tailoredMesh(kit,profiles,level){
   const b=new Cloth(level)
   jacket(b,kit)
@@ -284,5 +343,7 @@ export function tailoredMesh(kit,profiles,level){
     leg(b,kit,s,n+3)
   }
   equipment(b,kit)
-  return b.finish()
+  const mesh=b.finish()
+  if(kit.winter)dustWithSnow(mesh)
+  return mesh
 }

@@ -6,6 +6,7 @@ import {weatherProfiles,sunVector} from './climate.js'
 import {setSunDisc} from './world/shadow.js'
 import {Drizzle} from './rain.js'
 import {LensBloom} from './lenses.js'
+import {warmUp} from './warmUp.js'
 
 // Short paved liaison at the Păltiniș forestry turn-off. This is a separate
 // piece of road so a player can leave a race and go straight to the garage.
@@ -60,11 +61,11 @@ export class TitleScene {
     const fill=new T.HemisphereLight(conditions.sky,conditions.ground,conditions.bounce)
     for(const light of [sun,fill])light.layers.enable(reflectionLayer)
     scene.add(sun,sun.target,fill)
-    this.world=createWorld(scene,track,conditions,{trees:await crownLibrary()})
+    this.world=await createWorld(scene,track,conditions,{trees:await crownLibrary()})
     this.rain=new Drizzle(scene,conditions,true)
     this.probe=new RoadsideProbe(256)
     await this.world.ready
-    this.world.prepare(r)
+    await this.world.prepare(r)
   }
   async show(r,exterior,car,environment,optics,quality){
     this.ready??=this.prepare(r,environment)
@@ -85,6 +86,9 @@ export class TitleScene {
     this.dirty=true
     await this.ready
     this.world.fitLighting(this.car,this.model)
+    const plan=optics?.plan
+    await warmUp(r,[{scene:this.scene,camera:this.camera}],!!optics&&quality!=='low'||this.direct.samples!=null,
+      optics&&quality!=='low'?plan.samples:this.direct.samples??0)
   }
   draw(renderer,aspect,dt){
     this.gap+=dt
@@ -98,13 +102,14 @@ export class TitleScene {
     const vertical=aspect<=1.05
     const frameWidth=Math.max(vertical?Math.max(4.88,5.32*aspect):aspect<1.38?7.12:6.68,3.59*aspect)
     const shift=vertical?.036:aspect<1.38?.195:.178
-    const down=vertical?Math.max(-.012,.12-.164*aspect):-.026
+    // In portrait the two driving modes fill the lower half, so the car moves up.
+    const down=vertical?Math.max(-.012,.12-.164*aspect)-(this.raised?.15:0):-.026
     cam.position.set(-Math.sin(a)*dist,.791,-Math.cos(a)*dist)
     cam.lookAt(0,.731,0)
     cam.fov=T.MathUtils.radToDeg(2*Math.atan(frameWidth/(2*dist*aspect)))
     cam.setViewOffset(aspect,1,-aspect*shift,-down,aspect,1)
     cam.updateMatrixWorld()
-    const pose={steer:.145,heave:0,time:this.clock*.33}
+    const pose={steer:.145,heave:this.car?.dynamics.rideLift||0,time:this.clock*.33}
     this.world.update(0,elapsed,cam,this.quality,this.model,pose,3,true)
     const probe=this.probe.capture(renderer,this.scene,this.world,this.model.position,this.quality,this.dirty)
     this.exterior.setFinish?.(probe,1,.86,true)

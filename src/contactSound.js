@@ -7,8 +7,10 @@ const steel=['floorTick','sillTap','panKnock','archRing']
 const wheelHits={
   tar:['tarTick','peck','grit','ping'],packed:['crumble','peck','grit','ping'],
   shale:['shard','stones','ping','bounce'],earth:['earthHit','liner','crumble','ping'],
-  clay:['clayHit','wetTap','mud','splatter'],wetRock:['wetTap','grit','stones'],silt:['wetTap','splatter']
+  clay:['clayHit','wetTap','mud','splatter'],wetRock:['wetTap','grit','stones'],silt:['wetTap','splatter'],
+  snow:['clod'],ice:['iceChunk','clod'],slush:['splatter','clod','wetTap']
 }
+const wintry=new Set(['snow','ice','slush'])
 const detail=(s,e)=>e.kind==='landing'?1:s.settings?.roadDetail??1
 
 // Project a car-fixed emitter onto the camera's right vector. A rear
@@ -77,6 +79,21 @@ function layers(e,inside,hood,play,take){
   }
 }
 
+// The front corner drives into ploughed snow. The blow is dull and low, then
+// lumps come up over the bonnet and drum on the glass.
+function snowBank(s,v,e,inside,hood,delay,pan,arch){
+  const seed=Math.round(e.seed*1e7)+(v.soundSeed||0),clip=s.sampler?.pick('snowBank',seed)
+  if(!clip)return
+  const f=e.force,level=detail(s,e)
+  s.hit(clip,level*(.26+.86*f)*(inside?1.08:hood?1:.9),1.12-.2*f+.08*hash(seed+1),delay,pan,s.roadBus,0,arch,seed)
+  if(f>.45)s.duck?.(.24*f,delay)
+  for(let i=0;i<Math.round(4.4*(f-.18));i++){
+    const lag=.09+.11*i+.13*hash(seed+7+i)
+    s.hit(s.sampler.pick('clod',seed+31*i),level*(.1+.3*f*hash(seed+13+i))*(inside?1:hood?.8:.45),.84+.3*hash(seed+19+i),
+      delay+lag,.5*pan,s.space?.dash??s.roadBus,0,undefined,seed+i)
+  }
+}
+
 // A frame can step over both axles. In a live mix, retain their separation.
 // An offline mix can put the first transient on the precise contact frame.
 export function roadSounds(s,v,cam,mic){
@@ -96,6 +113,10 @@ export function roadSounds(s,v,cam,mic){
     origin??=e.at
     const delay=e.at-origin,pan=scale*clamp(across*e.side+along*(e.front?1:-1),-1,1)
     const arch=(e.side>0?2:0)+(e.front?0:1)
+    if(e.kind==='bank'){
+      snowBank(s,v,e,inside,hood,delay,pan,arch)
+      continue
+    }
     const bank=wheelHits[e.material]
     if(bank&&s.takes?.shard&&(e.kind==='mud'||e.kind==='stone')){
       // The tread and the floor now share the material, with a much
@@ -108,7 +129,7 @@ export function roadSounds(s,v,cam,mic){
       const pitch=1.1-.19*size+.065*hash(seed+2)
       s.hit(s.sampler.pick(key,seed),gain,pitch,delay+.004+.011*hash(seed+3),pan,s.contactBus,0,arch,seed)
       if(energy>.65&&hash(seed+4)<.31){
-        const grit=e.kind==='mud'?'splatter':e.material==='packed'?'crumble':'blast'
+        const grit=wintry.has(e.material)?'clod':e.kind==='mud'?'splatter':e.material==='packed'?'crumble':'blast'
         s.hit(s.sampler.pick(grit,seed+7),gain*.38,.96*pitch,delay+.022+.044*hash(seed+5),pan,s.contactBus,0,arch,seed+7)
       }
       continue

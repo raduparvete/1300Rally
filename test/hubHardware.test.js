@@ -49,13 +49,14 @@ const cost=o=>{
 // board, boxed frame or storage tray catches a ray before the tub.
 function checkLiners(model,car){
   const p=shellFor(car.livery),half=car.dynamics.wheelbase*.5
-  const front=p?.eleven?.394:p?.444:.455,rear=p?.pickup?.499:front
+  const front=p?.eleven?.394:p?.logan?.446:p?.444:.455,rear=p?.pickup?.499:p?.logan?.523:front
   const probes=[[-half-.209,.37,front],[-half+.226,.379,front],
     [-half-.054,p?.raid?.718:p?.pickup?.657:.549,front],
     [half-.231,.433,rear],[half+.267,.376,rear],
     [half+.006,p?.eleven?.493:p?.pickup?.61:.522,rear]]
   for(const missing of [0,parts.wheels.reduce((flags,bit)=>flags|bit,parts.boot|parts.bonnet)]){
-    model.update({condition:{...freshCondition(),missing}})
+    // At a heave of zero the body frame is the world, on the lowered cars too.
+    model.update({heave:0,condition:{...freshCondition(),missing}})
     model.root.updateMatrixWorld(true)
     const body=visible(model.root.getObjectByName('Sprung chassis'))
       .filter(o=>!o.material.transparent&&!o.name.endsWith('suspension skin'))
@@ -94,7 +95,7 @@ for(const rival of [false,true])test((rival?'compact rivals':'player cars')+
       const live=visible(root),lost=exposed(live),hub=lost[0]
       assert.equal(lost.length,1,id)
       assert.equal(hub.name,i%2===0?'Exposed front disc':
-        car.livery.family==='eleven'?'Exposed rear disc':'Exposed rear drum',id)
+        car.livery.family==='eleven'||car.engineAt||car.dynamics.wild==='varf'?'Exposed rear disc':'Exposed rear drum',id)
       assert.ok(hub.castShadow&&hub.receiveShadow)
       assert.equal(hub.parent.children[0].visible,false)
       const floor=v.spec.wheelRadius+v.wheelDrop[i]-stubRadius
@@ -125,14 +126,14 @@ for(const rival of [false,true])test((rival?'compact rivals':'player cars')+
         assert.ok(cost(hub)<7600,id+' player cost')
         assert.ok(live.length<before.length,id+' draws')
         assert.deepEqual(visible(hub.parent),[hub])
-        if(i%2===0){
+        if(i%2===0||car.engineAt){
           const rods=root.getObjectByName('Links, wishbones and dampers')
           const transform=new Matrix4(),p=new Vector3()
           for(let j=0;j<rods.count;j++){
             rods.getMatrixAt(j,transform)
             for(let k=0;k<rods.geometry.attributes.position.count;k++){
               p.fromBufferAttribute(rods.geometry.attributes.position,k).applyMatrix4(transform)
-              if(p.x*local.x>0&&p.z<-.6)assert.ok(p.y>=floor-.001,id+' wishbone clearance')
+              if(p.x*local.x>0&&(i%2?p.z>.6:p.z<-.6))assert.ok(p.y>=floor-.001,id+' wishbone clearance')
             }
           }
         }

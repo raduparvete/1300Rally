@@ -1,3 +1,4 @@
+import {whole} from '../steps.js'
 import {homesteadsByLake} from './enisala.js'
 import {passStation} from './passStation.js'
 import {waterLayer} from './wetMirror.js'
@@ -38,25 +39,25 @@ class Village extends Details {
       for(const [hex,tint] of palette)this.finishes.set(hex,{type,scale,mat,tint});
     };
     if(!w.forest&&!w.pass){
-      finish('plaster',3.1,colors.map(c=>[c,color(c,1.96)]),w.texture('/ground/white_plaster_02_diff.webp'));
+      finish('plaster',3.1,colors.map(c=>[c,color(c,1.96)]),w.texture('/ground/white_plaster_02_diff.ktx2'));
       finish('thatch',2.45,[[thatch,color(0xffedc1,1.77)]],
-        w.texture('/ground/thatch_roof_angled_diff.webp'),w.texture('/ground/thatch_roof_angled_nor_gl.webp',true));
+        w.texture('/ground/thatch_roof_angled_diff.ktx2'),w.texture('/ground/thatch_roof_angled_nor_gl.ktx2',true));
       finish('gate',1.98,[[gateBoard,color(0xebd2b2,1.38)]],
-        w.texture('/ground/wooden_gate_diff.webp'),w.texture('/ground/wooden_gate_nor_gl.webp',true));
+        w.texture('/ground/wooden_gate_diff.ktx2'),w.texture('/ground/wooden_gate_nor_gl.ktx2',true));
       finish('ceramic',3.09,[[terracotta,color(0xf6e6db,1.1)]],
-        w.texture('/ground/clay_roof_tiles_03_diff.webp'),w.texture('/ground/clay_roof_tiles_03_nor_gl.webp',true));
-      finish('tile-old',2.47,[[weatheredTile,color(0xffdbc3,1.56)]],w.texture('/ground/roof_tiles_14_diff.webp'));
+        w.texture('/ground/clay_roof_tiles_03_diff.ktx2'),w.texture('/ground/clay_roof_tiles_03_nor_gl.ktx2',true));
+      finish('tile-old',2.47,[[weatheredTile,color(0xffdbc3,1.56)]],w.texture('/ground/roof_tiles_14_diff.ktx2'));
     }
     if(!w.forest)finish('pane',2,[[panes,color(panes,.59)]],null);
-    finish('stone',3.05,[0x696256,0x756f61,0xa18573].map(c=>[c,color(0xe4ddcc)]),w.texture('/ground/old_stone_wall_diff.webp'));
+    finish('stone',3.05,[0x696256,0x756f61,0xa18573].map(c=>[c,color(0xe4ddcc)]),w.texture('/ground/old_stone_wall_diff.ktx2'));
     if(!w.pass)finish('tile',2.45,roofs.map((c,i)=>[c,color([0xfff1de,0xd4bfb8,0xf1d3b4,0xe7d2c8,0xf4decc][i])]),
-      w.texture('/ground/clay_roof_tiles_diff.webp'),w.texture('/ground/clay_roof_tiles_nor_gl.webp',true));
-    finish('shingle',2.5,[[0x595049,color(0xf7debe)],[0x383330,color(0xc9bbad)],[0x5f5a53,color(0xfaeee0)]],w.texture('/ground/roof_slates_02_diff.webp'));
+      w.texture('/ground/clay_roof_tiles_diff.ktx2'),w.texture('/ground/clay_roof_tiles_nor_gl.ktx2',true));
+    finish('shingle',2.5,[[0x595049,color(0xf7debe)],[0x383330,color(0xc9bbad)],[0x5f5a53,color(0xfaeee0)]],w.texture('/ground/roof_slates_02_diff.ktx2'));
     if(w.pass)finish('sheet metal',3.74,[[0x88342a,color(0xc85141,2.4)],[0x625f58,color(0xc2cbcd,1.19)]],
-      w.texture('/ground/rusty_metal_04_diff.webp'))
+      w.texture('/ground/rusty_metal_04_diff.ktx2'))
     const wood=[0x644231,0x513425,0x65452e,0x816046,0x5b3e2d,0x5e4433,0x432d24,0x5a3929,0x63513d,0x456655,0x643329,0x746d62,0x645e54,0x5d5648];
     finish('wood',1.85,wood.map(c=>[c,color(c,5.9).lerp(color(0xe7d8c6),.42)]),
-      w.texture('/ground/weathered_brown_planks_diff.webp'),w.texture('/ground/weathered_brown_planks_nor_gl.webp',true));
+      w.texture('/ground/weathered_brown_planks_diff.ktx2'),w.texture('/ground/weathered_brown_planks_nor_gl.ktx2',true));
   }
   face(a,b,c,d,hex){
     const f=this.finishes.get(hex);
@@ -411,27 +412,34 @@ function meadows(w) {
   hay.finish();
 }
 
-function valley(w){
+function* valley(w){
   for(const p of w.hamlet.sites){
+    yield;
     w.buildings.push({x:p.x,z:p.z,r:Math.hypot(p.a,p.b)+.91});
     w.course?.box({...p,y:p.y-2.2},2*p.a,2*p.b,6,p.heading,p.barn?'timber':'concrete');
     if(p.kind==='church')church(w,p);
     else countryHouse(w,p);
   }
+  yield;
   gates(w);
+  yield;
   makeYards(w);
+  yield;
   for(const [a,b,side] of [[26,378,1],[522,936,-1],[1053,1284,-1],
     [1553,1796,1],[1796,2067,1],[2209,2542,-1]])wires(w,a,b,side);
   for(const [a,b,d] of [[377,438,-1],[918,980,-1],[1418,1521,1],[2038,2086,-1]])fence(w,a,b,d);
+  yield;
   makePaddocks(w);
+  yield;
   meadows(w);
 }
 
-function timber(w){
+function* timber(w){
   const details=new Village(w);
   const local={...w,details};
   for(const p of w.plots.sites){
     if(p.kind!=='cabin')continue;
+    yield;
     const site={...p,heading:p.heading+Math.sign(p.side)*Math.PI*.5};
     w.buildings.push({x:p.x,z:p.z,r:7});
     house(local,site,p.s===117||p.s===2090);
@@ -439,7 +447,8 @@ function timber(w){
   details.finish();
 }
 
-export function makeBuildings(w){
+export const makeBuildings=whole(buildingSteps);
+export function* buildingSteps(w){
   w.buildings=[];
   if(w.pass){
     const details=new Village(w)
@@ -451,15 +460,19 @@ export function makeBuildings(w){
     wires(w,-122,712,-1);
     wires(w,861,1503,1);
     wires(w,2504,3549,1);
+    yield;
     strawBales(w,strawMap(random(472)));
     const details=new Village(w);
+    yield;
     homesteadsByLake(w,details);
+    yield;
     details.finish();
   }
-  else if(w.forest)timber(w);
+  else if(w.forest)yield* timber(w);
   else if(w.hamlet){
     const details=new Village(w);
-    valley({...w,details});
+    yield* valley({...w,details});
+    yield;
     details.finish();
   }
 }

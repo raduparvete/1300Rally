@@ -11,6 +11,8 @@ export class Deposits{
     this.grit=[0,0,0,0]
     this.damp=[0,0,0,0]
     this.burst=[0,0,0,0]
+    // Snow that has caked on, whatever lies below it.
+    this.snow=[0,0,0,0]
     // Dry and wet spray in pairs, first left then right.
     this.nose=[0,0,0,0]
     // Cleared paths through the remaining coat. They survive drying until
@@ -46,6 +48,7 @@ export class Deposits{
     this.silt[i]*=1-sat(1.94*flow)
     this.grit[i]*=1-sat(1.38*flow)
     this.burst[i]*=1-sat(1.23*flow)
+    this.snow[i]*=1-sat(1.1*flow)
     this.runoff[i]+=sat(1.85*rain)*(1-this.runoff[i])
     this.scour[i]+=sat(2.16*splash)*(1-this.scour[i])
     // Only the front contact patches feed the nose. A rear wheel must
@@ -63,7 +66,9 @@ export class Deposits{
   }
   wheel(i,t,thrown,water,spin,rain,dt){
     const dist=t.bare||t.normal<.1?0:dt*thrown
-    const loose=sat(Math.max(t.loose,.72*(t.coating||0)))
+    // Clean snow leaves no stain. Only the mud and gravel in it do.
+    const bed=t.snow
+    const loose=bed?sat(bed.mud+(bed.kind==='gravel'?.8*bed.bare:0)+.08*bed.slush):sat(Math.max(t.loose,.72*(t.coating||0)))
     const slip=sat((spin+Math.abs(t.vy||0))*.13)
     const cut=t.shoulder
     // The pressure uses the free depth left by the leading wheel. The
@@ -92,7 +97,15 @@ export class Deposits{
     this.grit[i]=settle(this.grit[i],grit,.00031*dist)
     this.burst[i]=settle(this.burst[i],.13*fines*pool,.00032*dist)
     this.redeposit(i,dust+clay+silt+grit)
+    if(bed){
+      const powder=dist*(bed.loose+.36*bed.packed)*(.0028+.0046*slip)*(i%2?1.55:1)
+      this.snow[i]=settle(this.snow[i],powder,dist*(.0010*bed.slush+.0002*bed.bare))
+    }
     return wash
+  }
+  // A bank bursts over the nose and packs the arch on the side that hit it.
+  pack(side,force,dt){
+    for(const i of [0,2])this.snow[i]=settle(this.snow[i],dt*force*((i?side:-side)>0?5.4:2.3),0)
   }
   // Strong short bursts share their timing and side with the arch sounds.
   strike(i,kind,force){

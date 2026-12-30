@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Euler,Raycaster,Vector3} from 'three'
 import {cars} from '../src/cars/index.js'
-import {battleCars} from '../src/battle/cars.js'
+import {battleCars,battleDonor} from '../src/battle/cars.js'
 import {battleTracks} from '../src/battle/tracks.js'
 import {shellFor} from '../src/cars/coachworks/profiles.js'
 import {Vehicle,neutralInput,stepSize} from '../src/physics.js'
@@ -30,7 +30,7 @@ async function build(car,kind){
 }
 
 test('a rollover bends the impacted roof station, leaving the steel hoop and headroom intact',()=>{
-  for(const [i,car] of cars.entries()){
+  for(const car of cars){
     const f=frame(car),v=new Vehicle(battleTracks[0],car.dynamics)
     const note={y:f.rail-.043,z:f.front-.058}
     const weak=hit(v,{...note,delta:4,closing:5})
@@ -38,7 +38,7 @@ test('a rollover bends the impacted roof station, leaving the steel hoop and hea
     const press=foldAt(f,hard)
     const dent=press.stroke(.54,f.front,0)
     assert.ok(dent>.17&&dent<.24,car.id)
-    assert.ok(dent>foldAt(frame(battleCars[i]),hard).stroke(.54,f.front,0))
+    assert.ok(dent>foldAt(frame(battleDonor(car)),hard).stroke(.54,f.front,0))
     assert.ok(dent>foldAt(f,weak).stroke(.54,f.front,0)*5)
     assert.ok(dent>foldAt(f,{...hard,nx:-1,ny:0}).stroke(.54,f.front,0)*3)
     assert.equal(foldAt(f,{...hard,y:.53}),undefined)
@@ -143,7 +143,8 @@ test('stock rally roofs keep the lining inside the shell and fractures on the de
   for(const car of [cars[0],...cars.slice(3)]){
     const model=await build(car,'exterior'),v=new Vehicle(battleTracks[0],car.dynamics)
     const f=frame(car),head=f.seatZ+.056,top=roofMesh(model)
-    const lining=model.root.getObjectByName('Cream headlining')
+    const lining=model.root.getObjectByName('Cream headlining')??model.root.getObjectByName('Cabin trim')??
+      model.root.getObjectByName('Bare painted roof')
     for(const [x,z] of [[.543,f.front],[-.516,f.rear-.087],[0,head],[-.508,head],[0,f.hoop]]){
       hit(v,{x,z,y:f.rail-.056,nx:-.64*Math.sign(x),ny:-.76,nz:z>f.hoop?-.32:.26})
     }

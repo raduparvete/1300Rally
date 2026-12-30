@@ -15,6 +15,8 @@ import {pressParts} from '../src/cars/dacia1300/deformation.js'
 import {stages} from '../src/stages.js'
 import {placeCar} from '../src/photography.js'
 import {hollowDepth,jointHeight,roadHeight} from '../src/surface.js'
+import {isGravel} from '../src/surfaces.js'
+import {snowAt} from '../src/snow.js'
 
 const [paved,gravel]=battleTracks
 const fleet=[...cars,...battleCars]
@@ -47,7 +49,8 @@ test('the drawn outlet or can touches at the simulated point on every road and B
     v.recover(80)
     const form=exhaustLayout(v.spec)
     assert.equal(form,exhaustLayout(car.livery),car.id)
-    shunt(v)
+    // A pipe under the sill only feels what comes from the side.
+    shunt(v,form.side?{x:form.tip[0],y:form.tip[1],z:form.tip[2],nx:1,nz:0}:{})
     const t=v.condition.tail
     assert.ok(t.broken&&!t.touch,car.id)
     v.u=12
@@ -59,7 +62,7 @@ test('the drawn outlet or can touches at the simulated point on every road and B
       if(t.touch)first??=i
     }
     assert.ok(first>12&&first<60&&t.touch&&t.hit&&t.scrape>0,car.id)
-    assert.ok(v.u<12&&t.z>1.7&&t.x<-.15,car.id)
+    assert.ok(v.u<12&&(form.side?t.z<1&&t.x<-.7:t.z>1.7&&(form.tip[0]?t.x*Math.sign(form.tip[0])>.15:Math.abs(t.x)<.15)),car.id)
     const sprung=new Group(),shell=new Group()
     sprung.add(shell)
     shell.position.y=-.442
@@ -129,8 +132,9 @@ test('the scrape point stays on the road through grades, slides and the circuit 
         s+=(x*si-z*co)/(1-p.curvature*d)
         if(track.circuit)s-=track.length*Math.floor(s/track.length)
       }
-      const dirt=track.surface==='gravel'
+      const dirt=isGravel(track,s)
       let y=p.y+p.bank*d+roadHeight(d,s,track.width*.5,dirt,track)+jointHeight(track,s)
+      if(track.winter)y+=snowAt(track,s,d).firm
       for(const pit of v.damage){
         const h=hollowDepth(pit,d,s,dirt)
         y+=h.lip-h.depth

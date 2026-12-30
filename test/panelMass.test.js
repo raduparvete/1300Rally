@@ -24,7 +24,8 @@ test('the released mass follows each donor exactly once, including separate guar
     near(v.v+c.cgZ*v.rate,middle)
     near(v.condition.releases[0].v,0)
     assert.ok(c.inertia<yaw&&c.mass*c.frontShare<front,car.id)
-    near(c.mass,base-(c.raid?25:9)-(c.battle?6:0)-(c.rearEngine?10:14))
+    // The bumper of the Vârf takes its splitter along, the Coastă has only a spoiler.
+    near(c.mass,base-(c.raid?25:c.wild==='varf'?11:c.wild==='coasta'?6:9)-(c.battle?6:0)-(c.wild==='varf'?8:c.wild==='coasta'?7:c.downforce?9:c.rearEngine?10:14))
     const after=c.mass
     shunt(v)
     near(c.mass,after)

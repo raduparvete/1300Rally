@@ -1,5 +1,6 @@
 import {Group,Quaternion} from 'three'
 import {luggageFinish} from './cargoSurfaces.js'
+import {familyLuggage} from '../wild/lup/luggage.js'
 import {rackCentre,carrierPose} from '../../carrier.js'
 import {material,seq,pi,tau,texture,batch} from './extSurface.js'
 
@@ -135,7 +136,8 @@ export function luggageCarrier(pads,m,frame,root,entry){
   const basket=batch('Gutter rack'),load=batch('Strapped equipment')
   const rescue=m.rack==='salvamont'
   carrier(basket,m,frame,rescue,pads)
-  if(!entry.kegs)pack(load,m,rescue)
+  if(entry.wild==='lup')familyLuggage(load,m,entry,{strap,kitRoll})
+  else if(!entry.kegs)pack(load,m,rescue)
   const pivot=new Group(),secured=new Group(),gear=load.finish(),rails=basket.finish()
   const [x,y,z]=rackCentre
   pivot.name='Break roof carrier'

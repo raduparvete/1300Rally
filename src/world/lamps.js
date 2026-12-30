@@ -45,7 +45,7 @@ export function makeLampRig(w){
     const mask=view.condition?.lamps||0
     u.bulbsOn.value.set(mask&1?0:1,mask&2?0:1,mask&4?0:1,mask&8?0:1)
     u.tailPosition.value.lerpVectors(running,braking,Math.min(1,(view.brake||0)*3.2))
-    u.lampPower.value=active&&(mask&3)!==3?w.climate.lamps+(w.gorge?1.95*(view.cover||0):0):0
+    u.lampPower.value=active&&(mask&3)!==3?w.climate.lamps+(w.gorge||w.track?.tunnels?1.95*(view.cover||0):0):0
     u.tailPower.value=(active?.12:0)+Math.min(1,(view.brake||0)*2.7)
     u.reversePower.value=view.gear<0?1:0
     u.carOcclusion.value=mode===0?0:1

@@ -67,7 +67,10 @@ function sample(node,step=.112,signed=false){
 const shapes={}
 for(const car of cars){
   const d=car.dynamics
-  const key=d.raid?'raid':d.loads.key
+  // Both Logans share one body, the Lup has the panels of the Break. Small parts
+  // such as bonnet pins carry no weight.
+  if(d.cup||d.wild==='lup')continue
+  const key=d.wild||(d.raid?'raid':d.loads.key)
   const entry=shapes[key]={}
   const exterior=await car.exterior()
   exterior.prepareStage()
@@ -76,7 +79,15 @@ for(const car of cars){
   entry.back=sample(stock('Rear bumper assembly'),.112,true)
   entry.bonnet=sample(stock('Bonnet skin'))
   entry.boot=sample(stock(d.pickup?'Papuc tailgate':d.estate?'Break tailgate':d.rearEngine?'Engine cover':'Boot lid'))
-  const body=await battleCars.find(c=>c.baseId===car.id).exterior()
+  // The stage specials have no battle version, but some carry a wing.
+  const race=battleCars.find(c=>c.baseId===car.id)
+  if(!race){
+    const wing=stock('Rear wing')
+    if(wing)entry.wing=sample(wing,.194)
+    exterior.dispose?.()
+    continue
+  }
+  const body=await race.exterior()
   const find=name=>body.root.getObjectByName(name)
   entry.push=sample(find('Front crash tubes'),.18,true)
   entry.guard=sample(find('Rear crash tubes'),.18,true)

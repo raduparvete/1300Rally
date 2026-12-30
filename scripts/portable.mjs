@@ -1,5 +1,6 @@
 import {checkPackedCode} from './embedded.mjs'
 import {notices} from './notices.mjs'
+import {plainBasisPlugin} from './plainBasis.mjs'
 import {build} from 'vite'
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {extname, join, relative, sep} from 'node:path'
@@ -7,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const {output} = await build({
-  root, configFile: false, base: '/',
+  root, configFile: false, base: '/', plugins: [plainBasisPlugin()],
   build: {
     write: false, copyPublicDir: false, modulePreload: false,
     cssCodeSplit: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER,
@@ -24,11 +25,11 @@ if (!js || !css || js.imports.length || js.dynamicImports.length || output.lengt
 // Vite inlines imported assets but intentionally leaves public URLs unchanged.
 // Match literal paths in markup, CSS and JS, including nested and encoded names.
 const mime = {
-  svg:'image/svg+xml', webp:'image/webp', png:'image/png', jpg:'image/jpeg',
+  svg:'image/svg+xml', webp:'image/webp', ktx2:'image/ktx2', png:'image/png', jpg:'image/jpeg',
   hdr:'application/octet-stream',
   jpeg:'image/jpeg', avif:'image/avif', gif:'image/gif', ico:'image/x-icon',
   woff:'font/woff', woff2:'font/woff2', ttf:'font/ttf', otf:'font/otf',
-  json:'application/json', mp3:'audio/mpeg', wav:'audio/wav', ogg:'audio/ogg', flac:'audio/flac',
+  json:'application/json', mp3:'audio/mpeg', wav:'audio/wav', ogg:'audio/ogg', flac:'audio/flac', webm:'audio/webm',
   glb:'model/gltf-binary', gltf:'model/gltf+json'
 }
 const publicDir = join(root, 'public')
@@ -94,7 +95,7 @@ html = html.replace(/<script\b[^>]*src="[^"]+"[^>]*><\/script>/i,'')
 if (/\b(?:src|href)=["'](?!data:|#)/i.test(html) || /url\((?!["']?(?:data:|#))/i.test(style)) {
   throw new Error('Portable HTML or CSS still references a separate file.')
 }
-const policy = "default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src data: blob:"
+const policy = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src data: blob:"
 html = html.replace('<head>', '<head>\n  <meta http-equiv="Content-Security-Policy" content="'+policy+'">')
   .replace('</head>', () => '<style>'+style+'</style>\n</head>')
   .replace('</body>', () => data+'\n<script type="module">'+code+'</script>\n</body>')

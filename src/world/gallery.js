@@ -129,8 +129,8 @@ export function makeGallery(w){
       for(const y of [.873,2.838])box(at+.036*dir,x,y,.041,.041,.021,gutter)
     }
   }
-  const map=w.texture('/ground/concrete_layers_diff.webp')
-  const normalMap=w.texture('/ground/concrete_layers_nor_gl.webp',true)
+  const map=w.texture('/ground/concrete_layers_diff.ktx2')
+  const normalMap=w.texture('/ground/concrete_layers_nor_gl.ktx2',true)
   const mat=new T.MeshStandardMaterial({map,normalMap,vertexColors:true,
     normalScale:new T.Vector2(.97,.97),roughness:.82,envMapIntensity:.35,side:T.DoubleSide})
   mat.onBeforeCompile=shader=>receiveLamps(shader,w,1.5)

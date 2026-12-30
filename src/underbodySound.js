@@ -57,6 +57,9 @@ const materials={
   branch:[['woodRasp','meadow'],['snapRoot','floorRib']],
   fern:[['frond','grassDrag','slurry'],['snapRoot','wetTap']],
   leaves:[['grassDrag','meadow','frond'],['snapRoot','earthHit']],
+  snow:[['snowSkim'],['clod']],
+  ice:[['snowSkim','skitter'],['iceChunk']],
+  slush:[['snowSkim','sluice','slurry'],['clod','wetTap']],
   scrape:[['bashplate','gouge'],['panHit','fastener']],
   loose:[['tumble','ribRoll','ribs'],['chipHop','floorRib','bounce']]
 }
@@ -70,7 +73,7 @@ export function floorArticulation(e,previous){
     const i=Math.floor(random(n)*list.length)
     return list[i]===avoid?list[(i+1)%list.length]:list[i]
   }
-  const muted=['earth','clay','silt','leaves','fern','water','wash'].includes(key)
+  const muted=['earth','clay','silt','leaves','fern','water','wash','snow','slush'].includes(key)
   const light=key==='packed'||key==='tar'
   let form=kind
   if(kind==='stone'||kind==='chips'||kind==='mud'||kind==='wash'){

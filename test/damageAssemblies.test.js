@@ -28,11 +28,13 @@ test('standard brackets and hinges shear independently, without a Battle spoiler
     for(const sign of [-1,1]){
       const v=road(car),c=v.condition,z=v.spec.halfLength*sign
       const end=sign<0?parts.front:parts.back,lid=sign<0?parts.bonnet:parts.boot
+      // The rear lid of the Maxi carries a wing. That of the Vârf stands on the bed.
+      const wing=v.spec.downforce&&!v.spec.pickup&&sign>0?parts.wing:0
       impact(v,0,.54,z,0,0,-sign,8,6)
       assert.equal(c.missing,end,car.id)
       impact(v,0,.54,z,0,0,-sign,15,12)
-      assert.equal(c.missing,end|lid,car.id)
-      assert.deepEqual(c.releases.map(e=>e.bits),[end,lid])
+      assert.equal(c.missing,end|lid|wing,car.id)
+      assert.deepEqual(c.releases.map(e=>e.bits),[end,lid|wing])
       impact(v,0,.54,z,0,0,-sign,15,12)
       assert.equal(c.releases.length,2)
     }

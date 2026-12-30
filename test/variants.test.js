@@ -71,7 +71,7 @@ test('all additional cars can drive every route including standing water',()=>{
   for(const c of cars.slice(1))for(const track of stages){
     const v=new Vehicle(track,c.dynamics)
     let wet=0,light=0
-    while(!v.finished&&!v.retired&&v.elapsed<300){
+    while(!v.finished&&!v.retired&&v.elapsed<(track.winter||track.hillclimb?500:300)){
       v.advance(driverInput(v,19))
       if(v.puddle>.28)wet++
       if(v.tyres.some(t=>t.lift>.35))light++
@@ -94,11 +94,11 @@ test('Break entries share one class, retain distinct period equipment and have t
     assert.equal(c.dynamics,wagon.dynamics)
     assert.equal(lineKey(c,stages[0]),lineKey(wagon,stages[0]))
     assert.notEqual(lineKey(c,stages[0]),lineKey(cars[0],stages[0]))
-    const ui=garageScreen(c,cars,8)
+    const ui=garageScreen(c,8)
     assert.ok(ui.includes('Load bay')&&ui.includes(entry.name))
     assert.ok(wagon.liveries.every(e=>ui.includes('data-act="paint:'+e.id+'"')))
   }
-  for(const c of cars.filter(c=>!c.estate))assert.ok(!garageScreen(c,cars).includes('Load bay'))
+  for(const c of cars.filter(c=>!c.estate))assert.ok(!garageScreen(c).includes('Load bay'))
 })
 test('the 54 PS four-speed Break carries more load behind the driver than the saloon',()=>{
   const w=car('1300-break').dynamics,s=car('1300-17').dynamics

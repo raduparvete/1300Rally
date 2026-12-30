@@ -1,6 +1,6 @@
 import {RepeatWrapping} from 'three'
 import {batch,mix,outline,seq,smooth,tau} from './extSurface.js'
-import {windscreen,sideGlass} from './extBody.js'
+import {windscreen,sideGlass,rearEdge} from './extBody.js'
 import {luggageFinish} from './cargoSurfaces.js'
 import {pressParts} from './deformation.js'
 
@@ -47,12 +47,15 @@ function parcelShelf(b,m,cloth){
   }
   // Inner return of the rubber frame and the moulding around the curved
   // C-pillars. The glass itself moves with each recorded impact.
-  const rear=(u,v,d)=>windscreen(1,(2*u-1)*.888,.038+v*(.897-.038),d)
+  const rear=(u,v,d)=>{
+    const t=.038+v*(.897-.038)
+    return windscreen(1,(2*u-1)*rearEdge(t),t,d)
+  }
   b.line(m.rubber,outline(rear,.044,.113,-.012,6,18),.013,9,118,true)
   b.line(m.steel,outline(rear,.044,.113,-.026,6,18),.0025,6,114,true)
   for(const s of [-1,1]){
     const trim=(u,t)=>{
-      const [x,y,z]=windscreen(1,s*.901,t,-.03)
+      const [x,y,z]=windscreen(1,s*(rearEdge(t)+.013),t,-.03)
       const [a,h,r]=sideGlass(s,1.093-.235*t,t,-.027)
       const q=1-(1-u)*(1-u)
       return [mix(a,x,q),mix(h,y,u),mix(r,z,u)]
@@ -75,7 +78,7 @@ export function rearTrim(shell,m){
   if(!m.estate)parcelShelf(b,m,cloth)
   // The headlining tucks under the glass frame. The sides of the estate
   // extend over the luggage space to the steel hinge rail.
-  const z1=m.estate?1.661:1.101
+  const z1=m.estate?1.661:1.152
   const head=(u,t)=>{
     const z=mix(.53,z1,t),wrap=smooth((Math.abs(u)-.745)/.255)
     return [u*.612,1.318+.016*t-.025*u*u-.028*wrap,z]

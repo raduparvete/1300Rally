@@ -1,12 +1,14 @@
 import {Euler,Group,Matrix4,Vector3} from 'three'
 import {batch} from '../dacia1300/extSurface.js'
 import {apertures,divide} from './pressings.js'
-import {opening,innerFace,revealTrim} from './trim.js'
+import {opening,innerFace,revealTrim,cardFace} from './trim.js'
+import {doorCard} from '../cabins/doorCard.js'
+import {innerDoor} from '../logan/interior.js'
 
 // Keep the exterior paint, window, weatherstrips and handle in their
 // original draws. A loose door owns ranges in those same vertex buffers.
 function onDoor(body,index){
-  const out={}
+  const out={compact:body.compact}
   for(const key of ['add','grid','box','line','rod','cyl','blob'])
     out[key]=(...args)=>body.onDoor(index,()=>body[key](...args))
   return out
@@ -130,11 +132,14 @@ export function prepareDoors(body,m,p,mould){
     fit(profile){
       for(const d of all){
         const shape=opening(profile,die,d.s,d.rear)
-        innerFace(d.batch,m,shape)
+        if(profile.logan)innerDoor(d.batch,m,d.s,d.rear)
+        else innerFace(d.batch,m,shape,profile)
         const fixed=build(d.title+' jamb'),trim=build(d.title+' trim')
-        revealTrim(fixed,trim,m,shape,profile,d.s,d.rear)
+        revealTrim(fixed,trim,m,shape,profile,d.s,d.rear,!!mould)
         d.jamb=fixed.finish()
         d.card=trim.finish()
+        if(!mould&&!profile.logan)
+          d.card.add(doorCard({face:cardFace(shape),s:d.s,rear:d.rear,profile,paint:m.ivory.color}))
         d.jamb.visible=d.card.visible=false
         const foot=shape.side(0,.795,.039)
         d.span=shape.side(1,.795)[2]-foot[2]
@@ -161,8 +166,10 @@ export function prepareDoors(body,m,p,mould){
       history=c?.strikes
       for(const d of all)close(d)
     },
-    update(c){
-      for(const d of all)if(d.card)pose(d,c?.doors?.[d.index])
+    // shown: doors held open in the garage. The damage record stays as it is.
+    update(c,shown){
+      const state=shown||c?.doors
+      for(const d of all)if(d.card)pose(d,state?.[d.index])
       const left=slots[0]
       mirrors?.swingDoor?.(left.active?left:null)
     }

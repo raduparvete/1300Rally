@@ -8,6 +8,9 @@ export function inset(corner){
   return fold*(.036+.091*fold*fold)
 }
 
+// Section width in metres. A car can wear wider tyres at the back.
+export const sectionOf=(spec,front)=>!front&&spec.rearTyreWidth||spec.tyreWidth
+
 // The tyre, road probes, suspension and visual hub all use this position.
 // With the wheel torn away the small brake backing plate can still make
 // ground contact, but there is no tread, brake torque or pneumatic trail.

@@ -236,8 +236,9 @@ test('a roll tears the carrier off at the bank and rewinds without changing hand
 })
 
 test('a grazing scrape bends the stays while a hard hit on the opposite bank sheds the load',()=>{
-  // With the wheels settled on the camber, -62° clears the first bank.
-  const soft=approach(1949,-60,80,gorge,mountain[1])
+  // With the wheels settled on the camber, -62° clears the first bank and
+  // -60° nearly sheds the load. In between lies a real graze.
+  const soft=approach(1949,-59.4,80,gorge,mountain[1])
   const hard=approach(1949,62,80,gorge,mountain[1])
   for(let tick=0;tick<820;tick++){
     soft.advance(n)

@@ -8,6 +8,7 @@ import {Euler,Vector3 as V,Quaternion} from 'three'
 import {stagePoint,clamp} from './stages.js'
 import {strike} from './damage.js'
 import {touring} from './runningGear.js'
+import {bodyCentre} from './mass.js'
 import {profiles} from './cars/coachworks/profiles.js'
 import {crushedHull} from './roofDamage.js'
 
@@ -34,7 +35,7 @@ export function leaveRoad(v,side){
   const k=c.suspension||touring
   const inertia=new V(k.pitchInertia+c.mass*.11,c.inertia,k.rollInertia+c.mass*.045)
   const momentum=new V(v.pitchRate,-v.rate,-v.rollRate).multiply(inertia).applyQuaternion(q)
-  const centre=new V(0,c.cgHeight??.5,c.cgZ??(.5-c.frontShare)*c.wheelbase)
+  const centre=new V(0,bodyCentre(c),c.cgZ??(.5-c.frontShare)*c.wheelbase),lift=c.rideLift||0
   const rotation=q.multiply(new Quaternion().setFromEuler(new Euler(v.pitch+v.kickPitch,0,-v.roll-v.kickRoll)))
   const location=centre.clone().applyQuaternion(rotation).add(new V(p.x,p.y+v.heave,p.z))
   v.excursion={centre,location,velocity,momentum,rotation,side,heading,at:v.elapsed,station:v.s,
@@ -45,7 +46,7 @@ export function leaveRoad(v,side){
   // Retain only the wheel's suspension travel across that change of basis.
   for(const [i,t] of v.tyres.entries()){
     const hub=v.heave+v.ride.pitch*(c.wheelbase*(t.front?.5:-.5)-t.setback)-v.ride.roll*t.arm
-    v.wheelDrop[i]=clamp(v.wheelDrop[i]-hub,-k.droop,k.jounce)
+    v.wheelDrop[i]=clamp(v.wheelDrop[i]-hub,-k.droop-lift,k.jounce-lift)
   }
   v.field=null
   v.ride.velocity=v.rollRate=v.pitchRate=v.roll=v.pitch=v.heave=v.kickRoll=v.kickPitch=0
@@ -58,7 +59,7 @@ export function leaveRoad(v,side){
 // Match the visible terrain. The analytic shoulder is for solver-only
 // runs with no scenery loaded, including telemetry and unit tests.
 export function bankHeight(v,x,z){
-  if(v.course?.ground)return v.course.ground(x,z)
+  if(v.course?.ground)return v.course.roof?.(x,z,v.excursion.location.y)??v.course.ground(x,z)
   const {anchor:p,side}=v.excursion
   const a=Math.cos(p.azimuth),b=Math.sin(p.azimuth)
   const lateral=a*(x-p.x)+b*(z-p.z)
@@ -89,11 +90,14 @@ function symmetricHull(stations,...middle){
 }
 const shells={
   sport:symmetricHull([[.666,.44,-1.82,.161],[.643,.51,1.95,.16],[.668,.351,.08,.114],
-    [.62,.705,-1.68,.154],[.613,.768,1.78,.148],[.536,1.184,-.21,.127],[.54,1.198,.66,.128]],
+    [.62,.705,-1.68,.154],[.6,.69,1.78,.146],[.536,1.139,-.21,.126],[.54,1.151,.68,.127]],
     [0,.284,-1.38,.126],[0,.285,1.19,.125]),
   eleven:symmetricHull([[.59,.42,-1.781,.149],[.591,.468,1.921,.147],[.615,.33,.02,.113],
     [.56,.7,-1.632,.14],[.558,.732,1.742,.148],[.493,1.242,-.4,.136],[.496,1.255,.83,.14]],
     [0,.284,-1.28,.116],[0,.288,1.491,.125]),
+  logan:symmetricHull([[.585,.42,-1.835,.147],[.62,.44,1.9,.158],[.715,.36,.1,.11],
+    [.62,.71,-1.71,.139],[.6,.94,1.86,.148],[.53,1.325,-.24,.117],[.53,1.38,.74,.123]],
+    [0,.3,-1.45,.126],[0,.3,1.36,.125],[0,1.386,.02,.126],[0,1.4,.68,.126],[0,.72,-1.83,.127]),
   pickup:symmetricHull([[.669,.512,-2.066,.165],[.679,.527,2.218,.142],[.673,.408,.013,.121],
     [.626,.8,-1.924,.156],[.625,1.378,-.507,.136],[.61,1.406,.306,.129],
     [.714,1.046,.748,.091],[.714,1.053,1.56,.092],[.703,1.048,2.24,.098]],
@@ -250,7 +254,7 @@ export function stepExcursion(v,input,dt){
   for(let i=0;i<4;i++){
     const t=v.tyres[i],radius=t.bare?stubRadius:c.wheelRadius-.046*(t.flat||0)
     t.vertical=t.normal=t.lift=t.wash=t.depth=t.water=0
-    const down=(c.suspension||touring).droop
+    const down=(c.suspension||touring).droop+(c.rideLift||0)
     v.wheelDrop[i]+=(-down-v.wheelDrop[i])*(1-Math.exp(-dt*12))
     count+=hitGround(v,t.arm,c.wheelRadius+v.wheelDrop[i]-.046*(t.bare?0:t.flat||0),c.wheelbase*(i%2?.5:-.5)+t.setback,
       radius*(.66+.34*Math.abs(bodyUp.y)),i,dt)

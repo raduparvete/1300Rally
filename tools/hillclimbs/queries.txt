@@ -1,0 +1,59 @@
+# Overpass queries behind the two hillclimbs, run on 30 December 2026.
+# Results are © OpenStreetMap contributors, Open Database License 1.0.
+
+# costila/roads.json
+[out:json][timeout:90];
+(
+  way["highway"](45.385,25.445,45.445,25.510);
+);
+out body geom;
+
+# costila/features.json
+[out:json][timeout:120];
+(
+  way["natural"](45.375,25.430,45.450,25.530);
+  relation["natural"](45.375,25.430,45.450,25.530);
+  way["landuse"](45.375,25.430,45.450,25.530);
+  way["waterway"](45.375,25.430,45.450,25.530);
+  nwr["man_made"](45.375,25.430,45.450,25.530);
+  nwr["tourism"](45.375,25.430,45.450,25.530);
+  way["building"](45.375,25.430,45.450,25.530);
+  way["barrier"](45.375,25.430,45.450,25.530);
+  way["aerialway"](45.375,25.430,45.450,25.530);
+  way["power"](45.375,25.430,45.450,25.530);
+  node["natural"](45.375,25.430,45.450,25.530);
+);
+out body geom;
+
+# poiana/roads.json
+[out:json][timeout:90];
+(
+  way["highway"](45.605,25.535,45.670,25.615);
+);
+out body geom;
+
+# poiana/features.json
+[out:json][timeout:120];
+(
+  way["natural"](45.600,25.520,45.680,25.640);
+  relation["natural"](45.600,25.520,45.680,25.640);
+  way["landuse"](45.600,25.520,45.680,25.640);
+  way["leisure"](45.610,25.540,45.670,25.620);
+  way["waterway"](45.610,25.540,45.670,25.620);
+  nwr["man_made"](45.610,25.540,45.670,25.620);
+  nwr["tourism"](45.610,25.540,45.670,25.620);
+  nwr["historic"](45.610,25.540,45.670,25.620);
+  way["barrier"](45.625,25.550,45.655,25.600);
+  way["aerialway"](45.610,25.540,45.670,25.620);
+  node["natural"](45.600,25.520,45.680,25.640);
+  node["highway"~"street_lamp|crossing|bus_stop"](45.630,25.555,45.655,25.595);
+);
+out body geom;
+
+# poiana/buildings.json
+[out:json][timeout:180];
+(
+  way["building"](45.622,25.555,45.662,25.606);
+  relation["building"](45.622,25.555,45.662,25.606);
+);
+out body geom;

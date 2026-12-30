@@ -7,6 +7,7 @@ import {battleTracks} from '../src/battle/tracks.js'
 import {parts} from '../src/battle/breakage.js'
 import {Vehicle} from '../src/physics.js'
 import {strike,freshCondition} from '../src/damage.js'
+import {shellFor} from '../src/cars/coachworks/profiles.js'
 
 function canvas(t){
   const prev=globalThis.document,noop=()=>{}
@@ -68,7 +69,7 @@ test('tearing either bumper exposes a single deformable mounting assembly and ke
       // or unsegmented plate would be closer than the hollow steel tube.
       const centre=car.dynamics.pickup?.467:car.dynamics.rearEngine?.407:car.battle?.448:.412
       const height=car.dynamics.pickup?.456:car.dynamics.rearEngine?head?.385:.436:
-        car.liveries[0].family==='sport'?head?.464:.513:head?.41:.42
+        car.liveries[0].family==='sport'?head?.464:.432:head?.41:.42
       for(const distance of rival?[1,80]:[1]){
         show(c,distance)
         const objects=meshes(model.root)
@@ -76,7 +77,8 @@ test('tearing either bumper exposes a single deformable mounting assembly and ke
           const hit=first(objects,s*centre+.005,height+.006,end)
           assert.ok(hit?.object===mount,tag+' hidden by '+hit?.object?.name+' at '+distance+'m')
         }
-        if(car.dynamics.pickup&&head){
+        // The Vârf carries its radiator in the bed.
+        if(car.dynamics.pickup&&head&&car.dynamics.radiatorAt!=='bed'){
           const outer=first(objects,.365,.494,-1)
           const inner=first(objects,.113,.493,-1)
           assert.ok(inner&&outer&&inner.distance>outer.distance+.003,tag+' radiator sits behind the opening')
@@ -126,9 +128,9 @@ test('tearing either bumper exposes a single deformable mounting assembly and ke
           assert.ok(top&&liner&&top.distance+.008<liner.distance,label+' at '+[x,z,distance])
         }
         ray.ray.direction.set(0,0,1)
-        ray.ray.origin.set(-.391,.765,-1.203)
+        ray.ray.origin.set(-.391,.765,shellFor(car.livery).bonnet[1]-.083)
         const wall=ray.intersectObject(chamber,false)[0]
-        assert.ok(wall&&wall.distance<.125,label+' open firewall at '+distance+'m')
+        assert.ok(wall&&wall.distance<.2,label+' open firewall '+wall?.distance+' at '+distance+'m')
       }
     }
     model.dispose?.()

@@ -1,6 +1,6 @@
 {
   "name": "1300rally",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -16,7 +16,7 @@
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "mediabunny": "1.66.8",
-    "three": "^0.180.0",
+    "three": "^0.186.1",
     "vite": "^7.3.8"
   }
 }

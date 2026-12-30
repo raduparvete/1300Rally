@@ -1,18 +1,22 @@
+import {whole} from '../steps.js'
 import {sunflowerPlot} from './sunflowers.js'
 import {gustField} from './slipstream.js'
 import {keptOpen} from './paddocks.js'
 import * as T from 'three'
+import {compiled,upload} from '../warmUp.js'
 import {reflectionLayer} from './probe.js'
 import {random,clamp,noise,color,point,smooth,TAU} from './core.js'
 import {branchAtlas,treeProfile,treeShape} from './branches.js'
 import {evergreen} from './conifers.js'
-import {bakeCanopy} from './canopy.js'
+import {canopySteps} from './canopy.js'
 import {receiveLamps} from './lamps.js'
 import {sunVector} from '../climate.js'
-import {towerExclusion,distantTreeLine} from './copse.js'
+import {towerExclusion,treeLineSteps} from './copse.js'
 import {treeCard,orientCard} from './treeCards.js'
 import {standAt} from './pasture.js'
 import {alpinePine,treeline} from './krummholz.js'
+import {winterStand} from './sighisoara/trees.js'
+import {snowOnSpruce,snowOnBark,twigCover,farCover} from './winter/snowyTrees.js'
 
 const V=T.Vector3
 const storageCell=48
@@ -28,13 +32,19 @@ export const shrubRange=128
 // A small library of trees is baked into a mipmapped atlas at load. Only
 // trees near the camera use individual limbs. Both levels share dimensions,
 // crown, trunk and colours, including the bare part below the canopy.
-function bake(renderer,models,target,bark,foliage,needles){
+async function bake(renderer,models,target,bark,foliage,needles,winter){
   const scene=new T.Scene()
   const camera=new T.OrthographicCamera(-4,4,target.height/(target.width*.25),0,.1,8)
   camera.position.z=3
   const leaf=new T.MeshBasicMaterial({map:foliage,vertexColors:true,side:T.DoubleSide,alphaTest:.32,toneMapped:false})
   const layers=needles.map(map=>new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.48,toneMapped:false}))
   const stem=new T.MeshBasicMaterial({map:bark,vertexColors:true,side:T.DoubleSide,toneMapped:false})
+  if(winter){
+    // Bare twigs are thinner than a texel. Blend them over the limbs.
+    leaf.transparent=true;leaf.alphaTest=.01;leaf.depthWrite=false
+    stem.onBeforeCompile=snowOnBark
+    for(const material of layers)material.onBeforeCompile=snowOnSpruce
+  }
   for(const [i,shape] of models.entries()){
     if(!shape)continue
     // Rotate in tree space before fitting the silhouette to the atlas.
@@ -50,6 +60,11 @@ function bake(renderer,models,target,bark,foliage,needles){
       scene.add(projection)
     }
   }
+  renderer.setRenderTarget(target)
+  const started=renderer.compile(scene,camera)
+  renderer.setRenderTarget(null)
+  await compiled(renderer,started)
+  await upload(renderer,[bark,foliage,...needles])
   const old=renderer.getRenderTarget()
   const col=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
   try{
@@ -65,7 +80,7 @@ function bake(renderer,models,target,bark,foliage,needles){
   }
 }
 
-function treeMaterials(w,atlas,twigs,bark,needles,env){
+export function treeMaterials(w,atlas,twigs,bark,needles,env){
   const crown=new T.MeshLambertMaterial({
     map:twigs,side:T.DoubleSide,vertexColors:true,transparent:true,forceSinglePass:true
   })
@@ -81,7 +96,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
     map:atlas.texture,side:T.DoubleSide,alphaTest:.31})
   // Shadow casters and distant trees face the light and the eye respectively.
   // Align with gravity, including on steeply banked roads.
-  const orient=shader=>orientCard(shader,atlas,w.trees?.length>=14)
+  const {winter}=w.track,orient=shader=>orientCard(shader,atlas,measured(w))
   depth.onBeforeCompile=orient
   silhouette.onBeforeCompile=shader=>{
     orient(shader)
@@ -110,7 +125,10 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         #include <alphatest_fragment>
       `)
   }
-  function surface(shader,distant,leaves,outer=false){
+  // Against the brightest sky one form of a tree is solid before the other
+  // starts to fade, or the sky would shine through both of them.
+  const solid=!!w.poiana
+  function surface(shader,distant,leaves,outer=false,part=''){
     const skip=outer?'gl_InstanceID<overlapCount':distant?'lod<=0.':'lod>=1.'
     if(distant){
       orient(shader)
@@ -201,8 +219,8 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         // Blend the fringe, retaining depth writes for the rest. A fixed
         // screen-door pattern shimmers as the car passes each tree line.
         ${distant?'diffuseColor.rgb/=max(.19,diffuseColor.a);':''}
-        float foliage=smoothstep(${distant?'.116,.697':'.194,.71'},diffuseColor.a);
-        float contribution=${distant?'smoothstep(.0,.82,lod)*support.w':'1.-smoothstep(.18,1.,lod)'};
+        float foliage=${winter?(distant?farCover:twigCover):`smoothstep(${distant?'.116,.697':'.194,.71'},diffuseColor.a)`};
+        float contribution=${solid?(distant?'smoothstep(.0,.42,lod)*support.w':'1.-smoothstep(.42,1.,lod)'):distant?'smoothstep(.0,.82,lod)*support.w':'1.-smoothstep(.18,1.,lod)'};
         ${distant?`
           // Integrate the trunk width across the pixel. Keep the silhouetted
           // top of the stem joined to the crown even at grazing angles.
@@ -218,6 +236,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
             (1.-smoothstep(.12,.67,foliage))*smoothstep(.015,.14,trunkCover));
           foliage=max(foliage,trunkCover);
         `:''}
+        ${part==='core'?'if(foliage<.55)discard;foliage=1.;':part==='fringe'?'if(foliage>=.55)discard;foliage*=1.8;':''}
         diffuseColor.a=foliage*contribution;
         // Only the moving chase lens gets branch clearance. Keep the
         // tree in the world, in its shadow and in reflections.
@@ -243,34 +262,54 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
     }
     if(!distant)receiveLamps(shader,w,leaves?.93:1.04)
   }
-  trunk.onBeforeCompile=s=>surface(s,false,false)
-  crown.onBeforeCompile=s=>surface(s,false,true)
+  trunk.onBeforeCompile=s=>{surface(s,false,false);if(winter)snowOnBark(s)}
+  // Under a bright sky the soft edges have to wait for the leaves of every
+  // other kind of tree. "fringe" holds them back for a pass of their own.
+  const split=!!w.poiana
+  crown.onBeforeCompile=s=>surface(s,false,true,false,split?'core':'')
+  const softened=mat=>{
+    const soft=mat.clone()
+    soft.depthWrite=false
+    soft.onBeforeCompile=s=>surface(s,false,true,false,'fringe')
+    soft.customProgramCacheKey=()=>'canopy-sway-fringe'
+    return soft
+  }
   const layers=needles.map(map=>{
     const mat=crown.clone()
     mat.map=map
-    mat.onBeforeCompile=crown.onBeforeCompile
-    mat.customProgramCacheKey=()=>'canopy-sway'
+    mat.onBeforeCompile=winter?s=>{surface(s,false,true);snowOnSpruce(s)}:crown.onBeforeCompile
+    mat.customProgramCacheKey=()=>winter?'canopy-sway-snow':split?'canopy-sway-core':'canopy-sway'
     return mat
   })
   far.onBeforeCompile=s=>surface(s,true,false)
   const outer=far.clone()
   outer.depthWrite=true
   outer.onBeforeCompile=s=>surface(s,true,false,true)
-  outer.customProgramCacheKey=()=>'canopy-depth-colour-'+atlas.height
-  trunk.customProgramCacheKey=()=>'conifer-wood'
-  crown.customProgramCacheKey=()=>'canopy-sway'
-  far.customProgramCacheKey=()=>'canopy-distance-'+atlas.height
-  depth.customProgramCacheKey=()=>'canopy-shadow-'+atlas.height
-  silhouette.customProgramCacheKey=()=>'canopy-depth-'+atlas.height
-  return {crown,layers,trunk,far,outer,depth,silhouette}
+  const dress=winter?'-snow':'',handover=solid?'-solid':''
+  outer.customProgramCacheKey=()=>'canopy-depth-colour-'+atlas.height+dress+handover
+  trunk.customProgramCacheKey=()=>'conifer-wood'+dress+handover
+  crown.customProgramCacheKey=()=>winter?'bare-twigs':split?'canopy-sway-core':'canopy-sway'
+  far.customProgramCacheKey=()=>'canopy-distance-'+atlas.height+dress+handover
+  depth.customProgramCacheKey=()=>'canopy-shadow-'+atlas.height+dress
+  silhouette.customProgramCacheKey=()=>'canopy-depth-'+atlas.height+dress
+  return {crown,layers,trunk,far,outer,depth,silhouette,soft:split?softened:null}
 }
 
+// The two scanned stands come with measured outlines for their cards.
+const measured=w=>!w.track.winter&&w.trees?.length>=14
+// Only a few trees hold on to the rock walls of the gorge.
+function steepRock(w,x,z){
+  const slope=Math.hypot(w.ground(x+2,z)-w.ground(x-2,z),w.ground(x,z+2)-w.ground(x,z-2))/4
+  return clamp((slope-1.5)*1.3,0,.94)
+}
 export function treeLocations(w,specimens=w.trees){
-  const {forest,alpine,track,gorge,steppe}=w
+  const {forest,alpine,track,gorge,lush,steppe,poiana}=w
   const r=random(579+track.length),beds=new Map(),occupied=new Map()
   const mixed=w.trees?.length>=14
   const atTower=track.circuit&&towerExclusion(w)
   const half=track.width*.5
+  // No tree grows on the Bucegi plateau.
+  if(w.bucegi)return beds
   const grid=(x,z)=>Math.floor(x/3)*65536+Math.floor(z/3)
   function reserve(x,z,spacing){
     const k=grid(x,z)
@@ -296,7 +335,9 @@ export function treeLocations(w,specimens=w.trees){
       const side=dx*Math.cos(a)+dz*Math.sin(a)
       if(Math.abs(side)<sign.width*.5+Math.min(1.7,width*.53))return
     }
-    const y=(q.perch??w.ground(x,z))-(gorge?Math.min(.54,.048+.025*h):.014)
+    // The hill over a tunnel is not part of the drivable ground.
+    const buried=w.valley?.above(x,z)
+    const y=(q.perch??buried??w.ground(x,z))-(lush?Math.min(.54,.048+.025*h):.014)
     const a=TAU*r()
     const lean=(r()-.47)*(evergreen(kind)?.087:.19)
     let depth=width*(.79+.41*r())
@@ -305,6 +346,7 @@ export function treeLocations(w,specimens=w.trees){
     // portion of the road. Check the entire alignment after the random
     // draws so a clipped sapling cannot move the rest of the forest.
     const near=w.nearest(x,z)
+    if(w.valley?.kept(x,z,h,y))return
     if(atTower&&h>4&&atTower(x,z))return
     if(w.hamlet&&(keptOpen(x,z,near,h)||w.hamlet.rails?.clear(x,z,h>4?1.38:.48)))return
     if(steppe){
@@ -324,7 +366,8 @@ export function treeLocations(w,specimens=w.trees){
       }
     }
     const strip=kind===7||kind===14?1.06:h<6?1.58:2.17
-    if(near.d<half+strip&&!track.layby)return
+    if(near.d<half+strip&&!track.layby&&buried===undefined)return
+    if(w.dam&&h>2&&buried===undefined&&q.perch===undefined&&steepRock(w,x,z)>r())return
     // Let high branches span a lane. A tree growing out of a deep cutting
     // can bring the lowest boughs right down to windscreen height.
     const specimen=kind===15?w.pine:specimens?.[kind]
@@ -373,7 +416,7 @@ export function treeLocations(w,specimens=w.trees){
   }
   // Scatter in world space with a minimum separation. This avoids the rows
   // produced by repeating a fixed cross section around each road sample.
-  const extent=alpine?140:forest?99:186
+  const extent=alpine?140:forest?99:poiana?128:186
   // Keep the woodland plots on the original valley axes. A change to
   // either access road must not move trees elsewhere along the stage.
   function strip(s){
@@ -386,10 +429,10 @@ export function treeLocations(w,specimens=w.trees){
     for(let s=track.circuit?0:-133;s<track.length+(track.circuit?0:163);s+=1.83){
       const p=strip(s)
       for(const side of [-1,1]){
-        const count=forest?16:gorge||w.pass?13:steppe?2:7
+        const count=forest?16:poiana?15:lush||w.pass?13:steppe?2:7
         for(let i=0;i<count;i++){
           const frac=(i+r())/count
-          const d=half+(forest?2.16:w.pass?2.63:4)+frac*extent
+          const d=half+(forest?2.16:w.pass?2.63:poiana?2.9:4)+frac*extent
           const q=point(p,d*side,0,(r()-.5)*(7+frac*21))
           const {x,z}=q
           const ridge=noise(.016*x,.018*z)
@@ -407,28 +450,33 @@ export function treeLocations(w,specimens=w.trees){
             if(r()>thinning||(breakUp<.235&&d<26))continue
           }else{
             const natural=w.survey?standAt(w.survey,x,z):0
-            if(steppe){
-              const breaks=noise(.009*x,.025*z)
-              if(breaks<.65||stand<.63||w.ground(x,z)<w.waterLevel+1.4)continue
+            if(poiana){
+              // Closed forest where the map has forest, single trees in the gardens.
+              if(r()>.10*stand+.96*smooth(.46,.74,natural+.16*(stand-.5)))continue
+            }else{
+              if(steppe){
+                const breaks=noise(.009*x,.025*z)
+                if(breaks<.65||stand<.63||w.ground(x,z)<w.waterLevel+1.4)continue
+              }
+              const grove=clamp(2.66*ridge+.66*stand-1.19)*(.56+.63*frac)
+              if(r()>Math.min(1,.84*grove+.89*natural+(w.dam?.34:lush?.23:0)))continue
             }
-            const grove=clamp(2.66*ridge+.66*stand-1.19)*(.56+.63*frac)
-            if(r()>Math.min(1,.84*grove+.89*natural+(gorge?.23:0)))continue
           }
           if(w.buildings.some(a=>(q.x-a.x)**2+(q.z-a.z)**2<(a.r+1.6)**2))continue
           if(d<34||d>52&&Math.abs(p.curvature)>.017){
             const distance=s<0||s>track.length?
               Math.hypot(d,Math.max(0,-100-s,s-track.length-110)):w.nearest(x,z).d
-            if(distance<half+(forest?2.21:gorge||w.pass?2.56:4.71))continue
+            if(distance<half+(forest?2.21:lush||w.pass||poiana?2.56:4.71))continue
           }
-          if(!reserve(x,z,forest?2.41:w.pass?2.92:gorge?3.58:4.12))continue
+          if(!reserve(x,z,forest?2.41:poiana?2.7:w.pass?2.92:gorge?3.58:lush?3.2:4.12))continue
           if(mixed&&!track.layby){
             // Dense stands of tall spruce away from roads. On the plateau
             // the small, open-grown trees cluster around farm gates and the
             // slopes switch to conifers above the divided hayfields.
-            const open=!forest&&frac<.23
+            const open=!forest&&!poiana&&frac<.23
             const standAge=noise(x*.021+.36,z*.018)
             const village=open&&w.hamlet?.near(x,z)
-            const belt=w.pass?.834+.2*ridge:steppe?0:gorge?.62+.48*ridge-.34*(1.-frac):forest?.588+.41*stand-.254*breakUp-.105*(1.-frac):
+            const belt=poiana?.02+.46*ridge*ridge+.24*smooth(70,235,w.ground(x,z))+.12*(stand-.5):w.pass?.834+.2*ridge:steppe?0:gorge?.62+.48*ridge-.34*(1.-frac):lush?.17+.62*ridge-.16*(1.-frac):forest?.588+.41*stand-.254*breakUp-.105*(1.-frac):
               village?.11:open?.25+.33*stand:.54+.34*ridge
             const p=r(),q0=r()
             const evergreen=p<belt
@@ -436,17 +484,17 @@ export function treeLocations(w,specimens=w.trees){
               (q0<.19?0:q0<.33?1:q0<.42?2:q0<.52?3:q0<.723?8:q0<.914?9:q0<.986?10:13):
               (q0<.116?4:q0<(village?.41:.636)?6:q0<(village?.87:.76)?11:12)
             const age=clamp(.48*r()+.32*standAge+.18*stand+.07*ridge)
-            const tall=((forest?12.4:w.pass?11.2:gorge?10.3:7.8)+(forest?17:15.8)*age)*
+            const tall=((forest?12.4:poiana?12.9:w.pass?11.2:gorge?10.3:lush?14.2:7.8)+(forest||poiana?17:15.8)*age)*
               (w.pass?1-.56*smooth(51,123,w.ground(x,z)):1)
             const h=evergreen?(kind===3?3.2+age*10:kind===9?tall*(.41+.56*r()):tall):
-              kind===11?3.3+6.6*age:(village?4.7:6.4)+(forest?13:10.73)*age
+              kind===11?3.3+6.6*age:(village?4.7:poiana?9.2:6.4)+(forest?13:poiana?15.4:10.73)*age
             const width=h*(evergreen?.79+.47*r():kind===4?.94+.62*r():.77+.434*r())
             const tone=.61*noise(x*.031,z*.037)+.39*r()
-            const strength=(.668+.714*r())*(forest?(evergreen?.88:1.37):evergreen?.956:1.29)
+            const strength=(.668+.714*r())*(forest||poiana?(evergreen?.88:1.37):evergreen?.956:1.29)
             const tint=evergreen?(kind===13?0x8a673d:tone>.62?0x6a764a:tone>.43?0x5d714f:0x53695d):
-              gorge?(tone>.78?0xb7bd59:tone>.59?0x90a642:tone>.395?0x759441:0x577838):
+              lush?(tone>.78?0xb7bd59:tone>.59?0x90a642:tone>.395?0x759441:0x577838):
               steppe?(tone>.7?0xc1bd71:tone>.53?0xa4a456:0x899448):
-              forest?(tone>.72?0xca4e12:tone>.535?0xd79727:tone>.41?0xb5a332:0x768a43):
+              forest||poiana?(tone>.72?0xca4e12:tone>.535?0xd79727:tone>.41?0xb5a332:0x768a43):
               (tone>.78?0xb47027:tone>.59?0xb79740:tone>.395?0x929340:0x658047)
             plant(q,kind,h,width,color(tint,strength))
             continue
@@ -471,19 +519,19 @@ export function treeLocations(w,specimens=w.trees){
     const p=strip(s)
     for(const side of [-1,1]){
       const group=noise(.065*s+side*42,.31)
-      if(r()>(alpine?.52:forest?1.25:gorge?1.49:steppe?.245:.84)*group)continue
-      const count=1+Math.floor(r()*(forest?4:gorge?3:2))
+      if(r()>(alpine?.52:forest||poiana?1.25:lush?1.49:steppe?.245:.84)*group)continue
+      const count=1+Math.floor(r()*(forest?4:lush?3:2))
       for(let j=0;j<count;j++){
         const d=half+1.41+r()**1.21*(forest?9:alpine?6:8)
         const q=point(p,d*side,0,(r()-.5)*5.7)
         if((s<10&&s>-10||s>track.length-8&&s<track.length+5)&&d<half+5.9)continue
         if(side>0&&s>33&&s<71&&d<half+4.4)continue
         if(w.buildings.some(a=>(q.x-a.x)**2+(q.z-a.z)**2<(a.r+.6)**2))continue
-        const smallFir=!alpine&&r()<(forest?.38:gorge?.31:steppe?0:.095)&&d>half+3
+        const smallFir=!alpine&&r()<(forest?.38:lush?.31:steppe?0:.095)&&d>half+3
         const h=w.pass&&q.y>106?.29+r()*.86:alpine?.22+.74*r():smallFir?1.29+r()*5.28:.67+3.1*group*r()
         const width=h*(smallFir?1.42:.93+.69*r())
         const season=noise(q.x*.07,q.z*.07)*.74+.26*r()
-        const warm=gorge?(season>.73?0x9dae49:season>.58?0x85a035:season>.29?0x6a8a32:0x517833):forest&&!track.layby?
+        const warm=lush?(season>.73?0x9dae49:season>.58?0x85a035:season>.29?0x6a8a32:0x517833):(forest||poiana)&&!track.layby?
           (season>.71?0xd85617:season>.584?0xe49734:season>.455?0xa9a731:season>.32?0x93a24a:0x638433):
           (season>.77?0xd09131:season>.61?0xc0ad42:season>.37?0x96a242:0x758731)
         const bush=mixed&&noise(q.x*1.05,q.z*1.73)>.57?14:7
@@ -515,6 +563,39 @@ export function treeLocations(w,specimens=w.trees){
           plant(q,kind,h,h*(1.12+.86*scrub()),color(tint,(kind===14?1.17:.66)*(.76+.57*scrub())))
         }
       }
+    }
+  }
+  if(w.dam){
+    // Birch, hazel and young spruce in the seams of the rock around the dam.
+    // All are small trees, because bushes are drawn up to 128 m only.
+    // A stream of their own leaves the forest beside the road as it was.
+    const scrub=random(51877),{x,z,water}=track.dam
+    for(let i=0;i<24000;i++){
+      const a=scrub()*Math.PI*2,d=150+330*Math.sqrt(scrub()),u=x+d*Math.sin(a),v=z+d*Math.cos(a)
+      const chance=scrub(),size=scrub(),tone=scrub(),species=scrub()
+      // They follow the gullies, where some soil stays.
+      const seam=noise((u-v)*.043,(u+v)*.011+4.)*.68+.32*noise(u*.12,v*.12),hold=smooth(.40,.66,seam)
+      if(chance>hold)continue
+      const y=w.ground(u,v)
+      if(w.valley.lakeSide(u,v)&&y<water+2.4||w.valley.beds.nearest(u,v)||w.nearest(u,v).d<14)continue
+      const slope=Math.hypot(w.ground(u+3,v)-w.ground(u-3,v),w.ground(u,v+3)-w.ground(u,v-3))/6
+      if(slope<.62||slope>2.6)continue
+      if(chance>hold*(1.15-.32*slope)||!reserve(u,v,1.9))continue
+      const pine=species<.24,h=pine?1.8+6.2*size**1.7:1.5+5.1*size**1.6
+      plant({x:u,z:v},pine?(species<.13?3:5):species<.74?11:4,h,h*(pine?1.02:1.02+.6*tone),
+        color(pine?0x566a48:tone>.7?0x9aa54a:tone>.36?0x71893c:0x556f34,(pine?.9:.78)*(.74+.6*scrub())))
+    }
+    // The rock under the terrace is overgrown wherever a root finds hold.
+    const spur=random(7741)
+    for(let i=0;i<26000;i++){
+      const u=52+134*spur(),v=-436+92*spur(),chance=spur(),size=spur(),tone=spur(),species=spur(),y=w.ground(u,v)
+      const seam=noise((u-v)*.06,(u+v)*.02+9.)*.7+.3*noise(u*.17,v*.17)
+      if(chance>smooth(.24,.52,seam)||w.nearest(u,v).d<9||w.valley.beds.nearest(u,v))continue
+      const slope=Math.hypot(w.ground(u+3,v)-w.ground(u-3,v),w.ground(u,v+3)-w.ground(u,v-3))/6
+      if(slope<.5||slope>4||!reserve(u,v,1.8))continue
+      const pine=species<.2,h=pine?2+9*size**1.8:1.7+8*size**1.7
+      plant({x:u,z:v,perch:y},pine?3:species<.7?11:4,h,h*(pine?1.02:1.05+.6*tone),
+        color(pine?0x566a48:tone>.7?0x9aa54a:tone>.36?0x71893c:0x556f34,(pine?.9:.82)*(.74+.6*spur())))
     }
   }
   if(gorge){
@@ -623,7 +704,9 @@ export function treeCapacity(beds){
   for(const band of beds.values())count+=band.length
   return Math.max(1,count)
 }
-export function forestBeds(w){
+export const forestBeds=whole(forestSteps)
+export function* forestSteps(w){
+  if(w.track.winter)return w.woodland=yield* winterStand(w)
   if(w.alpine&&w.trees?.[9])w.pine=alpinePine(w.trees[9])
   const mountain=w.pine?[1,3,7,9,10,13]:[7]
   const models=Array.from({length:Math.max(w.trees?.length||0,8)},(_,i)=>{
@@ -634,24 +717,27 @@ export function forestBeds(w){
   // when fitting the low branches to the edge of a circuit.
   if(w.trees?.length===14)models.push({...treeShape(7),foot:treeProfile[7][0]})
   if(w.pine)models.push(w.pine)
+  yield
   const beds=treeLocations(w,w.track.circuit?models:w.trees)
   w.woodland={beds,models,cell:storageCell}
+  yield
   return w.woodland
 }
 
-export function makeWoodland(w){
-  const {beds,models}=forestBeds(w)
-  w.canopy=bakeCanopy(w,beds)
-  const bark=w.texture('/ground/fir_tree_01_bark_diff.webp')
+export function* makeWoodland(w){
+  const {beds,models}=yield* forestSteps(w),{winter}=w.track
+  // The winter town brings its own map of sky and sun.
+  if(!winter)w.canopy=yield* canopySteps(w,beds)
+  const bark=w.texture('/ground/fir_tree_01_bark_diff.ktx2')
   const needles=[]
-  if(w.trees)needles.push(w.texture('/ground/canopy.webp'))
-  if(w.trees?.length>6)needles.push(w.texture('/ground/stand.webp'))
+  if(w.trees&&!winter)needles.push(w.texture('/ground/canopy.ktx2'))
+  if(w.trees?.length>6)needles.push(w.texture('/ground/stand.ktx2'))
   for(const map of needles)map.anisotropy=1
-  const twigs=branchAtlas()
+  const twigs=winter?w.woodland.twigs():branchAtlas()
   const tile=w.alpine?160:256
   const atlas=new T.WebGLRenderTarget(8*tile,(models.length>8?16:8)*tile,{
     minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
-    colorSpace:T.SRGBColorSpace,depthBuffer:true
+    colorSpace:T.SRGBColorSpace,depthBuffer:true,samples:winter?4:0
   })
   const env={overlapCount:{value:0},clearDepth:{value:0},eye:{value:new V()},threshold:{value:40},windTime:{value:0},forestRange:{value:1270},
     skyFill:{value:new T.Color(1,1,1).multiplyScalar(w.climate.leaf)},
@@ -660,6 +746,8 @@ export function makeWoodland(w){
   const mats=treeMaterials(w,atlas,twigs,bark,needles,env)
   const plateau=w.survey&&!w.alpine||w.track.circuit
   if(plateau&&!w.steppe){
+    // The forest of Tâmpa shows from lay-bys more than two kilometres away.
+    const horizon=w.poiana?{...env,forestRange:{value:3000}}:env
     const distant=mats.far.clone()
     distant.depthWrite=true
     // A car leaving a circuit can drive towards the hillside. There is
@@ -667,11 +755,12 @@ export function makeWoodland(w){
     distant.onBeforeCompile=shader=>{
       mats.far.onBeforeCompile(shader)
       if(w.track.circuit)shader.uniforms.threshold={value:.01}
+      if(w.poiana)shader.uniforms.forestRange=horizon.forestRange
     }
     distant.customProgramCacheKey=mats.far.customProgramCacheKey
-    distantTreeLine(w,models,distant,env)
+    yield* treeLineSteps(w,models,distant,horizon)
   }
-  w.prepareWoodland=renderer=>bake(renderer,models,atlas,bark,twigs,needles)
+  w.prepareWoodland=renderer=>bake(renderer,models,atlas,bark,twigs,needles,winter)
   w.disposeWoodland=()=>{atlas.dispose();mats.depth.dispose();w.canopy?.map.dispose()}
   const objects=[]
   function batch(g,m,n){
@@ -686,6 +775,7 @@ export function makeWoodland(w){
     w.group.add(o)
     return o
   }
+  const fringes=[]
   const detailed=models.map((shape,i)=>{
     if(!shape)return
     const n=i===7||i===14?283:228
@@ -697,6 +787,16 @@ export function makeWoodland(w){
     // Resolve the understorey in front of tall overlapping boughs.
     const short=i===14||i===7||i===5||i===15
     crown.renderOrder=short?-5.8:(i===3||i===11)?-5.9:-6
+    if(mats.soft){
+      // The same trees again, sharing their places and tints.
+      const soft=new T.InstancedMesh(shape.crown,mats.soft(crown.material),1)
+      soft.instanceMatrix=crown.instanceMatrix;soft.instanceColor=crown.instanceColor;soft.boundingSphere=crown.boundingSphere
+      soft.count=0;soft.matrixAutoUpdate=false;soft.frustumCulled=false
+      soft.receiveShadow=true;soft.renderOrder=-5.5;soft.name='Soft edges of the crowns'
+      fringes.push([crown,soft])
+      w.group.add(soft)
+      w.mirrorDetail?.register(soft,null)
+    }
     // Inside the two small mirrors the sorted tree cards take over
     // right up to the verge, without also drawing the detailed needles.
     w.mirrorDetail?.register(trunk,null)
@@ -710,7 +810,7 @@ export function makeWoodland(w){
   // Back-to-front compositing must never drop the nearest crowns. Reserve
   // a slot per tree, then upload only the visible subset each frame.
   const limit=treeCapacity(beds)
-  const quad=treeCard(w.trees?.length>=14)
+  const quad=treeCard(measured(w))
   const cell=new T.InstancedBufferAttribute(new Float32Array(limit*2),2)
   cell.setUsage(T.DynamicDrawUsage)
   quad.setAttribute('cell',cell)
@@ -734,7 +834,7 @@ export function makeWoodland(w){
   // Share the *attributes*, but keep a separate object and geometry ID for
   // the shadow pass. Three can otherwise reuse last frame's upload on the
   // first colour pass after the shadow map stops refreshing.
-  const maskShape=treeCard(w.trees?.length>=14)
+  const maskShape=treeCard(measured(w))
   maskShape.setAttribute('cell',cell)
   const mask=new T.InstancedMesh(maskShape,mats.silhouette,1)
   mask.instanceMatrix=far.instanceMatrix
@@ -843,6 +943,7 @@ export function makeWoodland(w){
       changed(o.instanceMatrix,o.count)
       changed(o.instanceColor,o.count)
     }
+    for(const [crown,soft] of fringes){soft.count=crown.count;soft.visible=crown.visible}
   }
   w.updateWoodland=(dt,camera,quality,clock,clearDepth=0)=>{
     env.clearDepth.value=clearDepth
@@ -853,6 +954,6 @@ export function makeWoodland(w){
     env.eye.value.copy(camera.position)
     if(lastQuality===quality&&lastUpload.distanceToSquared(camera.position)<batchTravel**2)return
     lastQuality=quality
-    fill(camera,(w.forest?(w.track.layby?212:344):w.alpine?442:w.gorge?865:plateau?1270:415)*(low?.76:1),low?21:w.track.layby?60:high?44:32)
+    fill(camera,(w.forest?(w.track.layby?212:344):w.alpine?442:w.lush?865:plateau?1270:415)*(low?.76:1),low?21:w.track.layby?60:high?44:32)
   }
 }

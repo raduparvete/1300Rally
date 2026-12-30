@@ -11,6 +11,7 @@ import {shadeWindow} from '../../world/shadow.js'
 import {shadeBody} from '../../world/canopy.js'
 import {labelPanes,rivalGlass} from './rivalGlass.js'
 import {lampChart,lampMask,lampShader} from '../brokenLamp.js'
+import {shieldArt,clearLamp,loganTones} from '../logan/paint.js'
 
 // All paint, glass markings, badges and optics of one rival fit the
 // same two-megapixel atlas. Plain metal uses a white patch.
@@ -69,10 +70,11 @@ function atlas(e){
       map.dispose()
     }
     inset(registration,numberPlate(false,false,e.works,e.gordini,e.registration,e.family))
-    inset(shield,enamelBadge(e.family))
+    const logan=e.family==='logan'
+    inset(shield,logan?shieldArt():enamelBadge(e.family))
     inset(beam,spotLens())
     const glass=prism()
-    coat(head,(ctx,w,h)=>ctx.drawImage(glass.image,0,0,w,h))
+    coat(head,logan?clearLamp:(ctx,w,h)=>ctx.drawImage(glass.image,0,0,w,h))
     inset(reflector,glass)
   })
 }
@@ -217,7 +219,7 @@ export function rivalPaint(e,axle){
     red:tone(0xd41b09),trim:tone(0xc8caca,.32,.71),chrome:tone(0xe4e9e9,.15,.87),
     bumper:tone(0xdee3e4,.19,.84),rubber:tone(0x171719,.65),steel:tone(0x41464b,.37,.53),
     pipe:tone(0xaba8a0,.45,.69),helmet:tone(0xece9db,.32,.11),
-    visor:tone(0x15191e,.134,.51),
+    visor:tone(0x15191e,.134,.51),skin:tone(0xb38266,.83),
     grille:tone(0x090b0d,.86),slats:tone(0x252731,.43,.29),seals:tone(0x302728),
     seat:tone(0x16161b,.71),pad:tone(0x323336,.72),lining:tone(0x4a4741,.8),
     head:lamp,spot:{...driving},beam:{...driving},badge:enamel(shield),garnet:tone(0x791b11,.24),
@@ -226,7 +228,8 @@ export function rivalPaint(e,axle){
     indicator:tone(0xfe811c,.22,.08,.25),amber:tone(0xf88811,.24,.08,.25),clear:tone(0xd6d2c1,.26,.08,.25),
     position:tone(0xebbc7f,.17,.08,.25),fog:{...lamp},tire:tone(0x232326,.82),
     carcass:tone(0xffffff,.82,.02,0,tyre),
-    rim:tone(wheelSpec(e).colour,.344,.43),stripe:tone(e.accent,.28,.18),body:colour
+    rim:tone(wheelSpec(e).colour,.344,.43),stripe:tone(e.accent,.28,.18),body:colour,
+    cup:e.cup,...(e.family==='logan'?loganTones(tone,enamel(shield)):{})
   }
 }
 
@@ -293,8 +296,8 @@ function sparse(geometry,parts){
     const lathe=g.type==='LatheGeometry',tube=g.type==='TubeGeometry'
     const grid=lathe?[g.parameters.points.length,g.parameters.segments+1]:
       tube?[g.parameters.radialSegments+1,g.parameters.tubularSegments+1]:g.userData.grid
-    if(g.userData.doorLOD){
-      for(const i of g.userData.doorLOD)low.push(base+i)
+    if(g.userData.far){
+      for(const i of g.userData.far)low.push(base+i)
     }else if(g.type==='RoundedBoxGeometry'&&g.parameters.segments===1&&g.attributes.position.count===324){
       // Each face of the one-step fillet is a non-indexed 3x3 patch.
       // Only its four extreme corners are distinguishable at distance.
@@ -334,7 +337,7 @@ export function lightBatch(name,m){
   const b=batch(name,0,true),core=batch(name,0,true),glass=batch(name,0,true)
   const paint=new Set([m.deck,m.hatch,m.battleGate,m.ivory,m.arch,m.windows,...m.side,m.bumper])
   const keep=new Set([...paint,m.head,m.spot,m.beam,m.fog,m.tail,m.brake,m.indicator,m.reverse,m.amber,m.garnet,m.pipe,m.helmet,
-    m.plate,m.grille,m.tire,m.carcass,m.rim,m.stripe,m.rubber,m.slats,m.red,m.visor])
+    m.plate,m.grille,m.tire,m.carcass,m.rim,m.stripe,m.rubber,m.slats,m.red,m.visor,m.band,m.mould,m.handle,m.bezel,m.edge])
   const solid=mat=>mat===m.windows?glass:keep.has(mat)?core:b
   return {
     compact:true,
@@ -347,7 +350,7 @@ export function lightBatch(name,m){
       // Closed lamp and grille extrusions need all four corners. Thin
       // those loops at their source, keeping points at the tangencies.
       const loop=lampPanel&&Array.isArray(u?.[0])&&u[0][0]===u.at(-1)[0]&&u[0][1]===u.at(-1)[1]
-      const ring=lampPanel&&Array.isArray(u)&&u[0]===0&&u.at(-1)===Math.PI*2
+      const ring=lampPanel&&Array.isArray(u)&&Math.min(u[0],u.at(-1))===0&&Math.max(u[0],u.at(-1))===Math.PI*2
       const n=paint.has(mat)?16:mat===m.head?12:9
       if(mat.name?.endsWith(' script')&&mat.map){
         const [x,y,w,h]=mat.tile=mat.name==='SPORT script'?sport:maker

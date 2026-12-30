@@ -10,6 +10,9 @@ import {impacts} from '../src/impactsCues.js'
 import {impulses,continuous} from '../src/eventCues.js'
 import {sites} from '../src/siteCues.js'
 import {places} from '../src/placeCues.js'
+import {winter,winterPlaces} from '../src/winterCues.js'
+import {lakePlaces,lakeSites} from '../src/lakeCues.js'
+import {climbPlaces,climbSites} from '../src/climbCues.js'
 import {underbody} from '../src/floorCues.js'
 import {sampler,splitTakes} from '../src/takes.js'
 import {direction,tripodAxis,spatialPoint,roomResponse} from '../src/acoustics.js'
@@ -27,17 +30,17 @@ test('all web audio files fit the Pages per-file limit',()=>{
     assert.ok(statSync(new URL(name,dir)).size<=25*1024*1024,name)
 })
 
-test('every take fits the corresponding lossless stream and engines wrap on whole cycles',()=>{
+test('every take fits its lossless master and engines wrap on whole cycles',()=>{
   const names=new Set()
-  for(const [name,bank] of Object.entries({motors,stage,weather,underbody,power,traction,impacts,cabin,impulses,continuous,sites,places})){
-    const fd=openSync(new URL('../public/audio/'+name+'.flac',import.meta.url),'r')
+  for(const [name,bank] of Object.entries({motors,stage,weather,underbody,power,traction,impacts,cabin,impulses,continuous,sites,winter,places,winterAir:winterPlaces,lakeAir:lakePlaces,lake:lakeSites,climbAir:climbPlaces,climb:climbSites})){
+    const fd=openSync(new URL('../masters/audio/'+name+'.flac',import.meta.url),'r')
     const header=Buffer.alloc(42)
     try {assert.equal(readSync(fd,header),42)}finally{closeSync(fd)}
     assert.equal(header.toString('ascii',0,4),'fLaC')
     assert.equal(header[4]&127,0) // STREAMINFO
     const info=header.readBigUInt64BE(18)
     assert.equal(Number(info>>44n),rate)
-    assert.equal(Number(info>>41n&7n)+1,name==='places'?2:1)
+    assert.equal(Number(info>>41n&7n)+1,['places','winterAir','lakeAir','climbAir'].includes(name)?2:1)
     assert.equal(Number(info>>36n&31n)+1,16)
     let frames=0
     for(const [key,lengths] of Object.entries(bank)){

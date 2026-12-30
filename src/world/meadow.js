@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {shadeCanopy} from './canopy.js'
 import {geometry,clamp,smooth,random,color,noise,point,TAU} from './core.js'
+import {noVerge} from '../surface.js'
 import {plantBatch} from './plantVisibility.js'
 import {receiveLamps} from './lamps.js'
 import {fieldCrop,fieldShader} from './pasture.js'
@@ -26,7 +27,7 @@ function clump(mirror=false){
 }
 
 function vergeMaterial(w,field=false){
-  const map=w.texture('/ground/verge.webp')
+  const map=w.texture('/ground/verge.ktx2')
   map.anisotropy=4
   const mat=new T.MeshLambertMaterial({
     map,vertexColors:true,side:T.DoubleSide,alphaTest:.16,alphaToCoverage:true,
@@ -36,7 +37,7 @@ function vergeMaterial(w,field=false){
     shadeCanopy(shader,w,.87)
     Object.assign(shader.uniforms,w.wake.uniforms,{
       vergeTime:w.lampUniforms.rainClock,
-      leafChance:{value:field?.032:w.forest?.35:w.pass?.041:w.alpine?.064:.18}
+      leafChance:{value:field?.032:w.forest||w.poiana?.35:w.pass?.041:w.alpine?.064:.18}
     })
     shader.vertexShader=`
       ${gustField}
@@ -124,12 +125,13 @@ function vergeMaterial(w,field=false){
 // Broad swathes of long hay break up the bare parcel surface. Work in a
 // strip following the road, checking the other side of a bend before
 // placing a tuft. The crop has a separate, much wider spread than the verge.
-export function hayFields(w){
+export function* hayFields(w){
   const {track}=w,r=random(165193)
   const blades=plantBatch(w,clump(),vergeMaterial(w,true),185,56)
   const sap=color(0xe4edbd),straw=color(0xffefd6),dull=color(0xbbbf9f)
   const half=track.width*.5
   for(let s=-86;s<track.length+106;s+=1.34){
+    yield
     const p=track.sample(s)
     for(const side of [-1,1]){
       for(let j=0;j<57;j++){
@@ -156,15 +158,16 @@ export function hayFields(w){
   blades.finish(clump(true))
 }
 
-export function vergePlants(w) {
+export function* vergePlants(w) {
   const {track,forest,alpine}=w,r=random(track.length+8423)
   const half=track.width*.5
   const blades=plantBatch(w,clump(),vergeMaterial(w),107,35)
-  const green=color(w.steppe?0xb7af60:w.gorge?0x7faf4c:forest?0x98b662:alpine?0xa9b962:0xa1b964)
-  const dry=color(w.steppe?0xffd791:w.gorge?0xb7bd5a:forest?0xe1b160:alpine?0xecbd69:0xffd48c)
-  const shadow=color(w.gorge?0x536e3c:forest?0x697749:0x9a8b61)
-  const spacing=w.gorge?.166:forest?.255:alpine?.204:.239
+  const green=color(w.steppe?0xb7af60:w.lush?0x7faf4c:forest?0x98b662:alpine?0xa9b962:w.poiana?0xa3ab5e:0xa1b964)
+  const dry=color(w.steppe?0xffd791:w.lush?0xb7bd5a:forest?0xe1b160:alpine?0xecbd69:w.poiana?0xefc97e:0xffd48c)
+  const shadow=color(w.lush?0x536e3c:forest?0x697749:0x9a8b61)
+  const spacing=w.lush?.166:forest?.255:alpine?.204:.239
   for(let s=track.circuit?0:-52;s<track.length+(track.circuit?0:62);s+=spacing){
+    yield
     const p=track.sample(s)
     for(const side of [-1,1]){
       const group=noise(s*.039,side)
@@ -175,6 +178,7 @@ export function vergePlants(w) {
         const margin=.44+.26*noise(s*.37,7.23*side)+.18*(bare-.45)
         const d=half+margin+verge*verge*(forest?6.6:alpine?10.3:8.7)
         if(track.gallery&&s>track.gallery[0]-1&&s<track.gallery[1]+1&&d<6.56)continue
+        if(d<7.2&&noVerge(track,s))continue
         const q=point(p,side*d,0,(r()-.5)*1.3)
         const patch=noise(q.x*.62,q.z*.62)*.56+group*.44
         const probability=.07+1.79*(patch-.08)+.61*(bare-.49)-verge*.16
@@ -183,7 +187,7 @@ export function vergePlants(w) {
         const h=w.ground(q.x,q.z)
         const rise=w.ground(q.x+.52,q.z)-h,run=w.ground(q.x,q.z+.52)-h
         const slope=Math.hypot(rise,run)
-        if(slope>(w.gorge?.72:.54))continue
+        if(slope>(w.dam?.38:w.lush?.72:.54))continue
         const ledge=1-smooth(.24,.57,slope)*.68
         const size=.49+.47*noise(q.x*.32,q.z*.32)+.49*r()
         const short=smooth(.41,1.36,d-half)
@@ -191,7 +195,7 @@ export function vergePlants(w) {
         // Keep the entire crossed card, including the bowed tip and wind
         // travel, on the shoulder. The inner tufts can be taller than wide.
         const width=Math.min(height*(.73+r()*.68),track.circuit?.80*(d-half):Infinity)
-        const warm=clamp(noise(q.x*.21,q.z*.21)*1.43+r()*.49-(w.steppe?.254:w.gorge?.98:forest?.73:.51))
+        const warm=clamp(noise(q.x*.21,q.z*.21)*1.43+r()*.49-(w.steppe?.254:w.lush?.98:forest?.73:.51))
         const c=green.clone().lerp(dry,warm).lerp(shadow,.54*verge*bare)
         c.multiplyScalar((.76+r()*.61)*(.91+.25*patch))
         blades.add(q.x,h-height*.076-.009,q.z,0,r()*TAU,0,width,height,width,c,1)
@@ -203,9 +207,10 @@ export function vergePlants(w) {
 
 // Harvested rows past the edge of the road. Use oblique clumps of stubble
 // so the driving line doesn't look like a continuous hedge on the plateau.
-export function stubble(w){
+export function* stubble(w){
   const r=random(319247),grass=plantBatch(w,clump(),vergeMaterial(w,true),163,63)
   for(let s=-48;s<w.track.length+64;s+=1.02){
+    yield
     const p=w.track.sample(s)
     for(const side of [-1,1]){
       const arid=noise(.021*s,side*27)

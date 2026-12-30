@@ -1,3 +1,4 @@
+import {aft,racing} from './soundProfile.js'
 import {contactSounds,splashSounds} from './impactSound.js'
 import {FailureSound,LoosePanels} from './failureSound.js'
 import {orientSound,roadSounds} from './contactSound.js'
@@ -9,10 +10,11 @@ import {CrowdSound} from './crowdSound.js'
 import {Workroom} from './workroomSound.js'
 import {LandmarkSound} from './landmarkSound.js'
 import {bedGain} from './placeCues.js'
-import {fetchRecordings,loadVoices} from './recordings.js'
+import {loadVoices} from './recordings.js'
 import {carAcoustics,tripodAxis} from './acoustics.js'
-import {fetchTakes,hash} from './takes.js'
+import {fetchBank,fetchRoom,fetchTakes,hash,sampler} from './takes.js'
 import {loadMotor} from './motorSound.js'
+import {TurboSound} from './turboSound.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
 
@@ -30,51 +32,73 @@ export function perspective(mic,rate=1){
 // Direction of the inlet sound relative to the engine.
 // The exhaust still leaves at the back on all cars. Looking across
 // the 1100's luggage lid puts two bulkheads between the mic and the inlet.
-function enginePosition(field,cam,profile,mic,lid){
+function enginePosition(field,cam,profile,mic,lid,radiator){
   field.inlet=1
   field.tone=1
   field.pipe=1
   field.vent=1
-  if(!profile.rearEngine||cam==='engine')return
-  if(cam===1){
+  if(cam==='engine')return
+  const facing=mic?-field.front:.77
+  // Steam follows the radiator: in the nose of the Coastă, behind the cab of the Vârf.
+  if(radiator==='bed'||profile.rearEngine&&radiator!=='nose')
+    field.vent=cam===1?.29:cam===0?.84:1+.46*facing
+  if(!aft(profile))return
+  if(profile.engineAt&&(cam===0||cam===1)){
+    // The Maxi was mixed at both seats as if its motor sat in the nose. It is
+    // nearer to the driver and further from the bonnet: turn the head, not the level.
+    field.inlet=cam===1?1.43:.73
+  }else if(cam===1){
     field.inlet=.36
     field.tone=.54
     field.pipe=.83
-    field.vent=.29
   }else if(cam===0){
     field.inlet=1.16
     field.tone=.91
     field.pipe=1.06
-    field.vent=.84
   }else{
-    const facing=mic?-field.front:.77
-    const opening=clamp(lid/.46)
+    // A cover on a prop never shuts.
+    const opening=clamp(Math.max(lid,profile.lid||0)/.46)
     field.inlet=(.57+.31*facing)/(.57+.31*field.front)*(1+.15*opening)
     field.tone=1+.19*facing+.17*opening
-    field.vent=1+.46*facing
   }
 }
 
 export class Sound {
   constructor(){this.ctx=null;this.level=.72;this.muted=false;this.running=false}
 
-  // Recordings are shared by gameplay and offline highlights.
+  // The title screen and the garage need a few seconds of sound. Recordings
+  // are shared by gameplay and offline highlights.
   prepare(){
-    if(this.voices||this.raw)return Promise.resolve()
-    return this.pending??=Promise.all([fetchRecordings(),fetchTakes()])
-      .then(([data,takes])=>{this.takes=takes;this.install(data)})
-      .catch(error=>console.warn('Game sound unavailable',error))
-      .finally(()=>{this.pending=null})
+    return this.opening??=Promise.all([fetchBank('clips'),fetchRoom()]).then(([clips,room])=>{
+      this.clips=clips
+      this.shop=room
+      this.sampler=sampler(room,clips)
+    }).catch(error=>{
+      this.opening=null
+      console.warn('Game sound unavailable',error)
+    })
   }
 
-  install(raw){
+  // The car, the road and what stands beside this one track. The voices need
+  // an audio context as well, so they wait for the first key or click.
+  load(track){
+    this.wanted=track
+    return this.pending=this.prepare().then(()=>this.join())
+  }
+  async join(){
+    if(!this.ctx||!this.wanted||!this.clips)return
+    if(this.ctx.audioWorklet)await (this.loading??=loadMotor(this.ctx).then(ok=>{
+      this.modelled=ok
+      this.voicing.gain.value=ok?5.5:0
+      this.mix(this.settings)
+    }))
+    const takes=await fetchTakes(this.wanted,!this.modelled)
     if(this.voices)return
-    // Hold the recordings until the audio thread has the engine model.
-    if(!this.ctx||this.loading){this.raw=raw;return}
-    this.raw=null
-    try {
-      this.voices=loadVoices(this,raw)
-      const clips=this.voices.clips
+    try{
+      this.takes=takes
+      const clips=takes||this.modelled?this.clips:{...this.clips,...await fetchBank('crank')}
+      if(this.voices)return
+      this.voices=loadVoices(this,clips)
       this.tyre=clips.tyre
       this.clunk=clips.clunk
       this.crash=clips.crash
@@ -163,19 +187,11 @@ export class Sound {
       const throat=this.filter('peaking',1080,.76)
       throat.gain.value=2.2
       this.inlet.connect(throat).connect(this.space?.inlet??this.engineBus)
-      if(ctx.audioWorklet){
-        this.loading=loadMotor(ctx).then(ok=>{
-          this.modelled=ok
-          this.voicing.gain.value=ok?5.5:0
-          this.loading=null
-          this.mix(this.settings)
-          if(this.raw)this.install(this.raw)
-        })
-      }else if(this.raw)this.install(this.raw)
     }
-    if(!offline&&!this.voices&&!this.pending)this.prepare()
     if(!offline&&(this.ctx.state==='suspended'||this.ctx.state==='interrupted'))this.ctx.resume().catch(()=>{})
-    return this.loading
+    if(this.voices)return
+    if(this.wanted)return this.pending=this.join()
+    return this.prepare()
   }
 
   // Impacts lower the continuous sound briefly instead of piling on top.
@@ -197,7 +213,11 @@ export class Sound {
     const c=this.ctx,src=c.createBufferSource(),gain=c.createGain()
     src.buffer=buffer;src.loop=true;gain.gain.value=0
     src.connect(gain).connect(dest);src.start(start,offset)
-    return {gain:gain.gain,rate:src.playbackRate}
+    // A sound that has left the memory must not live on in a silent source.
+    return {gain:gain.gain,rate:src.playbackRate,stop:(at=c.currentTime)=>{
+      src.onended=()=>{src.disconnect();gain.disconnect()}
+      src.stop(at)
+    }}
   }
 
   hit(buffer,level,pitch,delay=0,pan=0,dest=this.roadBus,variation=.053,arch,seed=this.eventSeed){
@@ -248,13 +268,20 @@ export class Sound {
 
   // The garage stays audible with the engine off. Replay speed, Doppler,
   // distance delays and the vehicle low-pass must not carry into the garage.
-  latch(cue){
-    const clip=this.voices?.clips[cue]
+  latch(cue,pan=0){
+    const clip=this.clips?.[cue]
     if(!this.ctx||this.muted||!this.level||!clip)return
     const c=this.ctx,src=c.createBufferSource(),g=c.createGain()
     src.buffer=clip
-    g.gain.value=(cue.startsWith('lift')?.275:.425)*(this.settings?.roadVolume??1)
-    src.connect(g).connect(this.master)
+    // Doors come in twos and fours, so each is a little quieter than a lid.
+    const door=cue.endsWith('Door')?.72:1
+    g.gain.value=door*(cue.startsWith('lift')?.275:.425)*(this.settings?.roadVolume??1)
+    src.connect(g)
+    if(pan&&c.createStereoPanner){
+      const side=c.createStereoPanner()
+      side.pan.value=pan
+      g.connect(side).connect(this.master)
+    }else g.connect(this.master)
     src.start()
   }
 
@@ -270,7 +297,7 @@ export class Sound {
       this.shed=null
       return
     }
-    const pair=this.takes?.places?.workroom?.[0]
+    const pair=this.shop?.places.workroom?.[0]
     if(!pair||!this.master||!c.createStereoPanner)return
     const gain=c.createGain()
     gain.gain.value=0
@@ -288,8 +315,8 @@ export class Sound {
   }
 
   ui(cue){
-    const clip=this.voices?.clips[cue]
-    if(!clip||this.muted||!this.level)return
+    const clip=this.clips?.[cue]
+    if(!this.ctx||!clip||this.muted||!this.level)return
     const c=this.ctx,src=c.createBufferSource(),g=c.createGain()
     src.buffer=clip
     // Clock and stopwatch bypass the moving car, including slow replay.
@@ -321,7 +348,7 @@ export class Sound {
     const field=this.field=perspective(mic,rate)
     if(this.space&&view?.ext?.root?.quaternion&&view.cam?.matrixWorld)field.axis=tripodAxis(mic)
     orientSound(field,vehicle,view,mic)
-    enginePosition(field,cam,profile,mic,vehicle.condition?.trunk||0)
+    enginePosition(field,cam,profile,mic,vehicle.condition?.trunk||0,vehicle.spec?.radiatorAt)
     const workshop=cam==='engine'
     if(!workshop)engineCover(vehicle,profile,field,cam)
     if(workshop)cam=1
@@ -368,7 +395,7 @@ export class Sound {
       this.running=true;set(this.bus.gain,1,.025)
       this.keyTurn=workshop?t:-Infinity
       if(workshop){
-        const starter=profile.twinCarbs||profile.rearEngine||profile.sixteenValve?'fire':'start'
+        const starter=profile.rearEngine||racing(profile)?'fire':'start'
         this.hit(this.voices.clips[starter],this.modelled?.4:.67,1,0,0,this.space?.inlet??this.engineBus,0)
       }
     }
@@ -392,7 +419,7 @@ export class Sound {
       (this.trouble??=new FailureSound(this)).update(set,vehicle,rpm,inside)
       ;(this.panels??=new LoosePanels()).update(this,vehicle,inside)
     }
-    const competition=!!(profile.twinCarbs||profile.sixteenValve)
+    const competition=racing(profile)
     const rev=competition?clamp((rpm-1060)/5720):clamp((rpm-850)/4800)
     const shift=clamp((clutch-.015)/.08)
     const load=gas*(1-.88*shift)*(vehicle.limiting||rpm>(vehicle.spec?.redline||5650)?.22:1)
@@ -422,6 +449,8 @@ export class Sound {
       const level=(competition?.213:.096)*(.62+.38*rev)*(inside?.77:1)
       this.hit(this.voices.clips.overrun,level,1.02,.04,-.18,this.pipe)
     }
+    if(profile.turbo)(this.turbo??=new TurboSound()).update(this,set,vehicle,cam,field,startFade)
+    else this.turbo?.rest(set)
     if(!workshop)drivelineSounds(this,vehicle,inside)
     if(!this.voices.pedal&&this.lastGear!==gear){
       const clips=this.voices.clips
@@ -463,7 +492,7 @@ export class Sound {
     // FieldAudio collects all six donors together in Battle. Rally only
     // needs a separate positional return after the first part comes off.
     const cargo=vehicle.kegs?.loose
-    const panels=view&&!vehicle.spec?.battle&&(damage?.panels||cargo?.length)
+    const panels=view&&!vehicle.track?.circuit&&(damage?.panels||cargo?.length)
     const gap=vehicle.elapsed-this.lastPanelTime
     if(this.panelMix&&(!panels||gap<0||gap>.23)){
       this.panelMix.dispose(t)

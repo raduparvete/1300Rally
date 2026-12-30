@@ -2,7 +2,7 @@ import {resultsScreen} from '../src/menus.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {RallyTape} from '../src/replay.js'
-import {stages} from '../src/stages.js'
+import {stages,rallyStages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle} from '../src/physics.js'
 import {packLine,unpackLine,recordKey,classify,sectors,PersonalLine,rallyKey,lineKey,difference,rallyTime} from '../src/timing.js'
@@ -11,13 +11,14 @@ import {driverInput} from '../tools/pilot.js'
 test('saved lines agree with all stages to a hundredth after the first metre',()=>{
   for(const track of stages){
     const v=new Vehicle(track,cars[0].dynamics),t=new RallyTape(),poses=[]
-    while(!v.finished&&v.elapsed<300){
+    while(!v.finished&&v.elapsed<(track.winter||track.hillclimb?500:300)){
       t.advance(v,driverInput(v))
       poses.push([v.s,v.time,v.offset,v.yaw])
     }
     assert.ok(v.finished,track.name)
     const pack=packLine(t)
-    assert.ok(pack.points.length<65000)
+    // A run on snow or up a mountain on gravel takes half as long again.
+    assert.ok(pack.points.length<(track.hillclimb?115000:track.winter?100000:70000))
     const line=unpackLine(JSON.parse(JSON.stringify(pack)),track,v)
     assert.ok(line)
     let max=0
@@ -150,21 +151,22 @@ test('rally results show a stage-specific clock with the sector table',()=>{
 })
 
 test('each stage has one layout and only matching records and ghosts count',()=>{
-  const keys=['balea-r5','santa-r5','apuseni-r5','bicaz-r1','dobrogea-r1','transalpina-r1']
-  assert.deepEqual(stages.map(recordKey),keys)
-  assert.equal(new Set(stages.map(t=>t.id)).size,6)
-  assert.equal(stages.reduce((s,t)=>s+t.length,0),20731)
-  const records={'rally-r7':{time:5,splits:[1,1,1,1,1]}}
+  const keys=['balea-r5','santa-r5','apuseni-r5','bicaz-r1','dobrogea-r1','transalpina-r1','sighisoara-r1','vidraru-r1']
+  assert.deepEqual(stages.map(recordKey),[...keys,'costila-r1','poiana-r1'])
+  assert.equal(new Set(stages.map(t=>t.id)).size,10)
+  assert.equal(rallyStages.reduce((s,t)=>s+t.length,0),28436)
+  const records={'rally-r7':{time:5,splits:[1,1,1,1,1]},'rally-r8':{time:6,splits:[1,1,1,1,1,1]},'rally-r9':{time:7,splits:[1,1,1,1,1,1,1]}}
   const times=[]
-  for(const [i,t] of stages.entries()){
+  for(const [i,t] of rallyStages.entries()){
     records[t.id+'-r4']={time:1,splits:[.2,.7]}
     const trial={track:t,time:223+i,splits:[73,144]}
     times.push(trial.time)
-    const result=classify(trial,records,true,times,stages.length)
+    const result=classify(trial,records,true,times,rallyStages.length)
     assert.equal(result.best,true)
     assert.equal(records[keys[i]].time,trial.time)
     assert.notEqual(lineKey(cars[0],t),lineKey(cars[0],{...t,recordsId:t.id+'-r4'}))
   }
   assert.equal(records[rallyKey].time,times.reduce((a,b)=>a+b))
   assert.equal(records['rally-r7'].time,5)
+  assert.equal(records['rally-r8'].time,6)
 })

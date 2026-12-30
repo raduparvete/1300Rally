@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 import {
   Output,BufferTarget,NullTarget,Mp4OutputFormat,WebMOutputFormat,CanvasSource,AudioBufferSource,EncodedAudioPacketSource,
   canEncodeAudio,canEncodeVideo
@@ -84,7 +85,7 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
   const frames=new ClipFrames(replay,plan)
   const target=new BufferTarget()
   const output=new Output({format:container(ext),target})
-  const mix=audible?await clipAudio(settings,plan):null
+  const mix=audible?await clipAudio(settings,plan,replay.vehicle.track):null
   signal.throwIfAborted()
   const {preset,budget,lastMode,lastShot}=view,step=budget.step,restoreChase=saveChase(view)
   const ink=view.world?.paths?.capture?.()
@@ -93,7 +94,7 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
     let packets=0,finishing=false
     const showQueue=()=>{
       const progress=packets/plan.frames
-      report(.95+.04*progress,packets<plan.frames?'Encoding video · '+packets+' / '+plan.frames:'Packing '+ext.toUpperCase()+'…')
+      report(.95+.04*progress,packets<plan.frames?tr('Encoding video')+' · '+packets+' / '+plan.frames:tr('Packing {format}…',{format:ext.toUpperCase()}))
     }
     const source=new CanvasSource(view.r.domElement,{
       codec:format.video,bitrate:videoSize.bitrate,keyFrameInterval:1,
@@ -109,7 +110,7 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
     for(let i=0;i<plan.frames;i++){
       if(performance.now()-last>46){
         const progress=i/plan.frames
-        report(progress*(mix ? .88 : .95),'Rendering '+Math.floor(100*progress)+'%')
+        report(progress*(mix ? .88 : .95),tr('Rendering {n}%',{n:Math.floor(100*progress)}))
         await paint()
         last=performance.now()
       }
@@ -124,10 +125,10 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
     source.close()
     signal.throwIfAborted()
     if(track){
-      report(.88,'Mixing game audio…')
+      report(.88,tr('Mixing game audio…'))
       const samples=await mix.render()
       signal.throwIfAborted()
-      report(.93,'Encoding audio…')
+      report(.93,tr('Encoding audio…'))
       await writeAudio(track,format,samples,signal)
       track.close()
     }
@@ -136,7 +137,7 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
     await finishClip(output,signal)
     signal.throwIfAborted()
     if(packets!==plan.frames)throw Error('Incomplete video · '+packets+' / '+plan.frames+' frames')
-    report(1,'Restoring replay…')
+    report(1,tr('Restoring replay…'))
     return new Blob([target.buffer],{type:'video/'+ext})
   }finally{
     try{

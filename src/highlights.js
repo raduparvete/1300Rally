@@ -2,6 +2,8 @@ import {ticksPerSecond as hz,replayReader} from './replay.js'
 import {highlightLens} from './director.js'
 import {clamp} from './stages.js'
 import {icon} from './icons.js'
+import {tr} from './language.js'
+import {momentText} from './momentText.js'
 
 const labels={
   slide:'Drift',air:'Jump',spray:'Splash',speed:'Top speed',turn:'Cornering',brake:'Braking',
@@ -104,12 +106,12 @@ export class HighlightFilm{
   markup(){
     const markers=this.clips.map(c=>`<i style="flex:${c.duration.toFixed(3)}"></i>`).join('')
     return `<div class="raceFilm highlights">
-      <div class="feature"><i></i>Highlights <span>${this.tape.chapters[0].state.track.name}</span></div>
+      <div class="feature"><i></i>${tr('Highlights')} <span>${this.tape.chapters[0].state.track.name}</span></div>
       <div class="reelTitle" aria-live="polite"></div>
       <div class="shutter"></div>
       <div class="segments">${markers}</div>
-      ${this.clips.length>1?`<button class="nextShot" data-act="nextShot"><kbd>→</kbd> Next shot</button>`:''}
-      <button class="skipFilm" data-act="skip" title="Skip highlights (Enter, Space or Esc)"><kbd>Enter</kbd> Skip ${icon('go')}</button>
+      ${this.clips.length>1?`<button class="nextShot" data-act="nextShot"><kbd>→</kbd> ${tr('Next shot')}</button>`:''}
+      <button class="skipFilm" data-act="skip" title="${tr('Skip highlights (Enter, Space or Esc)')}"><kbd>Enter</kbd> ${tr('Skip')} ${icon('go')}</button>
     </div>`
   }
   next(){
@@ -126,7 +128,7 @@ export class HighlightFilm{
       this.clip=clip
       this.lens=highlightLens(this.tape,clip,view.world)
       view.preroll(this.tape,tick,this.reader)
-      ui.querySelector('.reelTitle').textContent=num(clip.index+1)+'   /   '+clip.title+(clip.detail?'   ·   '+clip.detail:'')
+      ui.querySelector('.reelTitle').textContent=num(clip.index+1)+'   /   '+momentText(clip.title)+(clip.detail?'   ·   '+momentText(clip.detail):'')
       const next=ui.querySelector('.nextShot')
       if(next)next.hidden=clip.index===this.clips.length-1
     }

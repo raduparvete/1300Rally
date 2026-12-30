@@ -31,14 +31,17 @@ export const driverEye=Object.freeze({x:-.034,y:.01,z:.117,pitch:.078})
 // the moving trim shadow map, the road pass and the rear-facing camera.
 const perches={
   standard:{driver:[0,0,0],rear:[1.175,.416],deck:[1.079,2.088]},
-  sport:{driver:[0,-.043,.096],rear:[1.126,.489],deck:[1.089,2.171]},
+  sport:{driver:[0,-.084,.096],rear:[1.126,.489],deck:[1.089,2.171]},
   eleven:{driver:[.021,-.029,.021],rear:[1.169,.432],deck:[1.068,2.128]},
-  pickup:{driver:[0,.09,-.116],rear:[1.264,.131],deck:[1.239,2.408],
+  // Seats, column and eye point of the Logan are measured, each on its own.
+  // Its wheel stands further from the seat than in the upright saloon.
+  logan:{driver:[-.05,.003,-.11],origin:[-.39,1.245,-.117],rear:[1.232,.36],deck:[1.166,2.128]},
+  pickup:{driver:[0,.09,-.116],rear:[1.264,.131],deck:[1.264,2.526],
     rail:{...mount,x:.377,z:.378,pitch:.122,yaw:.011,fov:64.5}}
 }
 for(const p of Object.values(perches)){
   p.rail??=mount
   const [x,y,z]=p.driver
-  p.origin=[x-.34,1.245+y,.04+z]
+  p.origin??=[x-.34,1.245+y,.04+z]
 }
 export const perch=key=>perches[key]??perches.standard

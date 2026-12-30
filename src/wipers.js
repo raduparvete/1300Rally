@@ -3,8 +3,10 @@ export const wiperModes=['Auto','Fast','Off']
 // An eccentric linkage slows the blades before reversing at either stop.
 // Turns count full cycles, including when a camera isn’t watching the screen.
 export class WiperDrive {
-  constructor(rain=0){
+  constructor(rain=0,snowy=false){
     this.rain=rain
+    // Snow and slush on the glass instead of soil.
+    this.snowy=snowy
     this.mode=0
     this.turns=0
     this.wait=.52
@@ -48,7 +50,8 @@ export class WiperDrive {
     this.stroke=turn
     this.ahead=this.cleared
     // A dry blade smears dust. Soak it with the pump or rain to lift it.
-    this.cleared*=turn<this.washTo?.27:.963-.48*wet
+    // Fresh snow is pushed off almost whole.
+    this.cleared*=turn<this.washTo?.27:this.snowy?.3:.963-.48*wet
   }
   cycle(){
     this.mode=(this.mode+1)%wiperModes.length
@@ -62,8 +65,11 @@ export class WiperDrive {
     const wet=Math.min(1,rain*(1+Math.abs(speed)*.019))
     this.rinse(.047*wet*dt)
     while(dt>1e-8){
-      const fast=this.mode===1||this.turns<this.washTo
+      // After a snow bank the driver flicks them on until he can see.
+      const buried=this.snowy&&this.mode===0&&this.cleared>.09
+      const fast=this.mode===1||this.turns<this.washTo||buried
       if(!this.running){
+        if(buried)this.wait=Math.min(this.wait,.16)
         if(!fast&&!auto){
           if(cover>.9)this.wait=Math.min(this.wait,.69)
           return
@@ -89,7 +95,7 @@ export class WiperDrive {
         this.turns=end;this.running=false
         this.parkedAt=this.clock-dt
         this.ahead=this.cleared
-        this.wait=this.mode===1||end<this.washTo?0:.10+4.9*(1-wet)**1.8
+        this.wait=this.mode===1||end<this.washTo||this.snowy&&this.cleared>.09?0:.10+4.9*(1-wet)**1.8
       }
     }
   }

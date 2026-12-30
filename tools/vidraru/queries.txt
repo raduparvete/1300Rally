@@ -1,0 +1,31 @@
+# Overpass queries behind the Vidraru stage, run on 29 December 2026.
+# Results are © OpenStreetMap contributors, Open Database License 1.0.
+
+# roads.json
+[out:json][timeout:90];
+(
+  way["highway"](45.335,24.590,45.410,24.670);
+);
+out body geom;
+
+# features.json
+[out:json][timeout:120];
+(
+  way["waterway"](45.335,24.590,45.410,24.670);
+  way["natural"](45.335,24.590,45.410,24.670);
+  way["landuse"](45.335,24.590,45.410,24.670);
+  nwr["man_made"](45.335,24.590,45.410,24.670);
+  nwr["tourism"](45.335,24.590,45.410,24.670);
+  way["building"](45.335,24.590,45.410,24.670);
+  way["barrier"](45.335,24.590,45.410,24.670);
+  node["natural"](45.335,24.590,45.410,24.670);
+);
+out body geom;
+
+# lake.json
+[out:json][timeout:120];
+(
+  way["natural"="water"](45.330,24.540,45.470,24.700);
+  relation["natural"="water"](45.330,24.540,45.470,24.700);
+);
+out body geom;

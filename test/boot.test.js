@@ -105,7 +105,7 @@ test('the offline build refuses unresolved surface prefixes, including dynamic p
   const texture=url=>({url})
   for(const name of ['old_stone_wall','marble_cliff_06','concrete_layers']){
     const mat=masonry({texture},name)
-    assert.equal(mat.map.url,'/ground/'+name+'_diff.webp')
+    assert.equal(mat.map.url,'/ground/'+name+'_diff.ktx2')
     mat.dispose()
   }
 })

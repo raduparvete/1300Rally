@@ -6,7 +6,7 @@ import {smooth} from './surface.js'
 import {transmission,shear} from './battle/breakage.js'
 import {loadDoors,swingDoors} from './doorDamage.js'
 import {inset,locateHub} from './hubs.js'
-import {freshExhaust,hitExhaust} from './exhaustDamage.js'
+import {freshExhaust,hitExhaust,exhaustReach} from './exhaustDamage.js'
 import {groundContact} from './metalContact.js'
 import {copyWheel} from './wheelDebris.js'
 import {copyBox} from './debris.js'
@@ -80,9 +80,12 @@ export function strike(v,{x,y=.53,z,nx=0,ny=0,nz=0,closing,delta,along=0,materia
   const transfer=v.spec.battle?transmission(v,x,y,z,nx,ny,carContact):1
   const load=speed*transfer
   const front=smooth(.94,1.95,-z),rear=smooth(.96,2.03,z)
-  const aft=v.spec.rearEngine
-  const bay=(aft?smooth(1.18,1.835,z):smooth(1.34,1.96,-z))*(.34+.66*sat(aft?-nz:nz))*
+  const middle=v.spec.engineAt==='middle',aft=v.spec.rearEngine||middle
+  const reach=aft=>(aft?smooth(1.18,1.835,z):smooth(1.34,1.96,-z))*(.34+.66*sat(aft?-nz:nz))*
     (1-.37*smooth(.28,.808,Math.abs(x)))
+  // With the engine behind the seats, the radiator stays in the nose.
+  // That of the Vârf stands far inside its bed, out of reach of most blows.
+  const block=reach(aft),bay=v.spec.radiatorAt==='bed'?.4*reach(true):middle||v.spec.radiatorAt==='nose'?reach(false):block
   const bottom=1-smooth(.4,.96,y)
   const was=c.lamps
   // Low left/right bits are driving lights, high bits rear clusters.
@@ -98,20 +101,25 @@ export function strike(v,{x,y=.53,z,nx=0,ny=0,nz=0,closing,delta,along=0,materia
     smooth(3.1,10.6,speed)*smooth(.08,.38,high)*smooth(.2,-.63,z))
   if(c.screen>.04&&!c.crackSide)c.crackSide=x<0?-1:1
   c.hood=sat(c.hood+(front*stress*.71+smooth(-.84,-1.47,z)*.44*sat(-ny))*smooth(.32,.68,y))
-  const split=Math.min(1-c.radiator,smooth(4.5,13,load)*bay*(1-top))
-  if(split>0){
-    // Keep the dominant split separately from the visible dents. A repair
-    // seals the core but leaves the old panel creases on the car.
-    if(!c.rupture||split>c.rupture.size)c.rupture=Object.freeze({
-      at:now,x,size:split,pressure:c.linePressure
-    })
-    c.radiator+=split
+  // In Arcade a blow marks the body, glass and lamps. What makes the car go,
+  // steer and stop is spared, however often it is hit.
+  const spared=!!v.spec.arcade
+  if(!spared){
+    const split=Math.min(1-c.radiator,smooth(4.5,13,load)*bay*(1-top))
+    if(split>0){
+      // Keep the dominant split separately from the visible dents. A repair
+      // seals the core but leaves the old panel creases on the car.
+      if(!c.rupture||split>c.rupture.size)c.rupture=Object.freeze({
+        at:now,x,size:split,pressure:c.linePressure
+      })
+      c.radiator+=split
+    }
+    c.motor=sat(c.motor+smooth(10,20,load)*block*.57+smooth(6,16,load)*(aft?rear:front)*sat(ny)*bottom*.4)
+    c.exhaust=sat(c.exhaust+smooth(4,12,load)*bottom*exhaustReach(v.spec,x,z,rear))
+    hitExhaust(v,{x,y,z,load,delta,closing,bottom})
   }
-  c.motor=sat(c.motor+smooth(10,20,load)*bay*.57+smooth(6,16,load)*(aft?rear:front)*sat(ny)*bottom*.4)
-  c.exhaust=sat(c.exhaust+smooth(4,12,load)*rear*bottom*(x<.02?1:.33))
-  hitExhaust(v,{x,y,z,load,delta,closing,bottom})
   loadBody(v,x,y,z,ny,nz,load,closing*transfer,delta*transfer,breakaway)
-  if(y<.94){
+  if(y<.94&&!spared){
     for(let i=0;i<4;i++){
       const w=c.corners[i],s=i<2?-1:1
       if(w.arm>=1)continue
@@ -142,7 +150,7 @@ export function strike(v,{x,y=.53,z,nx=0,ny=0,nz=0,closing,delta,along=0,materia
 }
 
 export function hardLanding(v,t,index){
-  if(t.bare||!t.contact||v.speed<85||t.peakLoad<t.restLoad*4.85||t.compression<.064||t.lastRim===t.contact)return
+  if(v.spec.arcade||t.bare||!t.contact||v.speed<85||t.peakLoad<t.restLoad*4.85||t.compression<.064||t.lastRim===t.contact)return
   t.lastRim=t.contact
   const corner=v.condition.corners[index]
   const blow=smooth(4.85,8.5,t.peakLoad/t.restLoad)*smooth(85,145,v.speed)
@@ -236,7 +244,7 @@ export function estimate(c){
   if(c.failure)return jobs
   const flats=c.corners.filter(w=>w.puncture>0).length
   const hubs=c.corners.filter(w=>Math.abs(w.toe)>.001||w.damper>.045||Math.abs(w.bend)>.003).length
-  if(flats)jobs.push([flats>1?'Replace '+flats+' tyres':'Replace tyre',20*flats])
+  if(flats)jobs.push([flats>1?'Replace {n} tyres':'Replace tyre',20*flats,{n:flats}])
   if(hubs)jobs.push(['Align & repair suspension',5+5*hubs])
   if(c.corners.some(w=>w.hose>.02))jobs.push(['Repair brakes',10])
   if(c.gearbox>.02||c.corners.some(w=>w.joint>.02))jobs.push(['Driveline',15])

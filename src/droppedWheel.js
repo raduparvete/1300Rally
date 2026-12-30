@@ -1,4 +1,5 @@
 import {Vector3 as V,Euler,Quaternion,Object3D} from 'three'
+import {sectionOf} from './hubs.js'
 import {placeCar} from './photography.js'
 import {sphereContact} from './shapeContact.js'
 import {contactCourse} from './looseRoad.js'
@@ -32,7 +33,7 @@ export function shedWheel(v,k,index){
   launch.add(local.set(s*(.55+1.66*kick),.46+1.92*kick,end*.48*kick).applyQuaternion(frame.quaternion))
   const tip=local.set(0,-rate+s*kick*.69,s*(.42+1.68*kick)).applyQuaternion(frame.quaternion)
   centre.applyQuaternion(frame.quaternion).add(frame.position)
-  const wheel=looseWheel(d.wheelRadius,d.tyreWidth*.5,centre,q,launch,spin,tip)
+  const wheel=looseWheel(d.wheelRadius,sectionOf(d,t.front)*.5,centre,q,launch,spin,tip)
   // Tyre and pressed-steel rim. Infer kg from the principal moment.
   Object.assign(wheel,{index,at:k.at,s:k.s,mass:(d.wheelInertia??.83)/wheel.axial,clearOfHub:false})
   const shed=v.condition.shed??=[]

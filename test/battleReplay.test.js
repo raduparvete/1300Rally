@@ -8,11 +8,13 @@ import {battleCars} from '../src/battle/cars.js'
 import {neutralInput} from '../src/physics.js'
 import {ticksPerSecond as hz,replayReader} from '../src/replay.js'
 import {build} from './stageWorld.js'
+import {seedFor} from './battleField.js'
 
 const state=({hit,onHit,...simulation})=>simulation
 
 test('a Papuc cannot pass through a spinning 1100 S as it loses a wheel and retires',()=>{
-  const race=new BattleRace({track:battleTracks[1],car:battleCars[7],seed:577,difficulty:2})
+  const race=new BattleRace({track:battleTracks[1],car:battleCars[7],
+    seed:seedFor(battleCars[7],'31 14 44 17 33'),difficulty:2})
   const tape=new BattleTape(),target=race.entries[5]
   for(let i=0;i<360;i++)race.stage(.85,1/hz,3-i/hz)
   // The pickup reaches the crossing car just as the rear swings round.

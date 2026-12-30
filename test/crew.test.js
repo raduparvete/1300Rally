@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {windscreenBand} from '../src/visibility.js'
 import {routePage} from '../src/cars/dacia1300/roadbook.js'
 import {paceNotes} from '../src/stages.js'
 import {stepSize,neutralInput} from '../src/physics.js'
@@ -93,6 +94,33 @@ test('the two wrists follow a continuous rim and elbows preserve both bone lengt
   }
 })
 
+test('the rack carries both hands on corrections and they close again on held lock',()=>{
+  const wheel=by('Dacia steering wheel')
+  wheel.rotation.z=0
+  for(const side of [-1,1]){
+    const solve=armPose(wheel,side)
+    const rest=steeringGrip(0,side).polar
+    for(let i=-14;i<=14;i++){
+      const angle=i*.05
+      const pose=solve(angle,gate({...stage,steeringSpeed:8}))
+      const rim=new V(.189*Math.cos(rest-angle),.189*Math.sin(rest-angle),0)
+        .applyQuaternion(wheel.quaternion).add(wheel.position)
+      near(pose.hand.distanceTo(rim),0)
+      near(pose.open,0)
+    }
+    const moving=gate({...stage,steeringSpeed:side*8})
+    for(const a of [1.035,2.955,5.235,7.515,9.795]){
+      const angle=side*a
+      assert.ok(solve(angle,moving).open>.99)
+      const held=solve(angle,gate(stage))
+      near(held.open,0)
+      near(held.hand.distanceTo(wheel.position),.189)
+      near(steeringGrip(angle,-side).free,0)
+      if(side<0)near(solve(angle,{...moving,change:1}).free,0)
+    }
+  }
+})
+
 test('motion through the H uses neutral for sideways travel and queues a second manual input',()=>{
   const v=new Vehicle(stages[2],cars[0].dynamics)
   const manual={transmission:'manual'}
@@ -164,15 +192,15 @@ test('head movement clears the roof and the line of sight ahead through both tur
   }
 })
 
-test('the leather rests against the inside of the rim and releases as the wheel feeds',()=>{
+test('the leather stays on the rim through corrections and releases at the first long pull',()=>{
   const wheel=by('Dacia steering wheel')
   wheel.rotation.z=0
   const p=new V(),a=new V()
   for(const side of [-1,1]){
     const hand=by(side<0?'Left driving glove':'Right driving glove')
     const solve=armPose(wheel,side)
-    for(const angle of [0,.28,.515,.7,.9,1.243]){
-      const pose=solve(side*angle,gate(stage))
+    for(const angle of [0,.28,.515,.7,.79,.9,1.035,1.243,1.35]){
+      const pose=solve(side*angle,gate({...stage,steeringSpeed:side*8}))
       const inv=wheel.quaternion.clone().invert()
       const origin=pose.hand.clone().sub(wheel.position).applyQuaternion(inv)
       const q=inv.multiply(pose.orientation)
@@ -189,18 +217,19 @@ test('the leather rests against the inside of the rim and releases as the wheel 
           if(p.z<.026){low=Math.min(low,r);high=Math.max(high,r)}
         }
         assert.ok(min>.0093)
-        if(angle===0){
+        if(angle<=.7){
           near(min,.0095,.00015)
           if(name==='Thumb')assert.ok(high<.195&&low>.158)
         }
-        if(angle===.515)assert.ok(min>.022)
+        if(angle===1.035)assert.ok(min>.022,`${name} clearance ${min}`)
       }
     }
   }
 })
 
 test('the 1410, 1100 S and Papuc instruments follow their own rigs, fuel capacities and warning circuits',()=>{
-  const entries=cars.filter(c=>c.livery.family)
+  // The Maxi has a panel of its own, see maxiCabin.test.js.
+  const entries=cars.filter(c=>c.livery.family&&c.livery.family!=='logan'&&!c.livery.wild)
   const prior=globalThis.document
   try{
     globalThis.document={createElement:()=>({getContext:()=>paint})}
@@ -255,6 +284,67 @@ test('the 1410, 1100 S and Papuc instruments follow their own rigs, fuel capacit
   }
 })
 
+test('the Logan reads its own uneven dials, trip computer and lamp panel',()=>{
+  const prior=globalThis.document
+  try{
+    globalThis.document={createElement:()=>({getContext:()=>paint})}
+    for(const car of cars.filter(c=>c.livery.family==='logan')){
+      const cockpit=createCockpit(car.livery),byName=n=>cockpit.scene.getObjectByName(n)
+      const v=new Vehicle(stages[0],car.dynamics),full=car.dynamics.loads.tank.capacity
+      const state={...v.view,track:v.track,s:0,occupied:true,speed:90,rpm:4000,time:52,steeringAngle:.61,litres:full/2,roll:0}
+      cockpit.update(state)
+      near(byName('Dacia steering wheel').rotation.z,-.61)
+      near(byName('kph pointer').rotation.z*180/Math.PI,23.17,.02)
+      near(byName('rpm pointer').rotation.z*180/Math.PI,-6.5,.02)
+      const trip=byName('Trip computer').userData
+      near(trip.fuel,.5)
+      cockpit.update({...state,roll:.1})
+      assert.ok(trip.fuel>.5&&trip.fuel<.52)
+      cockpit.update(state)
+      const oil=byName('oil lamp').material.color.r,reserve=byName('reserve lamp').material.color.r
+      cockpit.update({...state,speed:0,time:0,litres:2,condition:{...v.condition,pressure:.34}})
+      near(byName('kph pointer').rotation.z*180/Math.PI,128)
+      assert.ok(byName('oil lamp').material.color.r>oil*4)
+      assert.ok(byName('reserve lamp').material.color.r>reserve*4)
+      assert.ok(byName('parking brake lamp')&&byName('temperature lamp')&&byName('lights lamp'))
+      assert.ok(!byName('4×4 lamp')&&!byName('fuel pointer'))
+      cockpit.scene.traverse(o=>{
+        if(!o.geometry)return
+        o.geometry.computeBoundingSphere()
+        assert.ok(Number.isFinite(o.geometry.boundingSphere.radius),o.name)
+      })
+    }
+  }finally{
+    if(prior)globalThis.document=prior
+    else delete globalThis.document
+  }
+})
+
+test('the road is drawn wherever the Logan leaves it open to the driver',()=>{
+  const prior=globalThis.document
+  try{
+    globalThis.document={createElement:()=>({getContext:()=>paint})}
+    const car=cars.find(c=>c.livery.family==='logan'),cockpit=createCockpit(car.livery),solid=[]
+    const v=new Vehicle(stages[0],car.dynamics),ray=new T.Raycaster(),{scene,camera}=cockpit
+    scene.traverse(o=>{if(o.isMesh&&!o.material.transparent)solid.push(o)})
+    const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true}
+    for(const shoulder of [false,true])for(const aspect of [1,1.2,4/3,1.6,1.78,2.1])for(const look of shoulder?[0]:[-.106,0,.106]){
+      const lower=windscreenBand(shoulder,aspect,look,true)?.[0]??0
+      cockpit.update({...v.view,track:v.track,s:0,occupied:true,shoulder,aspect,look,time:1})
+      scene.updateMatrixWorld(true)
+      camera.updateMatrixWorld(true)
+      for(let i=0;i<10;i++)for(let t=.004;t<lower;t+=.03){
+        ray.setFromCamera(new T.Vector2(-.998+.222*i,2*t-1),camera)
+        assert.ok(ray.intersectObjects(solid,false).some(h=>shown(h.object)),'open at '+[shoulder,aspect,look,i,t])
+      }
+    }
+  }finally{
+    if(prior)globalThis.document=prior
+    else delete globalThis.document
+  }
+})
+
+const bytes=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength)
 test('cabin and chase share physical bonnet contours, hinge and reversible impact creases',()=>{
   const prior=globalThis.document
   try{
@@ -272,7 +362,7 @@ test('cabin and chase share physical bonnet contours, hinge and reversible impac
         near(internal.parent.rotation.x,external.parent.rotation.x)
         for(const key of ['position','normal','uv']){
           const a=sheet[key].array,b=panel[key].array
-          assert.deepEqual(a,b.subarray(0,a.length),key)
+          assert.ok(a.length<=b.length&&bytes(a).equals(bytes(b.subarray(0,a.length))),key)
         }
       }
       compare()
@@ -284,7 +374,7 @@ test('cabin and chase share physical bonnet contours, hinge and reversible impac
       assert.ok(rest.some((n,i)=>Math.abs(n-sheet.position.array[i])>.015))
       for(const model of [world,cockpit])model.update({})
       compare()
-      assert.deepEqual(rest,sheet.position.array)
+      assert.ok(bytes(rest).equals(bytes(sheet.position.array)))
     }
   }finally{
     if(prior)globalThis.document=prior

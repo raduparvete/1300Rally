@@ -8,6 +8,10 @@ import {stacks,cabins} from './world/cindrel.js'
 import {foundry,oilfield} from './world/circuitLand.js'
 import {strokeAt} from './world/oilfield.js'
 import {tramway,carAt} from './world/cableway.js'
+import {ropeways} from './world/bucegi/cableway.js'
+import {blackChurch,oldTown} from './world/poiana/sites.js'
+import {relayAt} from './world/bucegi/sites.js'
+import {belfry,towerStrokes} from './world/sighisoara/towerClock.js'
 
 const sat=x=>Math.min(1,Math.max(0,x))
 const dogs=['dogA','dogB','dogC','dogD']
@@ -29,12 +33,19 @@ export const voices={
   furnace:{level:.5,ref:40,fall:1.5,hz:7000},
   hammer:{level:1.15,ref:42,fall:1.5,hz:7000},
   saw:{level:.75,ref:40,fall:1.6,hz:8000},
+  outlet:{level:.8,ref:70,fall:1.35,hz:6000},
+  mast:{level:.72,ref:52,fall:1.45,hz:9000},
+  // A whole town, not a point: it hardly fades between one bend and the next.
+  city:{level:.34,ref:700,fall:1.5,hz:9000},
   roar:{level:.5,ref:26,fall:1.4,hz:15000},
-  drip:{level:.5,ref:11,fall:1.5,hz:12000}
+  drip:{level:.5,ref:11,fall:1.5,hz:12000},
+  cathedral:{level:.62,ref:150,fall:1.35,hz:5000},
+  towerBell:{level:.4,ref:110,fall:1.35,hz:7000},
+  raven:{level:.62,ref:34,fall:1.6,hz:8000}
 }
 
 // Heard as separate calls. The other kinds run as loops.
-const calls=new Set(['hammer','dog','crow','roar','drip'])
+const calls=new Set(['hammer','dog','crow','roar','drip','towerBell','raven','cathedral'])
 
 export function carry(kind,d,inside){
   const v=voices[kind]
@@ -90,6 +101,28 @@ export function landmarks(track,ground){
     const line=tramway(ground)
     for(const sign of [1,-1])on(0,0,0,{kind:'tram',line,sign})
   }
+  if(track.id==='costila'){
+    for(const line of Object.values(ropeways(ground)))for(const sign of [1,-1])on(0,0,0,{kind:'tram',line,sign})
+    // The wind sings in the cables of the relay over the hum of the station.
+    on(relayAt.x,ground(relayAt.x,relayAt.z)+22,relayAt.z,{kind:'mast'})
+  }
+  if(track.id==='poiana'){
+    // The great bell of the Black Church carries over the old town, and dogs
+    // bark at the last gardens below the forest.
+    const {x,z,up}=blackChurch.bell
+    on(x,ground(x,z)+up,z,{kind:'cathedral'})
+    on(oldTown.x,ground(oldTown.x,oldTown.z)+12,oldTown.z,{kind:'city'})
+    for(const [s,d] of [[418,14],[1152,-12],[1716,-11],[2088,13]])dog(s,d)
+    for(const [s,d] of [[1300,22],[2560,-19],[3840,21],[4520,-24]])beside(s,d,12,{kind:'crow'})
+  }
+  if(track.winter){
+    const top=belfry(track)
+    on(top.x,top.y,top.z,{kind:'towerBell'})
+    // Jackdaws in the bare crowns above the road and round the old towers.
+    on(top.x+5,top.y+9,top.z-4,{kind:'raven'})
+    for(const [s,d,h] of [[770,-27,13],[1340,25,12],[3057,-6,17]])beside(s,d,h,{kind:'raven'})
+    for(const [s,d] of [[1848,-11],[2056,12],[2241,-10],[2486,9]])dog(s,d)
+  }
   if(track.circuit){
     const gravel=track.surface==='gravel'
     let pump=0,hall=0
@@ -101,6 +134,13 @@ export function landmarks(track,ground){
   }
   // Water comes through the roof of a gallery and lands beside the road.
   if(track.gallery)for(let s=track.gallery[0]+9,i=0;s<track.gallery[1]-5;s+=17,i++)beside(s,(i%2?1:-1)*track.width*.42,.1,{kind:'drip'})
+  // The river runs on from the foot of the dam, far below the crest.
+  if(track.dam){
+    const {x,z,radius}=track.dam,foot=z-radius+34
+    on(x,ground(x,foot)+3,foot,{kind:'outlet'})
+  }
+  if(track.tunnels)for(const {from,to} of track.tunnels)
+    for(let s=from+9,i=0;s<to-5;s+=17,i++)beside(s,(i%2?1:-1)*track.width*.42,.1,{kind:'drip'})
   // The spectators on both verges of the finish rise to meet the car.
   for(const side of [-1,1])beside(track.length+(track.circuit?0:7),side*(track.width*.5+4.5),1.6,{kind:'roar',side})
   return list
@@ -179,7 +219,7 @@ export class LandmarkSound{
   }
   update(sound,v,cam,inside){
     const {course,track}=v,takes=sound.takes
-    if(!takes?.toll||!course?.terrain||track.id==='workshop')return
+    if(!takes?.roarL||!course?.terrain||track.id==='workshop')return
     const now=sound.renderTime??sound.ctx.currentTime
     const t=v.wiper?.clock??v.elapsed,from=this.time,dt=t-from
     if(this.course!==course){
@@ -207,7 +247,7 @@ export class LandmarkSound{
     const near=[]
     for(const p of this.places){
       if(p.kind==='tram'){
-        const d=carAt(p.sign,t),q=p.line.at(d,p.line.height(d),p.sign*3.5)
+        const d=(p.line.car??carAt)(p.sign,t),q=p.line.at(d,p.line.height(d),p.sign*(p.line.gauge??3.5))
         p.x=q.x;p.y=q.y;p.z=q.z;p.d=d
       }
       const kind=voices[p.kind]?p.kind:null
@@ -260,6 +300,8 @@ export class LandmarkSound{
       if(p.kind==='church'){
         every(from,t,2.72,id,(n,lag)=>call(p,'toll','toll',n,lag,.86+.2*hash(n+1),1),.035)
         every(from,t,4.13,id+7,(n,lag)=>call(p,'knell','knell',n,lag,.8+.2*hash(n+1),.94),.03)
+      }else if(p.kind==='cathedral'){
+        every(from,t,3.9,id,(n,lag)=>call(p,'knell','cathedral',n,lag,.84+.2*hash(n+1),.62),.03)
       }else if(p.kind==='flock'){
         every(from,t,3.7,id,(n,lag)=>{
           if(hash(n+1)>.72)return
@@ -290,11 +332,17 @@ export class LandmarkSound{
         every(from,t,1.55+.7*hash(p.id*5),id,(n,lag)=>{
           if(Math.floor(n/37)%8<3+2*hash(p.id))call(p,'hammer','hammer',n,lag,.8+.3*hash(n+4),.84+.12*hash(p.id*3)+.03*hash(n+5))
         },.04)
+      }else if(p.kind==='towerBell'){
+        for(const at of towerStrokes(from,t))call(p,'towerBell','towerBell',Math.round(at),at-t,1,1)
+      }else if(p.kind==='raven'){
+        every(from,t,7.4+4*hash(p.id*7),id,(n,lag)=>{
+          if(hash(n+1)<.62)call({x:p.x+16*(hash(n+2)-.5),y:p.y+5*hash(n+6),z:p.z+16*(hash(n+3)-.5)},'raven','raven',n,lag,calm*(.6+.5*hash(n+4)),.96+.2*hash(n+5))
+        })
       }else if(p.kind==='drip'){
         every(from,t,3.1+2*hash(p.id*3),id,(n,lag)=>call(p,'drip','drip',n,lag,.6+.5*hash(n+4),.94+.12*hash(n+5)))
       }else if(p.kind==='tram'){
         // The hanger knocks over the guide wheels at every pylon.
-        const last=carAt(p.sign,from)
+        const last=(p.line.car??carAt)(p.sign,from)
         for(const [d] of p.line.nodes)if((last-d)*(p.d-d)<0)call(p,'pylon','pylon',Math.round(d)+id,0,1,.9+.1*hash(d))
       }else if(p.kind==='roar'&&before!==undefined){
         const line=(track.measuredRoad??track).length-14,lap=track.circuit?Math.floor((s-line)/track.length)-Math.floor((before-line)/track.length):before<line&&s>=line?1:0

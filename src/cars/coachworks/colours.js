@@ -1,4 +1,6 @@
 import {flanks,upper} from '../raid/paint.js'
+import {cupFlanks,cupUpper,cupEnds} from '../logan/cupArt.js'
+import {wildFlanks,wildUpper} from '../wild/paint.js'
 import {shellFor} from './profiles.js'
 
 const ivory='#fff9e7',ink='#161a20',red='#d32312',blue='#164491',sky='#66bbdf'
@@ -42,11 +44,13 @@ export function coatSides(c,w,h,s,e){
   const path=(color,...pts)=>shape(c,color,pts.map(([z,y])=>[x(z),-y]))
   const band=(y,t,color=e.accent)=>{c.fillStyle=color;c.fillRect(-2400,-y-t,4800,t)}
   if(e.raid)flanks(c,e,x,path)
+  if(e.cup)cupFlanks(c,e,s,x,path)
+  if(e.wild)wildFlanks(c,e,s)
   if(e.id==='brasov'){
     band(325,152);band(489,21,sky)
     for(const [z,color] of [[637,sky],[755,blue],[1027,red]])path(color,[z,468],[z+376,966],[z+485,966],[z+110,468])
     label(c,'BRAȘOV',x(614),-602,323,81,blue,'italic 900')
-    label(c,'SPORT',x(-1485),-430,260,65,ivory,'italic 900')
+    label(c,'SPORT',x(614),-399,268,67,ivory,'italic 900')
   }
   if(e.id==='sprint'){
     band(0,383);band(398,11,ivory);band(421,21,'#eba92f')
@@ -72,7 +76,7 @@ export function coatSides(c,w,h,s,e){
       const z=1640+i*135
       path(red,[z,692],[z+67,692],[z+190,848],[z+123,848])
     }
-    label(c,'ASISTENȚĂ',x(1251),-773,709,111,ink,'italic 900')
+    label(c,'ASISTENȚĂ',x(1335),-773,566,111,ink,'italic 900')
     label(c,'ECHIPA TEHNICĂ',x(1237),-931,658,61,ivory,'700')
   }
   if(e.id==='bucegi'){
@@ -86,7 +90,7 @@ export function coatSides(c,w,h,s,e){
     label(c,'BUCEGI',x(1358),-778,555,108,ivory,'italic 900')
     band(456,22,'#f19528')
   }
-  if(!e.roadTrim){
+  if(!e.roadTrim&&!e.cup){
     const centre=p.pickup?-373:p.eleven?-316:-187
     badge(c,e,x(centre),p.pickup?-671:-526,e.raid?427:p.pickup?355:p.eleven?391:414,p.eleven)
     if(!p.eleven&&!e.raid){
@@ -109,6 +113,7 @@ export function coatTop(c,w,h,e,end){
   const p=shellFor(e)
   c.save()
   if(end){
+    if(e.cup)cupEnds(c,w,h,e,end==='rear')
     shade(c,w*.5,h*.402,w*.31,h*.184,.36)
     shade(c,w*.5,h*.625,w,h*.172,.46)
     for(const s of [-1,1])shade(c,w*(.5+s*.292),h*.37,w*.119,h*.12,.348)
@@ -117,6 +122,8 @@ export function coatTop(c,w,h,e,end){
   c.scale(w/2000,h/4800);c.translate(1000,2400)
   const stripe=(x,width,tint)=>{c.fillStyle=tint;c.fillRect(x,-2400,width,4800)}
   if(e.raid)upper(c,e)
+  else if(e.cup)cupUpper(c,e)
+  else if(e.wild)wildUpper(c,e)
   else if(e.id==='brasov'){
     stripe(-254,230,blue);stripe(-5,47,sky);stripe(57,21,red)
   }else if(e.id==='sprint'){
@@ -132,7 +139,7 @@ export function coatTop(c,w,h,e,end){
       stripe(s*537,21*s,e.id==='bucegi'?'#f68d23':e.accent)
     }
   }
-  if(!e.roadTrim){
+  if(!e.roadTrim&&!e.cup){
     const mid=(p.front[1]+p.back[1])*500
     c.save();c.translate(e.raid?386:0,mid);c.rotate(Math.PI/2)
     badge(c,e,0,0,e.raid?328:p.pickup?526:617,p.eleven)

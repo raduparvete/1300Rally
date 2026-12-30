@@ -32,7 +32,7 @@ function bounds(v,track,shot,aspect){
 test('all projected corners stay in frame through the pans at each stage',()=>{
   for(const track of stages){
     const v=new Vehicle(track,spec),tape=new RallyTape()
-    while(!v.finished&&v.elapsed<300)tape.advance(v,driverInput(v))
+    while(!v.finished&&v.elapsed<(track.winter||track.hillclimb?500:300))tape.advance(v,driverInput(v))
     assert.ok(v.finished,track.name)
     const director=new RallyDirector(tape,{blocked:()=>false})
     let count=0,last=0,passed=0

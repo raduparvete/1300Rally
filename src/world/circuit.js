@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {makeBarriers} from './barriers.js'
+import {barrierSteps} from './barriers.js'
 import {Textiles,paintedCloth} from './textiles.js'
 import {hayBarrier,strawMaterial} from './straw.js'
 import {tagged,bindParts} from './propMotion.js'
@@ -234,22 +234,32 @@ function bales(w){
   }
 }
 
-export function makeCircuit(w){
+export function* makeCircuit(w){
   makeWorks(w)
   const print=paintedCloth(w),cloth=new Textiles(w,print,371)
+  yield
   const lights=timing(w,cloth)
+  yield
   const pumps=w.gravel?oilfield(w,w.plots.sites):null
+  yield
   cloth.bake()
   w.waveFlags=(s,time)=>cloth.update(time)
+  yield
   fences(w,print)
+  yield
   chevrons(w)
+  yield
   bales(w)
+  yield
   const rubber=w.gravel?null:tyres(w)
-  makeBarriers(w)
+  yield
+  yield* barrierSteps(w)
+  yield
   dressYard(w)
   // The chimneys and roof trusses share a batch with small furniture.
   // Keep their skyline attached to the buildings in the wet mirror,
   // trimming the tiny ends of braces in the lower-resolution passes.
+  yield
   const wet=w.climate.wetness>0||w.climate.dynamic
   w.details.finish((mesh,b)=>{
     mesh.name='Circuit • steelwork'

@@ -87,11 +87,17 @@ const lands={
   gorge:{first:.016,span:2.9,fall:2.5,level:.043,dark:4700,slaps:[[.031,.34],[.074,.27],[.118,.23],[.196,.19],[.283,.15],[.41,.11],[.62,.08]]},
   open:{first:.12,span:2.1,fall:1.9,level:.011,dark:2100,slaps:[[.31,.07],[.57,.055],[.93,.04]]},
   gallery:{first:.007,span:2.2,fall:1.75,level:.085,dark:5200,slaps:[[.012,.38],[.024,.31],[.037,.27],[.049,.22],[.075,.17]]},
-  town:{first:.013,span:1.2,fall:.85,level:.045,dark:4900,slaps:[[.022,.27],[.041,.21],[.069,.15],[.112,.1]]}
+  town:{first:.013,span:1.2,fall:.85,level:.045,dark:4900,slaps:[[.022,.27],[.041,.21],[.069,.15],[.112,.1]]},
+  // Plaster fronts four to eight metres away, with snow on every ledge.
+  street:{first:.012,span:1,fall:.68,level:.038,dark:3900,slaps:[[.019,.26],[.033,.2],[.052,.14],[.087,.08]]},
+  // A vaulted gateway, ten to twenty metres long and barely wider than a car.
+  arch:{first:.006,span:.8,fall:.56,level:.09,dark:4700,slaps:[[.009,.36],[.018,.3],[.029,.23],[.046,.16]]}
 }
 const scenery={bicaz:'gorge',santa:'forest',apuseni:'forest',balea:'open',transalpina:'open',
-  dobrogea:'open',brasov:'town',berca:'open'}
-export const landOf=track=>scenery[track?.id]??(track?.circuit?'town':'forest')
+  dobrogea:'open',brasov:'town',berca:'open',sighisoara:'forest',vidraru:'gorge',costila:'open',poiana:'forest'}
+// The road comes out of the trees above Sighișoara and into its streets.
+// At Vidraru it climbs a gorge, crosses the open crest and follows the shore.
+export const landOf=(track,s=0)=>track?.winter&&s>1790?'street':track?.dam&&s>track.dam.crest[0]?s<track.dam.crest[1]+20?'open':'forest':scenery[track?.id]??(track?.circuit?'town':'forest')
 
 export function landscapeResponse(ctx,kind){
   const {first,span,fall,level,dark,slaps}=lands[kind],rate=ctx.sampleRate
@@ -214,19 +220,21 @@ export function carAcoustics(sound){
   })
   const floor=[contacts[0],contacts[2],...rails,contacts[1],contacts[3]]
   const xyz=new Vector3()
-  const front=new Set([inlet,block,vent])
+  const front=new Set([inlet,block])
   let rooms,touching=1,scuff
   return {inlet,pipe,shift,block,roof,dash,door,belly,vent,wheels,treads,contacts,floor,
     update(v,profile,cam,mic,view,t,set,field){
       const root=view?.ext?.root,camera=view?.cam
-      const rear=!!profile.rearEngine
+      const motor=profile.rearEngine?1.47:profile.engineAt==='middle'?.75:null
+      const core=v.spec?.radiatorAt,steam=core==='bed'?.88:core==='nose'?null:profile.rearEngine?1.47:null
       const local=camera?.matrixWorld&&root?.quaternion&&(!mic||field.axis)
       touching=Math.sign(v.hitSide)||touching
       scuff=v.condition?.scuffs?.at?.(-1)??scuff
       for(const slot of points){
         const {point,y}=slot,from=point.node===belly&&scuff||slot
         const x=point.node===door?slot.x*touching:from.x
-        const z=rear&&front.has(point.node)?1.47-.12*(point.node===block):from.z
+        const home=point.node===vent?steam:front.has(point.node)?motor:null
+        const z=home==null?from.z:home-.12*(point.node===block)
         let d=0
         if(local){
           // Seven metres back, true angles put both sides of the car within
@@ -255,10 +263,11 @@ export function carAcoustics(sound){
       const room=inside?.255*(1-.83*open)*(profile.loadBay?1.18:1):0
       set(rooms.cabin,depth*room,.031)
       if(v.track.id==='workshop')return
-      const kind=landOf(v.track),outside=(inside?.27+.5*open:cam===1?.62:1)*depth
+      const ear=mic?.listener??v,kind=landOf(v.track,ear.s),outside=(inside?.27+.5*open:cam===1?.62:1)*depth
+      const vault=v.track.gallery||v.track.tunnels?'gallery':v.track.passages?'arch':null
       rooms.land(kind)
-      if(v.track.gallery)rooms.land('gallery')
+      if(vault)rooms.land(vault)
       for(const [name,gain] of rooms.lands)
-        set(gain,name==='gallery'?.72*roof*outside:name===kind?(.34+.46*tail)*(1-.8*roof)*outside:0,.12)
+        set(gain,name===vault?.72*roof*outside:name===kind?(.34+.46*tail)*(1-.8*roof)*outside:0,.12)
     }}
 }

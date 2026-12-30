@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Vector3 as V,Quaternion,Group} from 'three'
 import {advanceWheel,copyWheel,looseWheel,wheelPose,deflectWheel,sleepTicks} from '../src/wheelDebris.js'
 import {moveShed} from '../src/droppedWheel.js'
+import {sectionOf} from '../src/hubs.js'
 import {loadRail} from '../src/railDamage.js'
 import {Vehicle,neutralInput,stepSize as dt} from '../src/physics.js'
 import {strike,legReport} from '../src/damage.js'
@@ -80,7 +81,7 @@ test('left and right wheels retain each tyre’s locked, spinning or reversing s
       assert.ok(t.bare)
       assert.equal(t.speed,0)
       close(spin(w),-t.side*speed/(v.spec.wheelRadius-.046*t.flat),1e-7)
-      close(w.half,.5*v.spec.tyreWidth)
+      close(w.half,.5*sectionOf(v.spec,t.front))
       assert.equal(v.condition.shed.length,1)
       assert.equal(legReport(v).condition.shed,null)
       const before=copyWheel(w),mesh=new Group()

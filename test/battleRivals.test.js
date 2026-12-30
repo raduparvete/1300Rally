@@ -151,7 +151,7 @@ test('compact passes chain existing hooks and leave custom ranges and alternate 
 })
 
 test('an offscreen impact sheds a full wheel with a stable shadow independent of donor fade and distance',async()=>{
-  const car=battleCars.at(-1),v=new Vehicle(battleTracks[0],car.dynamics),model=await rival(car)
+  const car=battleCars.find(c=>c.id==='battle-1304-r'),v=new Vehicle(battleTracks[0],car.dynamics),model=await rival(car)
   const wheels=model.root.getObjectsByProperty('name','Gravel tyre and eight-spoke rim')
   const wheel=wheels[2].children[0]
   wheel.layers.enable(waterLayer)

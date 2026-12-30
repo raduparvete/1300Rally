@@ -26,7 +26,13 @@ export const intakes={
   gordini:[.349,.66,-1.64],
   sport:[.236,.686,-1.6525],
   pickup:[.241,.793,-1.891],
-  eleven:[-.269,.684,1.576]
+  eleven:[-.269,.684,1.576],
+  // Filter box behind the door, cone on the turbo, the 16V's own snorkel
+  // and the mouths of four open trumpets.
+  maxi:[-.6,.6,.625],
+  varf:[.273,.734,-1.5275],
+  lup:[-.38,.643,-1.873],
+  coasta:[-.304,.854,1.587]
 }
 // Sample the progressive immersion of the wheels, sills, floor, engine
 // and glazed upper body. Values per cell are an effective displaced volume
@@ -41,7 +47,7 @@ for(const side of [-1,1]){
 }
 estate.push(...saloon,[-.365,1.057,1.47,.31,.095,.164],[.365,1.057,1.47,.31,.095,.164])
 const sections={
-  sport:saloon.map(([x,y,z,r,d,a])=>[x,y>.85?y-.035:y,z*.92,y>.85?r-.027:r,d*.956,a*.932]),
+  sport:saloon.map(([x,y,z,r,d,a])=>[x,y>.85?y-.058:y,z*.92,y>.85?r-.035:r,d*.956,a*.932]),
   eleven:saloon.map(([x,y,z,r,d,a])=>[x*.918,y,z*-.93,r,d*.88,a*.9]),
   pickup:saloon.map(([x,y,z,r,d,a])=>{
     const bay=z>.4&&y>.4
@@ -70,7 +76,7 @@ export function immerse(v,spin,dt){
     if(v.condition.intakeWater)aspirate(v,0,dt)
     return
   }
-  sample(f,...(intakes[v.spec.loads?.key]||intakes.standard))
+  sample(f,...(intakes[v.spec.wild]||intakes[v.spec.loads?.key]||intakes.standard))
   const inlet=riverAt(course,p.x,p.z)
   aspirate(v,inlet?inlet.y-p.y:0,dt)
   const core=coolingPack(v.spec)

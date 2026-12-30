@@ -83,15 +83,15 @@ const paint=/*glsl*/`
 `
 
 export function shadePass(mat,w){
-  mat.map=w.texture('/ground/aerial_grass_rock_diff.webp')
-  mat.normalMap=w.texture('/ground/aerial_grass_rock_nor_gl.webp',true)
+  mat.map=w.texture('/ground/aerial_grass_rock_diff.ktx2')
+  mat.normalMap=w.texture('/ground/aerial_grass_rock_nor_gl.ktx2',true)
   mat.normalScale.setScalar(.76)
   const uniforms={
-    needles:{value:w.texture('/ground/leaves_forest_ground_diff.webp')},
-    heath:{value:w.texture('/ground/withered_grass_diff.webp')},
-    schist:{value:w.texture('/ground/cliff_side_diff.webp')},
-    schistN:{value:w.texture('/ground/cliff_side_nor_gl.webp',true)},
-    scree:{value:w.texture('/ground/aerial_rocks_04_diff.webp')},
+    needles:{value:w.texture('/ground/leaves_forest_ground_diff.ktx2')},
+    heath:{value:w.texture('/ground/withered_grass_diff.ktx2')},
+    schist:{value:w.texture('/ground/cliff_side_diff.ktx2')},
+    schistN:{value:w.texture('/ground/cliff_side_nor_gl.ktx2',true)},
+    scree:{value:w.texture('/ground/aerial_rocks_04_diff.ktx2')},
     heathNoise:{value:weatherField(w)},localLand:{value:coverTexture(w)}
   }
   mat.onBeforeCompile=shader=>{

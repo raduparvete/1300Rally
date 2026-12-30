@@ -48,8 +48,10 @@ export function lampChart(g,mat,m,packed=false){
     // Keep an unused half unit around every tile: no interpolation
     // error at the edge can change the circuit or type of glass.
     const x=slot<4?p.getX(i):p.getZ(i)
-    const u=plate?1-uv.getX(i):(x-a.left)/Math.max(.001,a.right-a.left)
-    const v=plate?uv.getY(i):(p.getY(i)-a.bottom)/Math.max(.001,a.top-a.bottom)
+    // A mirror may reach a little way behind its frame, past its picture.
+    const inside=n=>Math.min(1,Math.max(0,n))
+    const u=plate?inside(1-uv.getX(i)):(x-a.left)/Math.max(.001,a.right-a.left)
+    const v=plate?inside(uv.getY(i)):(p.getY(i)-a.bottom)/Math.max(.001,a.top-a.bottom)
     // The 1100 S uses the same long-range optic in the nose and lower
     // lamp bar. Give the lower pair a separate, shallower fracture.
     const profile=mat===m.spot&&a.top<.48?4:cut
@@ -202,6 +204,16 @@ export function lampShader(shader,live,swatch){
       }
       #include <opaque_fragment>
     `)
+}
+
+// The Logan's reflectors sit behind one clear cover. Take it away on the side
+// that was hit, so the splinters are what is left.
+export function coverShader(shader,live){
+  shader.uniforms.liveLamp=live
+  shader.vertexShader='varying float coverSide;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>','coverSide=position.x;\n#include <begin_vertex>')
+  shader.fragmentShader='uniform vec4 liveLamp;varying float coverSide;\n'+shader.fragmentShader
+    .replace('#include <opaque_fragment>','if((coverSide<0.?liveLamp.x:liveLamp.y)<.5)discard;\n#include <opaque_fragment>')
 }
 
 // Detached lamps have no power. Freeze the four bits at the instant

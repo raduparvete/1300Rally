@@ -1,0 +1,151 @@
+/* The first screen: Arcade or Simulation, in the strip that later holds the
+   main menu, so the car and its reflection stay in view above it. */
+.driveChoice h2{
+  position:absolute;left:0;bottom:calc(var(--foot) + 2vh + var(--modes));color:var(--paper);
+  font:italic 800 clamp(20px,min(2.7*var(--vw),4.5*var(--vh)),62px)/1 var(--display);
+  text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 6px #000b
+}
+.driveChoice{--modes:clamp(132px,22.4vh,320px);--foot:11.4vh}
+.driveModes{
+  position:absolute;left:0;right:0;bottom:var(--foot);height:var(--modes);
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;isolation:isolate
+}
+.driveModes button{
+  --x:0;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1.12fr;
+  align-items:center;gap:2.2em;padding:0 2.4em 0 2em;text-align:left;color:#fff9ed;
+  font-size:clamp(11.5px,min(1.04*var(--vw),2.05*var(--vh)),27px);line-height:1.3;transition:color .15s
+}
+.driveModes button::before,.driveModes button::after{
+  content:"";position:absolute;inset:0;transform:skewX(-5deg);z-index:-1;
+  background:#10191de8;border-top:1px solid #ffffff3b;border-bottom:1px solid #ffffff25
+}
+.driveModes button::after{
+  transform:skewX(-5deg) scaleX(var(--x));transform-origin:0 50%;background:var(--paper);border:0;
+  box-shadow:inset .3em 0 var(--accent);transition:transform .15s cubic-bezier(.12,.75,.19,1)
+}
+.driveModes button.selected{--x:1;color:#13191c}
+.driveModes button:focus-visible{outline-offset:-5px}
+.driveModes button.selected:focus-visible{outline-color:#13191c}
+.modeBrief,.modeBrief>span{display:block}
+.modeBrief strong{
+  display:block;font:italic 800 min(3.15em,6.2*var(--vh))/1 var(--display);text-transform:uppercase
+}
+.modeBrief .modeDevice{display:flex;align-items:center;gap:.5em;font-weight:700;font-size:1.14em;line-height:1.24;margin:.55em 0 .5em;text-wrap:balance}
+.modeDevice svg{font-size:1.4em;flex:none}
+.modeNote{max-width:27em;text-wrap:balance}
+.modeAids{display:grid;font-variant-numeric:tabular-nums}
+.modeAids>span{display:flex;justify-content:space-between;gap:1em;padding:min(.19em,.36vh) 0;border-bottom:1px solid #ffffff2e;white-space:nowrap}
+.modeAids>span:last-child{border:0}
+.selected .modeAids>span{border-color:#13191c30}
+.modeAids b{font-weight:700}
+.modeAids .without b{opacity:.62}
+/* A wide screen has room for the six rows in two columns, so the strip can
+   stay below the wheels. */
+@media(min-aspect-ratio:2/1){
+  .driveChoice{--modes:clamp(88px,17.2vh,240px)}
+  .driveModes button{grid-template-columns:1fr 1.45fr;gap:1.8em}
+  .modeBrief strong{font-size:2.1em}
+  .modeBrief .modeDevice{margin:.24em 0 .2em;font-size:1.04em;line-height:1.18}
+  .modeAids{grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:1fr;column-gap:2em}
+  .modeAids>span{padding:min(.32em,.6vh) 0}
+  .modeAids>span:nth-child(3){border:0}
+}
+/* Wider still, the tip for keyboard or controller fits on one line. */
+@media(min-aspect-ratio:2.45/1) and (min-height:551px){
+  .driveModes button{grid-template-columns:auto 1fr;gap:2em}
+  .modeBrief strong{font-size:2.45em}
+  .modeBrief .modeDevice{margin:.36em 0 .28em;white-space:nowrap}
+}
+@media(max-aspect-ratio:1.35/1){
+  .driveModes button{gap:1.3em;padding:0 1.5em 0 1.4em}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.05/1){
+  .driveChoice{--modes:33vh}
+  .modeBrief .modeNote{display:none}
+  .modeBrief .modeDevice{font-size:1em}
+  .driveModes button{gap:1.2em;padding:0 1.5em}
+  .modeAids>span{padding:.08em 0}
+}
+@media(max-height:550px) and (min-aspect-ratio:2/1){
+  .driveChoice{--modes:max(19vh,76px)}
+  .modeDevice svg{display:none}
+}
+@media(max-aspect-ratio:1.05/1){
+  .driveChoice{--modes:min(37vh,86vw);--foot:max(9.6vh,60px)}
+  .driveModes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .driveChoice h2{font-size:min(6*var(--vw),3.4*var(--vh))}
+  .driveModes button{grid-template-columns:1fr;align-content:center;gap:.5em;padding:0 1.5em;font-size:min(3.1*var(--vw),1.75*var(--vh))}
+  .driveModes button::before,.driveModes button::after{transform:none}
+  .driveModes button::after{transform:scaleX(var(--x))}
+  .modeBrief{display:flex;align-items:center;justify-content:space-between;gap:1em}
+  .modeBrief strong{font-size:2.3em}
+  .modeBrief .modeDevice{margin:0;font-size:1em}
+  .modeBrief .modeNote{display:none}
+  .modeAids{grid-template-columns:1fr 1fr;column-gap:1.6em}
+  .modeAids>span:nth-child(5){border:0}
+}
+
+/* Equal outer columns keep the updates link centred with either input device. */
+body[data-screen=mode] #footer{display:grid;grid-template-columns:1fr auto 1fr}
+body[data-screen=mode] #footer aside:last-child{justify-self:end;text-align:right}
+.gameUpdates{
+  display:flex;align-items:center;justify-content:center;gap:.85em;
+  font-size:clamp(13px,1.03*var(--vw),20px);color:var(--white);text-shadow:0 1px 5px #000b
+}
+.gameUpdates a{color:inherit;text-decoration:none;padding:.32em 0;text-align:center}
+.gameUpdates strong{color:var(--gold);text-decoration:underline;text-underline-offset:.2em}
+.gameUpdates a:is(:hover,:focus-visible){color:var(--gold)}
+.gameUpdates a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.gameUpdates>span{border-left:1px solid #fff6;padding-left:.85em;color:#fffcf2bf;font-weight:700}
+@media(max-width:1100px){
+  body[data-screen=mode] #footer{grid-template-columns:auto auto;bottom:1.45vh}
+  .gameUpdates{grid-area:2/1/3/-1;margin-top:.4vh}
+}
+@media(max-width:1100px) and (max-height:550px) and (min-aspect-ratio:1.05/1){
+  .driveChoice{--foot:max(11.4vh,50px)}
+  .gameUpdates{font-size:12px}
+  body[data-screen=mode] #footer .hint{font-size:12px}
+}
+@media(max-width:700px){
+  body[data-screen=mode]{--edge:4vw}
+  .driveModes button{padding-inline:1em;gap:.75em}
+  .modeDevice svg{display:none}
+  .modeAids>span{gap:.4em}
+}
+@media(max-width:550px){
+  .gameUpdates{font-size:clamp(11px,3*var(--vw),13px);gap:.55em}
+  .gameUpdates>span{padding-left:.55em}
+  .driveChoice h1{max-width:calc(92vw - 154px)}
+  body[data-screen=mode] #footer .hint{font-size:12px}
+}
+@media(max-width:350px){
+  .gameUpdates{font:600 12px/1.3 var(--display)}
+}
+
+/* The switch on the stage list, above the car. */
+.itinerary .drivingChoice{position:absolute;right:var(--start);width:max(19vw,15.7em);bottom:34.85vh}
+.personalBest .bestMode{color:var(--gold);margin-left:.3em}
+.personalBest b{white-space:nowrap}
+@media(max-aspect-ratio:1.55/1) and (min-aspect-ratio:1.001/1){
+  .itinerary .drivingChoice{width:max(22.3vw,15.7em);font-size:min(1.41*var(--vw),2.14*var(--vh))}
+}
+@media(max-aspect-ratio:1/1){
+  .itinerary .drivingChoice{top:16.75vh;bottom:auto;width:41vw;font-size:min(2.74*var(--vw),1.56*var(--vh));height:4.55vh}
+}
+
+/* The comparison on the controls page, beside the keys where there is room. */
+.guide .modeTable{margin-top:2vh}
+.modeTable td{text-wrap:balance}
+/* Romanian names the aids at more length. Keep each on one line. */
+.modeTable:lang(ro) td{white-space:nowrap}
+@media(min-aspect-ratio:2.2/1){
+  .guide.withModes:lang(ro){max-width:1500px}
+  .guide.withModes :is(td,th){padding-block:.5vh}
+}
+@media(min-aspect-ratio:1.3/1) and (min-width:851px){
+  .guide.withModes{max-width:1320px;width:100%;display:grid;grid-template-columns:1.75fr 1fr;grid-template-rows:auto auto 1fr;column-gap:4vw}
+  .withModes :is(header,p){grid-column:1/3}
+  .withModes .modeTable{grid-area:2/2;margin:0;align-self:start}
+  .withModes .modeTable td+td{width:31%}
+}
+@media(max-aspect-ratio:1.05/1){.guide.withModes :is(td,th){padding-block:min(.48vh,.9vw)}}

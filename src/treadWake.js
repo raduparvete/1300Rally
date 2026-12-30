@@ -14,11 +14,18 @@ export function wakeRate(tyre,film=0){
   const pool=clamp(.65*tyre.water+.52*film+.48*wash,0,1)
   const filmFlow=clamp((tyre.wet-.13)*(.94-.28*tyre.loose),0,1)
   const flux=Math.min(1.52,filmFlow*.78+pool*(.69+.38*sliding)+.34*wash)
-  const grit=tyre.loose*(.12+.55*sliding+.14*tyre.shoulder)
+  // Snow flies white. Only the mud and gravel in it are thrown as grit.
+  const bed=tyre.snow
+  const dirt=bed?clamp(bed.mud+(bed.kind==='gravel'?.8*bed.bare:0),0,1):tyre.loose
+  // The cutting edge of the tread lifts it, and from about 40 km/h the wake
+  // also sweeps up what has just fallen on the hard surface.
+  const powder=bed?clamp((bed.loose*(1.3+1.1*sliding)+bed.packed*(.14+.9*sliding)+.1*bed.slush)*
+    (.6+clamp(bed.depth*9,0,.75))+.26*(bed.loose+bed.packed)*clamp((speed-7)/15,0,1),0,1.6):0
+  const grit=dirt*(.12+.55*sliding+.14*tyre.shoulder)
   const rate=touch*clamp((speed-1.6)/14,0,1)*clamp(speed,2,34)
   const drops=rate*(121+107*pool+41*wash)*flux
-  const solids=rate*37*grit
-  return {drops,solids,pool,speed,touch,sliding,flux,wash}
+  const solids=rate*37*grit,clods=rate*31*powder
+  return {drops,solids,clods,powder,pool,speed,touch,sliding,flux,wash}
 }
 
 // One instanced draw. Each drop has an initial position, time and velocity.
@@ -27,7 +34,7 @@ export function wakeRate(tyre,film=0){
 const vertexShader=/*glsl*/`
   uniform float seconds,shutter;
   uniform vec2 pixels;
-  uniform vec3 drift,source;
+  uniform vec3 drift,source,powder;
   attribute vec4 origin;
   attribute vec4 impulse;
   attribute vec4 finish;
@@ -44,8 +51,8 @@ const vertexShader=/*glsl*/`
     if(age<0.||age>=life){
       gl_Position=vec4(0.,0.,2.,1.);return;
     }
-    bool stone=finish.x<0.;
-    float drag=stone?.64:1.75+2.2*finish.y;
+    bool stone=finish.x<0.,snow=finish.y>1.5;
+    float drag=snow?2.35:stone?.64:1.75+2.2*finish.y;
     float width=abs(finish.x);
     vec3 now=flight(age,drag);
     vec4 p=modelViewMatrix*vec4(now,1.);
@@ -71,7 +78,9 @@ const vertexShader=/*glsl*/`
     float intensity=finish.z*(1.-smoothstep(.31,1.,age/life));
     intensity*=smoothstep(.63,2.1,depth)*(1.-smoothstep(27.,43.,depth));
     intensity*=clamp(projected*1.04,.21,1.);
-    if(stone){
+    if(snow){
+      tint=vec4(powder*(.86+.3*(finish.y-2.)),intensity);
+    }else if(stone){
       tint=vec4(mix(vec3(.038,.027,.02),vec3(.17,.115,.073),finish.y),intensity);
     }else{
       vec3 eye=normalize(cameraPosition-now);
@@ -122,7 +131,8 @@ export class TreadWake{
     this.impulse=buffer('impulse')
     this.finish=buffer('finish')
     this.uniforms={pixels:{value:new T.Vector2()},seconds:{value:0},shutter:{value:.0128},
-      drift:{value:new V()},resolved:{value:null},manualDepth:{value:false},source:{value:new V(0,1,0)}}
+      drift:{value:new V()},resolved:{value:null},manualDepth:{value:false},source:{value:new V(0,1,0)},
+      powder:{value:new T.Color(0xc3cfe2)}}
     const m=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:this.uniforms,
       transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
     this.mesh=new T.Mesh(mesh,m)
@@ -132,7 +142,7 @@ export class TreadWake{
     this.clear()
   }
   clear(){
-    this.clock=this.written=0
+    this.clock=this.written=this.broken=0
     this.random=random(504711)
     this.mesh.geometry.instanceCount=0
     this.quota.fill(0)
@@ -142,7 +152,8 @@ export class TreadWake{
   }
   emit(car,v,index,flow,frac,dt){
     const t=v.tyres[index],r=this.random
-    const stone=r()*(flow.drops+flow.solids)<flow.solids
+    const kind=r()*(flow.drops+flow.solids+flow.clods),clod=kind<flow.clods
+    const stone=clod||kind<flow.clods+flow.solids
     const q=this.written++%batch
     const sign=Math.sign(t.speed||t.vx||1)
     const s=t.sin||0,c=t.cos??1
@@ -162,11 +173,26 @@ export class TreadWake{
     const force=this.vector.set(v.v*.56+fan*c-s*chase,rise,-v.u+fan*s+c*chase)
     force.applyQuaternion(car.quaternion)
     const life=clamp(.19*rise+.037,.081,.485)*(.77+.27*r())
-    const scale=stone?-(.006+.012*r()):.0016+.0047*r()**2
+    const scale=clod?-(.005+.022*r()**2):stone?-(.006+.012*r()):.0016+.0047*r()**2
     const strength=stone?.51+.33*r():(.21+.4*r())*(.76+.34*flow.pool+.09*flow.wash)
     this.origin.setXYZW(q,pt.x,pt.y,pt.z,this.clock-dt*(1-frac))
     this.impulse.setXYZW(q,force.x,force.y,force.z,life)
-    this.finish.setXYZW(q,scale,r(),strength,r())
+    this.finish.setXYZW(q,scale,r()+(clod?2:0),strength,r())
+  }
+  // Lumps of old, hard snow break out of a bank that the nose runs into.
+  burst(car,v,dt,fraction){
+    const r=this.random,side=v.ploughSide||1,speed=Math.hypot(v.u,v.v)
+    this.broken+=dt*fraction*1700*v.plough*clamp(speed/9,0,1)
+    for(;this.broken>=1;this.broken--){
+      const q=this.written++%batch,frac=r()
+      this.point.set(side*(.92-1.7*r()**1.7),.16+.44*r(),-(1.86+.3*r())).applyQuaternion(car.quaternion)
+        .addScaledVector(car.position,frac).addScaledVector(this.previous,1-frac)
+      this.vector.set(v.v*.6+side*(.2+3.4*r()**1.5),(.9+4.6*r()**1.4)*clamp(speed/12,.35,1.3),-v.u*(.42+.72*r()))
+        .applyQuaternion(car.quaternion)
+      this.origin.setXYZW(q,this.point.x,this.point.y,this.point.z,this.clock-dt*(1-frac))
+      this.impulse.setXYZW(q,this.vector.x,this.vector.y,this.vector.z,.5+.55*r())
+      this.finish.setXYZW(q,-(.008+.05*r()**3.4),2+r(),.62+.38*r(),r())
+    }
   }
   update(car,v,dt,camera,width,height,source,post,quality){
     const u=this.uniforms
@@ -189,13 +215,14 @@ export class TreadWake{
       u.drift.value.subVectors(camera.position,this.eye).multiplyScalar(1/dt).clampLength(0,55)
       for(let j=0;j<4;j++){
         const flow=wakeRate(v.tyres[j],v.film?.water[j])
-        const n=(flow.drops+flow.solids)*dt*fraction
+        const n=(flow.drops+flow.solids+flow.clods)*dt*fraction
         if(!n)continue
         const carry=this.quota[j],total=carry+n
         const count=Math.floor(total)
         this.quota[j]=total-count
         for(let i=1;i<=count;i++)this.emit(car,v,j,flow,(i-carry)/n,dt)
       }
+      if(v.plough>.06)this.burst(car,v,dt,fraction)
     }
     if(this.written>start){
       const offset=start%batch,n=this.written-start

@@ -12,10 +12,12 @@ export function labelPanes(geometry,sheets,estate){
   let base=0
   for(const sheet of sheets){
     const {position,normal}=sheet.attributes
-    const [u,v]=sheet.userData.grid
-    const i=Math.floor(v/2)*u+Math.floor(u/2)
-    const z=position.getZ(i),left=position.getX(i)<0
-    const screen=Math.abs(normal.getX(i))<.66
+    // A pane cut to its outline has no middle row. Its average serves as well.
+    const [u,v]=sheet.userData.grid||[]
+    const i=u&&Math.floor(v/2)*u+Math.floor(u/2)
+    const mean=(attr,k)=>{let sum=0;for(let j=k;j<attr.array.length;j+=3)sum+=attr.array[j];return sum/attr.count}
+    const z=u?position.getZ(i):mean(position,2),left=(u?position.getX(i):mean(position,0))<0
+    const screen=Math.abs(u?normal.getX(i):mean(normal,0))<.66
     const code=screen?(z>0?5:0):estate&&z>1.11?(left?6:7):(left?1:3)+(z>.29?1:0)
     slots.array.fill(code,base,base+position.count)
     base+=position.count

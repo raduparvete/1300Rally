@@ -18,6 +18,10 @@ export class RoadContacts{
     this.air=[0,0]
     this.screenLoad=0
     this.screenAt=-1
+    this.bankAt=-1
+    this.bankFrom=-1
+    this.bankPeak=0
+    this.bankLoad=0
   }
   fork(){
     const log=Object.assign(Object.create(RoadContacts.prototype),this)
@@ -101,7 +105,23 @@ export class RoadContacts{
     t.gritRun=0
     this.archAt[k]=at
   }
+  // Each fresh bite into a snow bank, logged at its peak a moment after the
+  // bumper goes in. The load then follows the snow, so brushing along the
+  // bank stays one long sound until the car suddenly digs deeper.
+  bank(v,dt){
+    const force=v.plough||0,at=v.elapsed
+    if(this.bankFrom<0&&force>this.bankLoad+.12&&at-this.bankAt>.34)this.bankFrom=at
+    if(this.bankFrom>=0){
+      this.bankPeak=Math.max(this.bankPeak,force)
+      if(at-this.bankFrom<.05)return
+      this.add(at,'bank',v.ploughSide,v.u>=0,this.bankPeak,'snow')
+      this.bankLoad=this.bankPeak
+      this.bankAt=at;this.bankFrom=-1;this.bankPeak=0
+    }
+    this.bankLoad+=(force-this.bankLoad)*(1-Math.exp(-4.4*dt))
+  }
   step(v,dt){
+    if(v.track.winter)this.bank(v,dt)
     this.land(v,0,dt)
     this.land(v,1,dt)
     for(let i=0;i<4;i++)this.wheel(v,v.tyres[i],i,dt)

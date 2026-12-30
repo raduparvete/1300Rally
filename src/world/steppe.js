@@ -71,13 +71,13 @@ const color=/*glsl*/`
 `
 
 export function shadeSteppe(mat,w){
-  mat.map=w.texture('/ground/withered_grass_diff.webp')
-  mat.normalMap=w.texture('/ground/withered_grass_nor_gl.webp',true)
+  mat.map=w.texture('/ground/withered_grass_diff.ktx2')
+  mat.normalMap=w.texture('/ground/withered_grass_nor_gl.ktx2',true)
   mat.normalScale.set(.66,.66)
   const uniforms={
-    bleached:{value:w.texture('/ground/grass_ground_diff.webp')},
-    soilDetail:{value:w.texture('/ground/grass_path_3_diff.webp')},
-    soilN:{value:w.texture('/ground/grass_path_3_nor_gl.webp',true)},
+    bleached:{value:w.texture('/ground/grass_ground_diff.ktx2')},
+    soilDetail:{value:w.texture('/ground/grass_path_3_diff.ktx2')},
+    soilN:{value:w.texture('/ground/grass_path_3_nor_gl.ktx2',true)},
     heathNoise:{value:weatherField(w)},localLand:{value:coverTexture(w)},
     seaLevel:{value:w.waterLevel}
   }

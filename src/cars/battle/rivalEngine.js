@@ -147,6 +147,8 @@ function compartment(b,m,p,d,core,end){
   const sill=core.z+end*(rear?.073:.059),rise=core.y-.565
   const width=z=>p?(rear?p.boot[0]:p.bonnet[0]):deckSeam(z)
   const top=(x,z)=>p?p.top(z,x):panelY(x,z)
+  // The Logan's lamps reach far back beside the radiator.
+  const bow=p?.logan?.27:0,at=(t,x)=>mix(cowl,sill,t)+bow*x*x*t
   const floor=t=>.334+rise+.061*t**4
   const wall=[[.258,.334],[.301,.473],[.335,.563],[.377,.608],[.417,.661],[.439,.704],[.54,.746],[.576,.777]]
   for(const s of sides){
@@ -163,20 +165,20 @@ function compartment(b,m,p,d,core,end){
       return Math.min(top(x,z)-.039,Math.max(floor(t),h+rise+lift,tub*smooth((x-.394)/.045)))
     }
     b.grid(m.body,wall,9,([x,h],t)=>{
-      const z=mix(cowl,sill,t)
+      const z=at(t,x)
       return [s*x,height(x,h,t,z),z]
     })
     b.grid(m.body,[0,.72,.84,1],9,(u,t)=>{
-      const z=mix(cowl,sill,t),[x,h]=lip(z)
+      const z=at(t,mix(.576,width(sill),u)),[x,h]=lip(z)
       return [mix(.576*s,x+s*.037,u),mix(height(.576,.777,t,z),h,Math.min(1,u/.72)),z]
     })
-    b.line(m.rubber,seq(9,cowl,sill).map(lip),.008)
+    b.line(m.rubber,seq(9,cowl,at(1,width(sill))).map(lip),.008)
     for(const t of [.4,.67,.91]){
-      const z=mix(cowl,sill,t)
+      const z=at(t,width(sill))
       b.cyl(m.trim,[s*(width(z)-.014),top(width(z),z)-.03,z],.012,.011,'y',6)
     }
     b.line(m.rubber,seq(7,.09,.925).map(t=>{
-      const z=mix(cowl,sill,t)
+      const z=at(t,.542)
       return [s*.542,height(.54,.746,t,z)+.011,z]
     }),.009)
     const x=.443*s,z=rear?1.262:-d.wheelbase*.5
@@ -205,9 +207,9 @@ function compartment(b,m,p,d,core,end){
       // the triangular space immediately behind the master cylinder.
       const kick=p?.pickup&&!far?smooth((Math.abs(x)-.328)/.118):smooth((Math.abs(x)-.245)/.159)
       const low=mix(base,shoulder,kick)
-      return [x,mix(low,cap,t),z+(far?-.018:.011)*end*x*x]
+      return [x,mix(low,cap,t),z+(far?-.018:.011)*end*x*x+(far?bow*x*x:0)]
     })
-    b.line(m.body,seq(10,-width(z),width(z)).map(x=>[x,top(x,z)-.038,z]),.015)
+    b.line(m.body,seq(10,-width(z),width(z)).map(x=>{const k=far?z+bow*x*x:z;return [x,top(x,k)-.038,k]}),.015)
   }
   // Small features under the shoulders must sit below the lid even on
   // the Sport's lower deck, before any impact displacement is applied.

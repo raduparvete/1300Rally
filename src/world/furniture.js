@@ -1,15 +1,25 @@
+import {whole} from '../steps.js'
 import {tagged,bindParts} from './propMotion.js'
 import {waterLayer} from './wetMirror.js';
 import {timingGates} from './timingGate.js'
 import * as T from 'three';
 import {valleySide} from '../edges.js';
-import {makeBarriers} from './barriers.js';
+import {barrierSteps} from './barriers.js';
+import {noVerge} from '../surface.js';
 import {receiveLamps} from './lamps.js';
 import { canvas, geometry, point } from './core.js';
+import {climbFurniture} from './climb/signs.js'
 
 const red='#ca291c', blue='#164e88', white='#f5f2e3',ink='#141c22';
 const altitudeTiles=[14,15,2];
 
+export function arrowPlate(c,left){
+  c.fillStyle=white;c.fillRect(0,0,512,256);c.fillStyle=red;
+  if(left)c.transform(-1,0,0,1,512,0);
+  c.beginPath();c.moveTo(64,0);c.lineTo(260,0);c.lineTo(454,128);
+  c.lineTo(260,256);c.lineTo(64,256);c.lineTo(260,128);c.fill();
+  c.lineWidth=7;c.strokeStyle='#36372e';c.strokeRect(4,4,504,248);
+}
 function signTexture(track) {
   function text(c,t,x,y,size,fill=ink) {
     c.font='900 '+size+'px Arial, sans-serif';
@@ -22,17 +32,10 @@ function signTexture(track) {
       ctx.fillStyle=bg;ctx.fillRect(0,0,512,256);draw(ctx);ctx.restore();
     }
     for(let i=0;i<2;i++){
-      plate(i,white,c=>{
-        c.fillStyle=red;
-        if(i)c.transform(-1,0,0,1,512,0);
-        c.beginPath();c.moveTo(64,0);c.lineTo(260,0);c.lineTo(454,128);
-        c.lineTo(260,256);c.lineTo(64,256);c.lineTo(260,128);c.fill();
-        c.lineWidth=7;c.strokeStyle='#36372e';c.strokeRect(4,4,504,248);
-      });
-
+      plate(i,white,c=>arrowPlate(c,i));
       plate(4+i,white,c=>{
         c.strokeStyle=ink;c.lineWidth=10;c.strokeRect(9,9,494,238);
-        const signs=track.id==='bicaz'?['Lacu Roșu','Bicaz-Chei']:track.id==='dobrogea'?['Tulcea','Agighiol']:['Mărișel','Măguri'];
+        const signs=track.id==='bicaz'?['Lacu Roșu','Bicaz-Chei']:track.id==='dobrogea'?['Tulcea','Agighiol']:track.dam?['Baraj Vidraru','Cumpăna']:['Mărișel','Măguri'];
         text(c,signs[i],256,140,Math.min(100,840/signs[i].length));
       });
       plate(6+i,blue,c=>{
@@ -53,6 +56,18 @@ function signTexture(track) {
       c.beginPath();c.arc(128,128,114,0,Math.PI*2);c.fill();c.stroke();
       text(c,'40',128,139,125);
     });
+    for(const [i,{from,to}] of (track.tunnels||[]).entries())plate(10+i,blue,c=>{
+      c.strokeStyle=white;c.lineWidth=7;c.strokeRect(10,10,492,236);
+      text(c,'DN7C',256,47,46,white);
+      text(c,'Tunel',256,124,84,white);
+      text(c,'Lungime '+(to-from)+' m',256,206,47,white);
+    });
+    if(track.dam)plate(3,blue,c=>{
+      c.strokeStyle=white;c.lineWidth=7;c.strokeRect(10,10,492,236);
+      text(c,'Barajul Vidraru',256,66,60,white);
+      text(c,'Înălțime 166 m',256,141,46,white);
+      text(c,'Coronament 305 m',256,198,46,white);
+    });
     if(track.id==='bicaz')plate(10,blue,c=>{
       c.strokeStyle=white;c.lineWidth=7;c.strokeRect(10,10,492,236);
       text(c,'Tunel',256,47,51,white);
@@ -66,6 +81,38 @@ function signTexture(track) {
       c.save();c.scale(2.4,1);text(c,pass?'67C':'7C',107,44,68,white);
       text(c,(pass?1600:1800)+i*50,107,147,83);text(c,'m',107,220,53);c.restore();
     });
+    if(track.dam){
+      // Two direction arrows share a tile. The board below them is covered in
+      // travellers' stickers, none of them of a real brand.
+      plate(2,'transparent',c=>{
+        c.clearRect(0,0,512,256)
+        for(const [y,name,far,road] of [[0,'Bâlea Lac','55',true],[128,'Cumpăna','35',false]]){
+          const x=road?4:92
+          c.beginPath();c.moveTo(x,y+6);c.lineTo(462,y+6);c.lineTo(508,y+64);c.lineTo(462,y+122);c.lineTo(x,y+122);c.closePath()
+          c.fillStyle=blue;c.fill()
+          c.strokeStyle=white;c.lineWidth=5;c.beginPath();c.moveTo(x+8,y+14);c.lineTo(457,y+14);c.lineTo(497,y+64);c.lineTo(457,y+114);c.lineTo(x+8,y+114);c.closePath();c.stroke()
+          c.font='700 58px Arial, sans-serif';c.textBaseline='middle';c.fillStyle=white
+          c.textAlign='left';c.fillText(name,road?106:112,y+68,245);c.textAlign='right';c.fillText(far,448,y+68)
+          if(road){
+            c.fillStyle='#8e2a22';c.strokeStyle=white;c.lineWidth=4
+            c.beginPath();c.moveTo(24,y+34);c.lineTo(52,y+28);c.lineTo(80,y+34);c.lineTo(82,y+68);c.lineTo(52,y+98);c.lineTo(22,y+68);c.closePath();c.fill();c.stroke()
+            c.font='700 32px Arial, sans-serif';c.textAlign='center';c.fillStyle=white;c.fillText('7C',52,y+62)
+          }
+        }
+      })
+      plate(7,'#dcd8cc',c=>{
+        let seed=77
+        const r=()=>(seed=seed*16807%2147483647)/2147483647
+        for(let i=0;i<120;i++){
+          const x=8+496*r(),y=6+244*r(),a=16+20*r(),b=a*(.6+.6*r())
+          c.save();c.translate(x,y);c.rotate((r()-.5)*.9)
+          c.fillStyle=['#1d1f22','#b8302a','#e9e4d2','#23507a','#d6a92c','#3d6f45','#7b7f82','#e6e6e2'][Math.floor(r()*8)]
+          c.beginPath();r()<.45?c.arc(0,0,a*.6,0,7):c.rect(-a*.7,-b*.5,a*1.4,b);c.fill()
+          c.fillStyle=r()<.5?'#f1ede0':'#22262a';c.fillRect(-a*.4,-b*.12,a*.8,b*.2)
+          c.restore()
+        }
+      })
+    }
     for(let i=0;i<2;i++)plate(12+i,white,c=>{
       c.fillStyle=red;c.fillRect(0,0,512,75);
       c.save();c.scale(2,1);text(c,'SECTOR',128,43,50,white);
@@ -74,7 +121,8 @@ function signTexture(track) {
   },false);
 }
 
-function plates(w){
+// A tile is one of 16, or [left, bottom, width, height] in the texture.
+export function plates(w,paint=signTexture){
   w.sightLines=[];
   const pos=[],idx=[],uv=[],signs={};
   let pole;
@@ -100,18 +148,18 @@ function plates(w){
         w.details.box(point(p,d,lift+height*.36*sign,r-.004),.015,.015,.013,p.heading,0x999c99);
       }
     }
-    const a=tile%4,b=3-Math.floor(tile/4),k=pos.length/3;
+    const [a,b,across,up]=Array.isArray(tile)?tile.map(v=>v*4):[tile%4,3-Math.floor(tile/4),1,1],k=pos.length/3;
     for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]]){
       const u=(x-.5)*width;
       pos.push(c.x+u*Math.cos(p.heading),c.y+(y-.5)*height,c.z+u*Math.sin(p.heading));
-      uv.push((a+.009+.982*x)*.25,(b+.016+.968*y)*.25);
+      uv.push((a+(.009+.982*x)*across)*.25,(b+(.016+.968*y)*up)*.25);
     }
     idx.push(k,k+1,k+2,k,k+2,k+3);
     tagged(signs,w.details.active,k*3,pos.length);
     w.details.active=null;
   }
   function finish(){
-    const tex=globalThis.document?.createElement?signTexture(w.track):null;
+    const tex=globalThis.document?.createElement?paint(w.track):null;
     const mat=new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,alphaTest:.49});
     mat.onBeforeCompile=shader=>receiveLamps(shader,w,1.9);
     const mesh=new T.Mesh(geometry(pos,idx,null,uv),mat);
@@ -124,16 +172,31 @@ function plates(w){
   return {put,finish};
 }
 
-export function makeFurniture(w) {
+// The direction sign at the end of the dam stands against the parapet, so it
+// is out of reach of a car that slides along it.
+function directions(w,sign){
+  const base=w.track.sample(2952),at=point(base,-4.27,.15),m=w.details;
+  const eye=w.track.sample(2925),heading=Math.atan2(at.x-eye.x,eye.z-at.z)-.5;
+  const p={...at,x:at.x,y:at.y,z:at.z,heading,bank:0,slope:0,curvature:0};
+  sign.put(p,0,2.86,2.3,1.15,2,false);
+  sign.put(p,.12,2.05,1.9,.42,[.75,.5,.25,.125],false);
+  for(const d of [-.42,.62])m.box(point(p,d,1.68,.05),.07,3.4,.05,heading,0x9a9d9a);
+}
+
+export const makeFurniture=whole(furnitureSteps);
+export function* furnitureSteps(w) {
   const {track,forest,alpine,details:m}=w;
+  if(track.hillclimb)return yield* climbFurniture(w)
   const half=track.width/2;
   const sign=plates(w);
-  timingGates(w);
+  yield* timingGates(w);
+  yield;
   for(let i=0;i<track.splits.length;i++){
     const p=track.sample(track.splits[i]);
     sign.put(p,half+1.04,1.44,.65,.82,12+i);
   }
-  makeBarriers(w);
+  yield* barrierSteps(w);
+  yield;
   if(alpine||w.pass){
     sign.put(track.sample(48),half+1.5,2.04,2.3,.77,6);
     if(w.pass)sign.put(track.sample(-55),half+1.54,1.92,1.86,.75,7);
@@ -172,6 +235,15 @@ export function makeFurniture(w) {
     sign.put(track.sample(278),half+1.53,1.87,2.03,1.32,10);
     sign.put(track.sample(300),half+1.05,1.65,.85,.85,9);
     sign.put(track.sample(2976),half+1.67,1.91,2.6,.89,5);
+  } else if(track.dam){
+    sign.put(track.sample(58),half+1.77,1.91,2.6,.89,4);
+    for(const [i,{from}] of track.tunnels.entries()){
+      sign.put(track.sample(from-46),half+1.86,1.96,2.03,1.12,10+i);
+      sign.put(track.sample(from-24),half+1.2,1.65,.85,.85,9);
+    }
+    sign.put(track.sample(2452),half+1.86,1.96,2.3,1.27,3);
+    sign.put(track.sample(3204),half+1.67,1.91,2.6,.89,5);
+    directions(w,sign);
   } else if(forest){
     sign.put(track.sample(53),half+1.5,1.71,2.3,.77,7);
   } else {
@@ -184,6 +256,7 @@ export function makeFurniture(w) {
     if(track.falls&&Math.abs(s-track.falls)<13)continue;
     if(track.gallery&&s>track.gallery[0]-1&&s<track.gallery[1]+1)continue;
     if(track.bridge&&s>track.bridge[0]-6&&s<track.bridge[1]+6)continue;
+    if(noVerge(track,s,3))continue;
     const p=track.sample(s);
     for(const side of alpine?[-valleySide(s)]:[-1,1]){
       const d=(half+(forest?1.07:.89))*side;

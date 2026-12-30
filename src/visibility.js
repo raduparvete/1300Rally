@@ -2,14 +2,15 @@
 // headlining are opaque and render later. Include guard pixels for the
 // moving head, wiper optics, off-axis mirrors and the post-process filters.
 // For very wide displays either side door can reach the bottom corner.
-export function windscreenBand(shoulder,aspect,look=0){
+// The Logan's side windows reach further down than those of the older cars.
+export function windscreenBand(shoulder,aspect,look=0,tall=false){
   if(!Number.isFinite(aspect)||aspect>2.12||aspect<.65)return null
   if(shoulder){
-    const lower=Math.min(.325,.6-.153*aspect)
+    const lower=Math.min(.325,.6-(tall?.17:.153)*aspect)
     const upper=aspect<=1.84?.887:Math.min(1,.887+.52*(aspect-1.84))
     return [lower,upper]
   }
-  const lower=Math.max(0,Math.min(.24,.493-.186*aspect+look*.33))
+  const lower=Math.max(0,Math.min(.24,tall?.545-.405*aspect+look*.75:.493-.186*aspect+look*.33))
   return lower>.03?[lower,1]:null
 }
 

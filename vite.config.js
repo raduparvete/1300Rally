@@ -1,6 +1,7 @@
 import {defineConfig} from 'vite'
 import {createHash} from 'node:crypto'
 import {notices} from './scripts/notices.mjs'
+import {plainBasisPlugin} from './scripts/plainBasis.mjs'
 
 export default defineConfig({
   base:'./',
@@ -11,7 +12,7 @@ export default defineConfig({
     modulePreload:false,
     rollupOptions:{output:{inlineDynamicImports:true,entryFileNames:'rally.js'}}
   },
-  plugins:[{
+  plugins:[plainBasisPlugin(),{
     name:'rally-notices',
     apply:'build',
     // The custom domain can impose a browser TTL on .js files. Keep

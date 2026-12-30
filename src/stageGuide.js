@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 // The countdown and the full Controls page share the same bindings.
 // Each action lists its primary keyboard key(s), then the standard pad.
 const keys={
@@ -6,6 +7,9 @@ const keys={
   recover:['Backspace','Y'],restart:['R','View'],pause:['Esc','Menu']
 }
 const arrows={gas:'↑',brake:'↓',steer:['←','→']}
+// Keys carry the names that are printed on them. The sticks have none.
+const sticks=new Set(['Left stick','Right stick down','Left stick press','D-pad up','Right stick press'])
+export const keyName=key=>sticks.has(key)?tr(key):key
 export const controlRows=[
   ['Accelerate',keys.gas[0]+' / '+arrows.gas,keys.gas[1]],
   ['Brake · Hold for reverse in auto',keys.brake[0]+' / '+arrows.brake,keys.brake[1]],
@@ -20,19 +24,19 @@ export const controlRows=[
   ['Pause',...keys.pause],['Sound / Fullscreen','M / F','—']
 ]
 
-const navigation=[['camera','Camera'],['restart','Restart stage'],['recover','Recover <b>+5 s</b>'],['pause','Pause']]
-const battleNav=[['camera','Camera'],['restart','Restart battle'],['recover','Recover <b>2 s</b>'],['pause','Pause']]
+const navigation=[['camera','Camera'],['restart','Restart stage'],['recover','Recover','+5 s'],['pause','Pause']]
+const battleNav=[['camera','Camera'],['restart','Restart battle'],['recover','Recover','2 s'],['pause','Pause']]
 const driving=[['gas','Accelerate'],['brake','Brake'],['steer','Steer'],['hand','Handbrake']]
 const manual=[...driving,['shift','Shift']]
 
 export function guideMarkup(device,gears,battle=false){
   const gamepad=device==='pad'
-  function hint([action,label]){
+  function hint([action,label,time]){
     const [keyboard,pad]=keys[action]
     const binding=gamepad?pad:device==='arrows'?(arrows[action]??keyboard):keyboard
     const buttons=Array.isArray(binding)?binding:[binding]
-    const caps=buttons.map(key=>`<kbd${gamepad&&key.length===1?' class="padFace"':''}>${key}</kbd>`).join('')
-    return `<span>${caps}<span>${label}</span></span>`
+    const caps=buttons.map(key=>`<kbd${gamepad&&key.length===1?' class="padFace"':''}>${keyName(key)}</kbd>`).join('')
+    return `<span>${caps}<span>${tr(label)}${time?` <b>${time}</b>`:''}</span></span>`
   }
   return `<div>${(battle?battleNav:navigation).map(hint).join('')}</div>
     <div>${(gears==='manual'?manual:driving).map(hint).join('')}</div>`

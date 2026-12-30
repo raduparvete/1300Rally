@@ -7,6 +7,7 @@ const doors={
   saloon:[[-.779,.211],[.216,1.083]],
   eleven:[[-.745,.127],[.14,.819]],
   sport:[[-.706,.391]],
+  logan:[[-.834,.15],[.165,1.1]],
   pickup:[[-.905,.126]]
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
