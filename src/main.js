@@ -59,6 +59,7 @@ import {SetupBench} from './setupBench.js'
 import {treadLook} from './tyreSets.js'
 import {icon} from './icons.js'
 import {washHint,showHUD,drawHUD,feedback} from './hud.js'
+import {toggleBeacon} from './beacon.js'
 
 const $=id=>document.getElementById(id)
 textScale()
@@ -565,7 +566,7 @@ const falling=track=>track?.winter?'snow':raceWeather(track,settings.dynamic).ra
 async function load(garage=false){
   const track=garage?null:stages[stageIndex]
   loadingPage(menus.loadingScreen(track,stageIndex,car),car,track?falling(track):'')
-  const sound=Promise.all([audio.load(track??{id:'workshop'}),garage?radio.drop():radio.load()])
+  const sound=Promise.all([audio.load(track??{id:'workshop'},car.sound),garage?radio.drop():radio.load()])
   await tick();await tick()
   let phase
   try{
@@ -1260,6 +1261,11 @@ function key(code){
     if(code==='KeyL'){
       vehicle.lights=!vehicle.lights
       feedback(tr('Lamps')+' · '+tr(vehicle.lights?'On':'Off'),1.1)
+    }
+    // Only the patrol car has them. Elsewhere the key stays silent.
+    if(code==='KeyN'||code==='ArrowDown'&&controls.device==='pad'){
+      const on=toggleBeacon(vehicle)
+      if(on!==null)feedback(tr('Beacon and siren')+' · '+tr(on?'On':'Off'),1.1)
     }
     if(code==='KeyH')$('hud').classList.toggle('quiet')
     if(code==='KeyB'&&!battle){

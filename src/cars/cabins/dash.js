@@ -4,7 +4,9 @@ import {column,dashboard,fitWheel,steering} from '../dacia1300/cabFittings.js'
 import {makeInstruments} from '../dacia1300/cabDials.js'
 import {driverStation} from '../coachworks/dashboard.js'
 import {maxiDash} from '../wild/maxi/dash.js'
+import {radioSet} from '../militie/radio.js'
 import {tripComputer} from '../raid/cabin.js'
+import {lateMaterials,lateStation} from '../cn4/cabin.js'
 import {dye,transfer,weave} from './weave.js'
 import {columnCowl} from './cowl.js'
 import {batch,seq,tau} from '../dacia1300/extSurface.js'
@@ -36,12 +38,14 @@ function veneer(){
 // The driver's view is stretched in depth to suit its lens. The dash keeps
 // its own size here and stands against the base of the real windscreen.
 const width=.335,reach=.885
-export function dashboardFrom(b,sheet,{family,raid,maxi,lup,works,gordini},base,narrow=1){
+export function dashboardFrom(b,sheet,{family,raid,maxi,lup,works,gordini,militie,cn4},base,narrow=1){
   const m=finishes(),fixed=new T.Group(),live=new T.Group()
-  const set=maxi?maxiDash(fixed,live,m,maxi):family?driverStation(fixed,live,m,family,raid):
+  if(cn4)lateMaterials(m)
+  const set=maxi?maxiDash(fixed,live,m,maxi):cn4?lateStation(fixed,live,m):family?driverStation(fixed,live,m,family,raid):
     (dashboard(fixed,m,false),makeInstruments(fixed,live,m,column,-.252,-.769,-.285,works,gordini,lup))
   set(0,0,0,0,0,0,false,false,31,{})
   if(maxi)tripComputer(fixed,m)({})
+  if(militie)radioSet(fixed,m)
   const [,y,z]=base(0),corner=base(1)
   const place=new T.Matrix4().makeTranslation(0,y+.155,z+1.059)
     .scale(new T.Vector3(reach*narrow,1,1)).multiply(new T.Matrix4().makeTranslation(-width,0,0))
@@ -57,14 +61,15 @@ export function dashboardFrom(b,sheet,{family,raid,maxi,lup,works,gordini},base,
 
 // Stalks and ignition lock stay with the column while the rim turns. The
 // bare shaft runs on from the cowl to the wall in front of the pedals.
-export function columnFrom(b,sheet,family,raid,centre,tilt,gap,wall){
-  const root=new T.Group(),fixed=new T.Group()
-  const {wheel}=steering(root,fixed,finishes(),family,raid,false)
+export function columnFrom(b,sheet,family,raid,centre,tilt,gap,wall,late){
+  const root=new T.Group(),fixed=new T.Group(),m=finishes()
+  if(late)lateMaterials(m)
+  const {wheel}=steering(root,fixed,m,family,raid,false,late)
   root.updateMatrixWorld(true)
   const place=new T.Matrix4().makeRotationX(tilt).setPosition(centre)
   transfer(b,sheet,fixed,place.clone().multiply(wheel.matrixWorld.clone().invert()))
   const point=new T.Vector3(),at=p=>point.set(...p).applyMatrix4(place).toArray()
-  const depth=gap/Math.cos(tilt),{rows,ring,seam,screws}=columnCowl(family,depth)
+  const depth=gap/Math.cos(tilt),{rows,ring,seam,screws}=columnCowl(late?'sport':family,depth)
   const plastic=dye(0x1c1c1e,.44,.04),joint=dye(0x09090a,.8)
   b.grid(plastic,seq(32,0,tau),rows,(a,row)=>at(ring(row,a)))
   for(const a of [0,Math.PI])b.line(joint,seam(a).map(at),.0017,4,18)
@@ -74,15 +79,15 @@ export function columnFrom(b,sheet,family,raid,centre,tilt,gap,wall){
 }
 
 const rims=new Map()
-export function wheelGeometry(family,raid){
-  const key=(family||'saloon')+!!raid
+export function wheelGeometry(family,raid,late){
+  const key=(family||(late?'cn4':'saloon'))+!!raid
   if(!rims.has(key)){
     const wheel=new T.Group(),b=batch('Steering rim',0,true)
-    fitWheel(wheel,finishes(),family,raid)
+    fitWheel(wheel,finishes(),family,raid,late)
     transfer(b,null,wheel,new T.Matrix4())
     // The printed shield becomes blue enamel with a pale chief.
     const face=raid?.0302:family==='sport'?.0272:family==='eleven'?.0272:.0262
-    if(family!=='pickup'||raid){
+    if(!late&&(family!=='pickup'||raid)){
       b.cyl(dye(0x174d65,.22,.1),[0,0,face],.0135,.0008,'z',20)
       b.box(dye(0xdedfca,.3,.1),[0,.0056,face+.0005],[.0172,.0048,.0006])
     }

@@ -1,6 +1,6 @@
 # 1300Rally
 
-Choose from fourteen Dacias and 40 liveries. Drive a time trial, run all eight rally stages over 28.44 km, climb two mountains in **Hillclimb**, or race five AI drivers in **Rally Battle**. Four of the cars are wild one-offs for the stages. The other ten each have an extra reinforced Battle version, which can also run on every stage. The menus are in English and Romanian. The routes through Bâlea, Păltiniș, Mărișel, Cheile Bicazului, Dobrogea and Transalpina are original courses inspired by Romanian roads. The winter stage in Sighișoara follows the town's real streets, and the Vidraru stage follows the real road over the dam. The two hillclimbs follow the real roads to Coștila and Poiana Brașov. The stages use visual pace notes. Settings and best times are stored locally when the browser permits storage.
+Choose from fifteen Dacias and 45 liveries. Drive a time trial, run all eight rally stages over 28.44 km, climb two mountains in **Hillclimb**, or race five AI drivers in **Rally Battle**. Four of the cars are wild one-offs for the stages, and the 1310 CN4 stays out of the race as well. The other ten each have an extra reinforced Battle version, which can also run on every stage. The menus are in English and Romanian. The routes through Bâlea, Păltiniș, Mărișel, Cheile Bicazului, Dobrogea and Transalpina are original courses inspired by Romanian roads. The winter stage in Sighișoara follows the town's real streets, and the Vidraru stage follows the real road over the dam. The two hillclimbs follow the real roads to Coștila and Poiana Brașov. The stages use visual pace notes. Settings and best times are stored locally when the browser permits storage.
 
 ## Play on your computer
 
@@ -47,6 +47,7 @@ Each countdown highlights the camera, restart and road recovery keys in gold. Th
 | Cycle automatic, fast and off for the wipers | V |
 | Wash the windscreen and wipe twice | J |
 | Switch the rally lamps | L |
+| Beacon and siren, on the 1300 in Miliția livery | N |
 | Recover with a five-second penalty | Backspace |
 | Restart stage | R |
 | Car category, then car, on the car screen | Left and right, then up and down |
@@ -65,7 +66,7 @@ Each countdown highlights the camera, restart and road recovery keys in gold. Th
 
 Hold the throttle during the countdown to bring up the revs. The clutch takes up the load on GO. A gentler start helps on wet gravel. All cars use a simulated clutch and flywheel. The R100 has a limited-slip front differential.
 
-Standard gamepads use the left stick for steering, triggers for throttle and brake, bottom face button for the handbrake and shoulder buttons for shifts. Press the left or right stick for wipers or lamps. Press D-pad up to wash the windscreen. On supported pads **Controller vibration** adjusts road chatter, tyre slip, bumps and impacts. Set it to 0% to disable it.
+Standard gamepads use the left stick for steering, triggers for throttle and brake, bottom face button for the handbrake and shoulder buttons for shifts. Press the left or right stick for wipers or lamps. Press D-pad up to wash the windscreen and D-pad down for the beacon and siren of the 1300 in Miliția livery. On supported pads **Controller vibration** adjusts road chatter, tyre slip, bumps and impacts. Set it to 0% to disable it.
 
 **Menu controls** switch to gamepad prompts when you use a controller. Use the left stick or D-pad to move, **A** to confirm and **B** to go back. In Settings use left and right to adjust values, **LB / RB** to jump sections (**Q / E** on a keyboard) and **Y** to toggle FPS. In stage selection **Y** goes back to the car, pressing the left stick switches between Arcade and Simulation and pressing the right stick opens **Setup**. There, **X** brings back the standard setup and **Y** switches dynamic weather. In Rally Battle **X** changes the camera and **Y** switches weather.
 
@@ -139,7 +140,7 @@ Power is given in HP. In Romanian the game shows CP, the metric unit in the car'
 
 ### Legacy
 
-- **1300 · 53 HP** uses the original four-speed drivetrain.
+- **1300 · 53 HP** uses the original four-speed drivetrain. Its five liveries share one set of times. Two are patrol cars of the seventies: Miliția 1974 (74) in white over navy, with two small beacons and a loudspeaker horn on a tubular rack, and Circulația 1978 (78) in white and a lighter blue, with one large beacon. They have a two-way radio under the dash and a crew in uniform and peaked caps. Press **N** for the beacon and the siren. The blue light sweeps the road, the trees and the fog, and shows most in bad weather.
 - **R100 · 100 HP** is an original 1.6-litre competition tune with a light flywheel, plate differential, close five-speed gearset, 33/8 final drive and wider tyres.
 - **Gordini · 111 HP** is a fictional Dacia conversion using the Renault 12 Gordini 807-20 road engine as its reference. [Renault's museum](https://theoriginals.renault.com/en/r12-gordini) lists 1,565 cc and 113 metric horsepower at 6,250 rpm. The [period specification](https://www.guide-autosport.com/guide/renault-12-gordini.php) gives 140 Nm at 4,500 rpm. The five-speed box uses the standard tooth counts and 34/9 final drive on [page 9 of FIA form 630](https://historicdb.fia.com/sites/default/files/car_attachment/1601036402/homologation_form_number_630_group_4.pdf#page=9). The R100 uses the alternate gears on that page. The two house builds use modelled torque between the published points, original suspension tuning and synthesized four-cylinder induction with mixed recordings.
 - **1300 Break · 53 HP** shares the 1,289 cc engine and four-speed gearbox with the saloon. The estate carries more weight aft, has firmer rear springs and more drag. Its nine entries share one set of times and ghosts, separate from the saloons.
@@ -148,10 +149,11 @@ Power is given in HP. In Romanian the game shows CP, the metric unit in the car'
 - **1304 Papuc 4×4 · 67 HP** has the 1,557 cc petrol engine, five gears, a single cab and an empty steel bed. Choose Verde forestier (02), Asistență (44) or Bucegi (52). In the garage, open **Tailgate** and press **H** to drop or close the rear panel.
 - **Logan 1.6 MPI · 86 HP** is the saloon of 2005 with front-wheel drive, five gears and a 1,598 cc engine. Choose Roșu Pasiune (05), Gri Platină (16) or Bleumarin (04). The trip computer between the dials shows the distance driven.
 - **Logan Cupa · 94 HP** is a rally car after the rules of the Dacia one-make cup. The body and engine block stay standard. The cabin has a roll cage, two bucket seats and bare metal, the suspension is firmer and the 14 × 63 final drive is shorter. Choose Mioveni (21), Mărișel (42) or Draco (07). The co-driver’s trip meter shows stage distance and speed. It records its own times and ghosts.
+- **1310 CN4 · 67 HP** is the saloon of 2001 with a 1,557 cc engine, single-point injection and five gears. Choose Roșu (01), Alb (99) or Gri metalizat (04). It has the last face of the 1310, with its own bumpers, lamps, dash and seats.
 
 ### Battle
 
-The nine Legacy cars and the 1304 R each have a reinforced version from Rally Battle, with one livery of its own. They drive every stage with the figures they have in the race, and keep their own best times, tyres and suspension there: **Scânteia** (1300, 126 HP), **Fulger** (R100, 131 HP), **Vifor** (Gordini, 132 HP), **Baricada** (Break, 134 HP), **Săgeata** (1410 Sport, 129 HP), **Viespea** (1100 S, 107 HP), **Fierar** (1304 4×4, 154 HP), **Vulcan** (1304 R, 162 HP), **Berbecul** (Logan, 144 HP) and **Zimbrul** (Logan Cupa, 147 HP).
+The first nine Legacy cars and the 1304 R each have a reinforced version from Rally Battle, with one livery of its own. They drive every stage with the figures they have in the race, and keep their own best times, tyres and suspension there: **Scânteia** (1300, 126 HP), **Fulger** (R100, 131 HP), **Vifor** (Gordini, 132 HP), **Baricada** (Break, 134 HP), **Săgeata** (1410 Sport, 129 HP), **Viespea** (1100 S, 107 HP), **Fierar** (1304 4×4, 154 HP), **Vulcan** (1304 R, 162 HP), **Berbecul** (Logan, 144 HP) and **Zimbrul** (Logan Cupa, 147 HP).
 
 ### Wild
 
@@ -168,7 +170,7 @@ The standard Papuc runs in rear drive. The game handles the front coupling for y
 
 The 1304 R drives all four wheels through limited-slip differentials at the front, centre and rear. Pulling the hydraulic handbrake disconnects the rear driveline, leaving the fronts under power. Release it to couple the axles again. The taller tyres, wider track, longer suspension travel and weight of the two spares change how it lands and how quickly it rotates.
 
-On the original 1300, press **L** or select a swatch to choose Carpathian ivory (17), Tour yellow (11) or Carmin 1970 (70). Tour yellow takes inspiration from a [1978 Tour d’Europe entry](https://piataauto.md/Stiri/2023/01/Istoria-uitata-a-raliului-Tour-de-Europe-din-1978-in-care-Dacia-1300-a-concurat-pentru-prima-data-intr-o-mare-cursa-continentala/). The Romanian rally graphics and plate are original. All three entries share the same mechanical specification and record book.
+On the original 1300, press **L** or select a swatch to choose Carpathian ivory (17), Tour yellow (11), Carmin 1970 (70), Miliția 1974 (74) or Circulația 1978 (78). Tour yellow takes inspiration from a [1978 Tour d’Europe entry](https://piataauto.md/Stiri/2023/01/Istoria-uitata-a-raliului-Tour-de-Europe-din-1978-in-care-Dacia-1300-a-concurat-pentru-prima-data-intr-o-mare-cursa-continentala/). The Romanian rally graphics and plate are original. All five entries share the same mechanical specification and record book.
 
 Choose **Garage → Break**, then use **Q / E** to move between entries or **L** to advance. The competition and support designs are Uzina Pitești (73), Salvamont (04), Carpați (31), Fulger (9), Delta Dunării (24) and Delta Beer (14). Poșta (62), Portocaliu 1976 (76) and Vișiniu (78) have the road lamps. All nine finishes share the same handling and records. Losing cargo leaves the mass model unchanged.
 
@@ -396,6 +398,13 @@ Both Logans share an original body, lamps, cabin and underside, built up from nu
 Under the bonnet, the layout follows the workshop manual's [labelled photograph](https://www.renaultbook.ru/img/logan/0014.webp) of the 1.6 engine and the same measured scan. The rally car's seals, labels and red leads are my own.
 
 Suspension rates, tyre grip, the weights of single parts and the torque between the published points are estimates.
+
+### Miliția and CN4 references
+
+Both cars stand on the body of the 1300, because the 1310 kept its doors, roof, glass and wheelbase. Everything added is original work, built from numbers in [src/cars/militie](src/cars/militie) and [src/cars/cn4](src/cars/cn4). No further 3D model was imported or measured for them, and the game contains none of the photographs.
+
+- **1300 Miliția** follows an [archive photograph of the patrol cars](https://newsweek.ro/auto/foto-masinile-militiei-pe-vremea-lui-ceausescu-de-la-volga-beetle-si-dacia-la-bmw-e3-si-jaguar) for the paint, the rack, the beacons and the horn, and [restored cars shown in Brașov](https://www.automarket.ro/stiri/trei-exemplare-dacia-1300-de-militie-vin-la-brasov-la-intalnirea-nationala-62377.html) for the lighter blue and the lettering. The uniforms follow [period portraits of officers](https://ziarulunirea.ro/diferenta-dintre-uniforma-militiei-si-uniforma-actuala-a-politiei-care-era-tinuta-de-oras-si-ce-materiale-erau-folosite-638317/). I found no clear photograph of the radio on the dash, so it follows the usual grey steel sets of the time. The number plates and the siren are my own.
+- **1310 CN4 (2001)** follows [photographs of surviving cars](https://commons.wikimedia.org/wiki/Category:Dacia_1310) for the nose, tail, wheels, dash and seats, with the [cabin of a CN4](https://commons.wikimedia.org/wiki/File:Dacia_CN4_-_interior.webp) from inside. I found no photograph of the injected engine in place, so the positions of the control unit, relays and pipes are estimates. The torque between the published points, the suspension and the weights of single parts are estimates too.
 
 ### Wild car references
 

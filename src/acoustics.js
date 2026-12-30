@@ -82,9 +82,12 @@ export function roomResponse(ctx,small){
 // What comes back from each landscape: how soon, how dense, how long, how
 // dark. A gorge answers with separate slaps off its walls. Woodland
 // scatters a soft wash. On the open plateau only far slopes reply.
+// Under the sky most of the sound leaves for good, so all three stay well
+// below the car and die away sooner than in a vault. `low` is where a note
+// grows too long for the boulders or trunks to turn it back.
 const lands={
-  forest:{first:.021,span:1.5,fall:1.15,level:.05,dark:3600,slaps:[[.047,.13],[.083,.1],[.139,.08],[.21,.05]]},
-  gorge:{first:.016,span:2.9,fall:2.5,level:.043,dark:4700,slaps:[[.031,.34],[.074,.27],[.118,.23],[.196,.19],[.283,.15],[.41,.11],[.62,.08]]},
+  forest:{first:.021,span:1.1,fall:.8,level:.0165,dark:3600,low:210,slaps:[[.047,.078],[.083,.06],[.139,.046],[.21,.03]]},
+  gorge:{first:.024,span:1.7,fall:1.25,level:.0155,dark:4700,low:160,slaps:[[.043,.19],[.081,.165],[.128,.14],[.206,.115],[.293,.09],[.42,.066],[.63,.048]]},
   open:{first:.12,span:2.1,fall:1.9,level:.011,dark:2100,slaps:[[.31,.07],[.57,.055],[.93,.04]]},
   gallery:{first:.007,span:2.2,fall:1.75,level:.085,dark:5200,slaps:[[.012,.38],[.024,.31],[.037,.27],[.049,.22],[.075,.17]]},
   town:{first:.013,span:1.2,fall:.85,level:.045,dark:4900,slaps:[[.022,.27],[.041,.21],[.069,.15],[.112,.1]]},
@@ -150,10 +153,10 @@ function space(sound){
     return gain.gain
   }
   // One convolver per landscape, built when a stage first needs it.
-  const lands=new Map()
+  const built=new Map()
   let send
   function land(kind){
-    if(!lands.has(kind)){
+    if(!built.has(kind)){
       if(!send){
         send=ctx.createGain()
         sound.air.connect(send)
@@ -162,12 +165,12 @@ function space(sound){
       const ir=ctx.createConvolver(),gain=ctx.createGain()
       gain.gain.value=0;ir.normalize=false
       ir.buffer=landscapeResponse(ctx,kind)
-      send.connect(sound.filter('highpass',105,.3)).connect(ir).connect(gain).connect(sound.vehicleBus)
-      lands.set(kind,gain.gain)
+      send.connect(sound.filter('highpass',lands[kind].low??105,.3)).connect(ir).connect(gain).connect(sound.vehicleBus)
+      built.set(kind,gain.gain)
     }
-    return lands.get(kind)
+    return built.get(kind)
   }
-  return {cabin:returnPath(true),land,lands}
+  return {cabin:returnPath(true),land,lands:built}
 }
 
 export function carAcoustics(sound){

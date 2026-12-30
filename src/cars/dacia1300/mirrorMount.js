@@ -34,8 +34,10 @@ export function mirrorHead(arm,m,profile,side,base,fixed=false){
     const place=fixed?(x,y,z)=>[side*x,y,z]:(x,y,z)=>[side*x-base.x,y-base.y,z-base.z]
     return new T.Vector3(...place(...loganMirror(arm,m,side,place)))
   }
-  const family=!!m.family,truck=profile?.pickup
-  const offset=(x,y,z)=>family?[side*(x-.728+(truck?.079:0)),y-.923,z+.618]:[x*side-base.x,y-base.y,z-base.z]
+  // The last saloons wear the square black mirrors of the Sport.
+  const family=!!m.family||!!m.cn4,truck=profile?.pickup
+  const reach=truck?.079:m.cn4?-.047:0
+  const offset=(x,y,z)=>family?[side*(x-.728+reach),y-.923-(m.cn4?.014:0),z+.618]:[x*side-base.x,y-base.y,z-base.z]
   const move=([x,y,z])=>[x+base.x,y+base.y,z+base.z]
   const local=fixed?(...p)=>move(offset(...p)):offset
   const root=[side*.004,0,0]
@@ -69,7 +71,7 @@ export function mirrorHead(arm,m,profile,side,base,fixed=false){
     arm.box(m.rubber,local(.789,1.063,-.553),[.136,.197,.062],.027,angle)
     arm.box(m.slats,local(.7865,1.063,-.527),[.132,.191,.022],.011,angle)
     arm.box(m.chrome,local(.784,1.063,-.5145),[.116,.168,.01],.005,angle)
-  }else if(profile?.sport){
+  }else if(profile?.sport||m.cn4){
     // Square black housing on a short moulded arm, close to the glass.
     const tilt=[0,-side*.24,0]
     arm.rod(m.rubber,stem,local(.782,.986,-.628),.019,9)
@@ -96,7 +98,7 @@ export function mirrorHead(arm,m,profile,side,base,fixed=false){
     arm.blob(m.chrome,at(-.008,-.006,-.066),[.0135,.0135,.0135])
     arm.rod(m.chrome,stem,at(-.008,-.008,-.069),.0078,9)
   }
-  if(!fixed)return new T.Vector3(...(truck?local(.784,1.063,-.5095):profile?.sport?local(.849,1.014,-.592):local(.833,1.045,-.605)))
+  if(!fixed)return new T.Vector3(...(truck?local(.784,1.063,-.5095):profile?.sport||m.cn4?local(.849,1.014,-.592):local(.833,1.045,-.605)))
 }
 
 function fit(shell,m,profile,side,optics){
@@ -105,7 +107,7 @@ function fit(shell,m,profile,side,optics){
   if(profile?.eleven)foot.blob(m.chrome,base.toArray(),[.013,.014,.043])
   else if(profile?.logan)foot.blob(m.handle,base.toArray(),[.006,.04,.04])
   // The saloon and the Break have a small bright foot, the others black.
-  else foot.blob(m.family?m.rubber:m.chrome,base.toArray(),m.family?[.019,.027,.046]:[.011,.019,.033],null,20)
+  else foot.blob(m.family||m.cn4?m.rubber:m.chrome,base.toArray(),m.family||m.cn4?[.019,.027,.046]:[.011,.019,.033],null,20)
   const pad=foot.finish().children[0]
   pad.name='Mirror foot'
   shell.add(pad)
@@ -151,7 +153,7 @@ export function mountMirrors(shell,m,profile){
   const {width,height,pixels,fov}=doorOptics(profile.pickup,profile.logan,profile.eleven)
   const door={point:[],aspect:width/height,pixels,fov}
   const left=fit(shell,m,profile,-1,door)
-  const right=m.classic&&(!m.family||profile.eleven)?null:fit(shell,m,profile,1)
+  const right=m.classic&&!m.cn4&&(!m.family||profile.eleven)?null:fit(shell,m,profile,1)
   const centre=m.family?profile.windscreen(-1,0,.957):[0,1.304,-.304]
   return {
     frame:shell,

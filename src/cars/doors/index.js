@@ -139,7 +139,7 @@ export function prepareDoors(body,m,p,mould){
         d.jamb=fixed.finish()
         d.card=trim.finish()
         if(!mould&&!profile.logan)
-          d.card.add(doorCard({face:cardFace(shape),s:d.s,rear:d.rear,profile,paint:m.ivory.color}))
+          d.card.add(doorCard({face:cardFace(shape),s:d.s,rear:d.rear,profile,paint:m.ivory.color,late:!!m.cn4}))
         d.jamb.visible=d.card.visible=false
         const foot=shape.side(0,.795,.039)
         d.span=shape.side(1,.795)[2]-foot[2]

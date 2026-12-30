@@ -57,9 +57,10 @@ export function shadowPose(root,view,axles,body,heights,insets,setbacks){
   }
 }
 
+// The shade of the cabin ends at its roof, not at the lamps standing on it.
 export function shadowShape(spec,box,shape,cabin,tyres){
   const centre=box?(box.w+box.z)*.5:0
-  shape.set(spec.halfWidth,spec.halfLength,centre,box?box.y-.14:1.43)
+  shape.set(spec.halfWidth,spec.halfLength,centre,box?box.roof??box.y-.14:1.43)
   cabin.set(spec.pickup?-.4:spec.estate?.45:.11,
     spec.pickup?.63:spec.estate?1.32:spec.rearEngine?.88:.99)
   tyres.set(spec.track/2,spec.wheelbase/2,1/((sectionOf(spec,true)+sectionOf(spec,false))*.25+.106),.76/spec.wheelRadius)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Raycaster} from 'three'
 import {battleTracks} from '../src/battle/tracks.js'
 import {battleCars} from '../src/battle/cars.js'
-import {cars} from '../src/cars/index.js'
+import {cars,inLivery} from '../src/cars/index.js'
 import {Vehicle} from '../src/physics.js'
 import {strike} from '../src/damage.js'
 import {parts} from '../src/battle/breakage.js'
@@ -78,7 +78,7 @@ function probe(wheel,spec,compact,covered){
 
 test('the loose barrel has a recessed pilot, drilled bolt seats and legible inner tyre mapping',async t=>{
   canvas(t)
-  const entries=[...[0,1,4,5,6,7,8,9].map(i=>cars[i]),...cars.filter(c=>c.stageOnly)].map(car=>[car,false])
+  const entries=[...[0,1,4,5,6,7,8,9].map(i=>cars[i]),...cars.filter(c=>c.stageOnly),inLivery(cars[0],'militia-arhiva')].map(car=>[car,false])
   for(const car of battleCars)entries.push([car,false],[car,true])
   for(const [car,compact] of entries){
     const v=new Vehicle(battleTracks[0],car.dynamics)
@@ -106,7 +106,7 @@ test('the loose barrel has a recessed pilot, drilled bolt seats and legible inne
       }
       assert.ok(n>200)
     }
-    probe(wheel,v.spec,compact,car===cars[5]||car.id==='logan'||car.dynamics.wild==='lup')
+    probe(wheel,v.spec,compact,['1100-s','logan','1310-cn4'].includes(car.id)||car.livery.militie||car.dynamics.wild==='lup')
     const g=wheel.children.find(o=>o.geometry.attributes.color).geometry
     assert.ok(g.index.count/3<(compact?2800:7600))
     let disposed=0

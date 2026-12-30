@@ -2,10 +2,11 @@ import {hydraulicLever} from '../raid/cabin.js'
 import * as THREE from 'three'
 import { axial, batch, block, canvasMap, group, mesh, ring, surface, tube } from './cabParts.js'
 import {gate,hydraulicAngle} from './movements.js'
+import {cloth,gaiter} from '../cn4/cabin.js'
 
 // Nine heat-sealed channels in the centre of each cushion. The same profile
 // drives both the depth of each fold and the occlusion in the seam.
-function cushion(shell, x, m, hide, family, raid) {
+function cushion(shell, x, m, hide, family, raid, late) {
   const seat = group(shell, x, -.564, -.145, .092)
   block(seat, m.black, .521, .19, .477, 0, -.136, 0, .051)
   block(seat, m.padded, .555, .118, .516, 0, -.077, 0, .047)
@@ -14,7 +15,7 @@ function cushion(shell, x, m, hide, family, raid) {
   const top = surface(seat, hide, 144, 24, (u, v) => {
     const a = u * 2 - 1, b = 1 - 2 * v
     const edge = Math.abs(a)
-    const panel = !truck && Math.abs(a) <= (early?.81:.501)
+    const panel = !truck && !late && Math.abs(a) <= (early?.81:.501)
     const fold = panel ? (.5 - .5 * Math.cos(a * (early?10:18) * Math.PI+.07*Math.sin(b*10+a*5))) ** 5 : 0
     const bolster = (raid?.093:coupe?.038:.019) * Math.sin(Math.PI * THREE.MathUtils.smoothstep(edge, .49, 1))
     const roll = .047 * (edge ** 18 + b ** 16)
@@ -34,16 +35,18 @@ function cushion(shell, x, m, hide, family, raid) {
     axial(seat, m.bakelite, .018, .028, sign * .237, -.12, -.234, .02)
   }
   tube(seat, m.rubber, .0031, [...piping, piping[0]], 96)
+  // The cloth is sewn across as well, behind the knees.
+  if(late)tube(seat,m.graphite,.0014,Array.from({length:13},(_,i)=>{const a=i/6-1;return [.176*a,.0022,-.098-.018*(1-a*a)]}),30,6)
   for(const s of [-1,1]){
-    const e=(early?.228:truck?.187:.137)*s
+    const e=(late?.178:early?.228:truck?.187:.137)*s
     tube(seat,m.graphite,.0014,[[e,-.034,-.258],[e,.001,-.203],[e,-.001,0],[e,.001,.205],[e,-.037,.259]],32,6)
   }
 }
 
-function door(shell, m, s, family, end) {
+function door(shell, m, s, family, end, late) {
   // Local positive Z always points towards the passengers.
   const panel = group(shell, .34 + .755 * s, 0, 0, 0, -s * Math.PI / 2)
-  const early=family==='eleven',truck=family==='pickup',sport=family==='sport'
+  const early=family==='eleven',truck=family==='pickup'||late,sport=family==='sport'
   const card=m.padded.clone()
   if(sport)card.color.setHex(0x9297a3)
   if(truck)card.color.setHex(0x292c33)
@@ -96,16 +99,17 @@ function door(shell, m, s, family, end) {
   block(grip, m.metal, .273, .006, .005, 0, -.01, .072, .002)
 }
 
-function shifter(shell, m, dynamic, family, raid) {
+function shifter(shell, m, dynamic, family, raid, late) {
   const tunnel = group(shell, .333, -.77, -.394)
   block(tunnel, m.padded, .176, .131, 1.233, 0, -.052, .33, .037)
   block(tunnel, m.black, .155, .022, .176, 0, .013, 0, .011)
   const folds = [[.074, .019], [.072, .034], [.052, .04], [.064, .052], [.044, .057],
     [.052, .069], [.031, .074], [.037, .083], [.017, .09], [.014, .102]]
-  mesh(tunnel, new THREE.LatheGeometry(folds.map(([x, y]) => new THREE.Vector2(x, y)), 32), m.rubber)
+  if(late)gaiter(tunnel,m)
+  else mesh(tunnel, new THREE.LatheGeometry(folds.map(([x, y]) => new THREE.Vector2(x, y)), 32), m.rubber)
   const lever = group(dynamic, .333, -.676, -.394, -.172, 0, -.047)
   lever.name='Gear lever'
-  tube(lever, m.bright, .006, [[0, 0, 0], [0, .305, 0]], 1, 16)
+  tube(lever, late?m.metal:m.bright, .006, [[0, 0, 0], [0, .305, 0]], 1, 16)
   tube(lever, m.graphite, .0105, [[0, .271, 0], [0, .296, 0]], 1, 20)
   const grip=m.bakelite.clone()
   grip.roughness=.12
@@ -167,12 +171,13 @@ function shifter(shell, m, dynamic, family, raid) {
   }
 }
 
-export function lowerCabin(shell, m, dynamic, family, raid, doors) {
+export function lowerCabin(shell, m, dynamic, family, raid, doors, late) {
   const hide = m.padded.clone()
   hide.color.setHex(family==='eleven'?0x323234:family==='sport'?0x959dad:family==='pickup'?0x868988:0xb8b8bf)
   if(raid)hide.color.setHex(0x302f2e)
+  if(late){hide.color.setHex(0xffffff);hide.map=cloth();hide.bumpMap=null}
   hide.vertexColors = true
-  hide.roughness = family==='pickup'||family==='sport'?.79:.41
+  hide.roughness = late||family==='pickup'||family==='sport'?.79:.41
   if(family==='pickup'){
     const weave=canvasMap(128,128,c=>{
       c.fillStyle='#a1a1a0'
@@ -191,8 +196,8 @@ export function lowerCabin(shell, m, dynamic, family, raid, doors) {
   block(shell, m.black, 1.66, .572, .095, .34, -.627, -.835)
   block(shell, m.seam, 1.66, .221, .142, .34, -.531, -.85)
   for (const side of [-1, 1]) {
-    door(doors.get(side), m, side, family, doors.end)
-    cushion(shell, .34 + side * .338, m, hide, family, raid)
+    door(doors.get(side), m, side, family, doors.end, late)
+    cushion(shell, .34 + side * .338, m, hide, family, raid, late)
     const x = .34 + side * .359
     block(shell, m.rubber, .529, .014, .454, x, -.881, -.438, .006)
     for (let i = -16; i <= 16; i++)
@@ -207,5 +212,5 @@ export function lowerCabin(shell, m, dynamic, family, raid, doors) {
       for (let j = -.5*w+.012; j < .5*w-.008; j += .016)
         axial(pedal,m.black,.0042,.002,j,i,.011,.0046,8)
   }
-  return shifter(shell, m, dynamic, family, raid)
+  return shifter(shell, m, dynamic, family, raid, late)
 }

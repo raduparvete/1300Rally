@@ -23,6 +23,7 @@ import {loganSteps} from '../logan/body.js'
 import {loganWheel} from '../logan/wheel.js'
 import {luggageCarrier} from './breakRack.js'
 import {deliveryLoad} from './breakKegs.js'
+import {roofKit} from '../militie/roof.js'
 import {fitCargo} from './breakCargo.js'
 import {fittings} from './attachments.js'
 import {fracturedPane} from './windscreenDamage.js'
@@ -36,6 +37,7 @@ import {articulate} from './axles.js'
 import {runningFloor} from './underbody.js'
 import {competitionWheel} from './r100.js'
 import {originalWheel} from './steelWheel.js'
+import {coveredWheel} from '../cn4/wheel.js'
 import {deepWheel} from '../wild/lup/wheel.js'
 import {breakHinge} from './breakProfile.js'
 import {panelWarp} from './panelWarp.js'
@@ -104,6 +106,7 @@ function wheel(m,entry) {
   else if(m.lup)deepWheel(b,m,lathe)
   else if(m.family)rims(b,m,lathe)
   else if(m.works)competitionWheel(b,m,lathe)
+  else if(m.cn4)coveredWheel(b,m,lathe)
   else if(m.classic)originalWheel(b,m,lathe)
   else{
     lathe(m.rim,[[-.063,.175],[.058,.175],[.075,.173],[.076,.165],[.071,.152],
@@ -208,10 +211,11 @@ export function* exteriorSteps(entry) {
   yield
   const cargoFrame=m.raid?raidBed(m,entry,rim):null
   if(cargoFrame)shell.add(cargoFrame)
+  const beacons=entry?.beacons?roofKit(m,entry):null
   yield
   const floor=runningFloor(entry)
   // Hidden door jambs deform with the shell but never enter the timing ghost.
-  const dents=crumple([...metalwork,...reveals.flatMap(g=>g.children),...room,...(cargoFrame?.children||[]),floor],m)
+  const dents=crumple([...metalwork,...reveals.flatMap(g=>g.children),...room,...(cargoFrame?.children||[]),...(beacons?.steel||[]),floor],m)
   yield
   const mirrors=mountMirrors(shell,m,profile)
   yield
@@ -246,9 +250,13 @@ export function* exteriorSteps(entry) {
   if(kegs)carrier.update(shell)
   // Measure the assembled body, with its own mirrors and bumper overhang.
   // Leave room for suspension travel, body roll and depth reconstruction.
-  const {min,max}=new THREE.Box3().setFromObject(shell)
+  const measure=()=>new THREE.Box3().setFromObject(shell)
+  const roof=beacons?measure().max.y:0
+  if(beacons)shell.add(beacons.group)
+  const {min,max}=measure()
   root.userData.shutterBounds=new THREE.Vector4(Math.max(-min.x,max.x)+.071,
     max.y+.14,min.z-.084,max.z+.084)
+  if(beacons)root.userData.shutterBounds.roof=roof
   const rig=shape?new THREE.Group():shell
   if(shape){
     rig.name='Seating position'
@@ -256,11 +264,11 @@ export function* exteriorSteps(entry) {
     if(shape.eleven)rig.scale.x=.935
     shell.add(rig)
   }
-  const placeCrew=fitCrew(rig,m.raid||!!shape?.wild,shape,!!entry?.cup),pane=shape?.windscreen||windscreen
+  const placeCrew=fitCrew(rig,m.raid||!!shape?.wild,shape,!!entry?.cup,!!entry?.militie,!!entry?.cn4),pane=shape?.windscreen||windscreen
   yield
   const glass=fractureDamage(shell,fracturedPane(shell,(u,t)=>pane(-1,u,t,.0035)),m)
   yield
-  const link=linkageFor(entry?.family),sweepScreen=wiperAssembly(shell,link.onBody({windscreen:pane}),link,!!(shape?.pickup||shape?.logan))
+  const link=linkageFor(entry?.family),sweepScreen=wiperAssembly(shell,link.onBody({windscreen:pane}),link,!!(shape?.pickup||shape?.logan||m.cn4))
   const suspension=new THREE.Group()
   suspension.name='Sprung chassis'
   suspension.position.y=.442
@@ -370,6 +378,7 @@ export function* exteriorSteps(entry) {
     mirrors.update(view.condition)
     doors.update(view.condition,view.doors)
     carrier?.update(shell,view.carrier)
+    beacons?.update(view)
     kegs?.(view.kegs,damage.loose)
     glass(view.condition)
     const c=view.condition

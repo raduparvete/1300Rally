@@ -122,7 +122,7 @@ export class RallyTape{
   advance(v,input,settings={}){
     if(v.finished||v.retired)return
     let block=this.chapters.at(-1)
-    if(!block||this.tick-block.tick>=span||block.state.lights!==v.lights||
+    if(!block||this.tick-block.tick>=span||block.state.lights!==v.lights||block.state.beacon!==v.beacon||
         block.state.wiper.mode!==v.wiper.mode||block.state.wiper.washes!==v.wiper.washes||block.state.penalty!==v.penalty){
       this.mark(v)
       block=this.chapters.at(-1)

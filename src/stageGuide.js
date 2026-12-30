@@ -8,7 +8,7 @@ const keys={
 }
 const arrows={gas:'↑',brake:'↓',steer:['←','→']}
 // Keys carry the names that are printed on them. The sticks have none.
-const sticks=new Set(['Left stick','Right stick down','Left stick press','D-pad up','Right stick press'])
+const sticks=new Set(['Left stick','Right stick down','Left stick press','D-pad up','D-pad down','Right stick press'])
 export const keyName=key=>sticks.has(key)?tr(key):key
 export const controlRows=[
   ['Accelerate',keys.gas[0]+' / '+arrows.gas,keys.gas[1]],
@@ -19,7 +19,7 @@ export const controlRows=[
   ['Switch view',keys.camera[0]+' · 1–4',keys.camera[1]],
   ['Look back · Hold','X','Right stick down'],
   ['Wipers · Auto, fast, off','V','Left stick press'],['Wash windscreen','J','D-pad up'],
-  ['Rally lights','L','Right stick press'],
+  ['Rally lights','L','Right stick press'],['Beacon and siren · Miliția','N','D-pad down'],
   ['Recover to road · +5 s',...keys.recover],['Restart stage',...keys.restart],
   ['Pause',...keys.pause],['Sound / Fullscreen','M / F','—']
 ]

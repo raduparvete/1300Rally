@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {parts} from './battle/breakage.js'
 import {canvas} from './world/core.js'
+import {BeaconGlow} from './beaconGlow.js'
 
 // Forward scattering by spray. Integrate the fall-off along the part of the
 // view ray inside a short, widening beam. The source stays on the sprung body.
@@ -79,6 +80,7 @@ export class LensBloom{
         this.group.add(glow)
       }
     }
+    if(car.livery?.beacons)this.beacons=new BeaconGlow(this.group,soft,car.livery)
     scene.add(this.group)
   }
   update(car,camera,wetness,view,mode,active=true){
@@ -105,6 +107,7 @@ export class LensBloom{
         !(onGuard&&view.condition?.missing&parts.front)
       glow.position.copy(eye).sub(source).setLength(.087).add(source)
     }
+    this.beacons?.update(eye,view,wetness)
     const facing=-eye.z/Math.max(.05,eye.length())
     this.shaft.visible=active&&(broken&3)!==3&&facing>.04&&wetness>.02
     u.illumination.value=.32*wetness*Math.min(1,facing*1.4)
@@ -113,6 +116,7 @@ export class LensBloom{
     this.stop.opacity=Math.min(1,(view.brake||0)*2.7)*.81*Math.max(0,-facing)
   }
   dispose(){
+    this.beacons?.dispose()
     this.map.dispose();this.rear.dispose();this.front.dispose();this.stop.dispose()
     this.shaft.geometry.dispose();this.shaft.material.dispose();this.group.removeFromParent()
   }

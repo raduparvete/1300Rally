@@ -9,12 +9,13 @@ import {dye,thinFromAfar,upholstery,weave} from './weave.js'
 // face(u,t,d) follows the pressing from front to back, sill to window, and
 // d metres into the car.
 const black=dye(0x17181a,.62,.03),rib=dye(0x232428,.7,.02),rubber=dye(0x0f1011,.85)
-const chrome=dye(0xe0ddd2,.2,.85),graphite=dye(0x56585a,.38,.55),knob=dye(0x151516,.3,.05)
+const polished=dye(0xe0ddd2,.2,.85),graphite=dye(0x56585a,.38,.55),knob=dye(0x151516,.3,.05)
 
-export function doorCard({face,s,rear,profile,paint}){
+export function doorCard({face,s,rear,profile,paint,late}){
   const b=batch('Door card',0,true)
   if(profile?.wild){bareDoor(b,face,s,paint,profile.wild);return hung(b)}
-  const {eleven,sport,pickup}=profile||{}
+  // The last 1310 has the plain black card and speaker of the pickup.
+  const {eleven,sport}=profile||{},pickup=profile?.pickup||late,chrome=late?knob:polished
   const card=eleven?dye(paint.getHex(),.32,.12):sport?dye(0x5f636d,.8,.02):pickup?dye(0x34353a,.66,.02):dye(0x3b3d42,.58,.03)
   const box=(mat,[u,t,d],[w,h,l],r=.004,turn=0)=>
     b.add(mat,new RoundedBoxGeometry(w,h,l,2,Math.min(r,w*.49,h*.49,l*.49)),face(u,t,d),[turn,0,0])
@@ -71,7 +72,7 @@ export function doorCard({face,s,rear,profile,paint}){
     b.grid(rubber,seq(18,.06,.72),1,(u,v)=>face(u,.24-.06*v,.012+lip(u)*(1-.12*v)))
     b.line(black,seq(18,.06,.72).map(u=>face(u,.24,.012+lip(u))),.005,6,36)
   }
-  if(pickup){
+  if(pickup&&!(late&&rear)){
     const c=[.2,.4,.014]
     disc(black,c,.08,.02,30)
     disc(rubber,[c[0],c[1],.0255],.069,.004,30)

@@ -1,3 +1,5 @@
+import {radioSet} from '../militie/radio.js'
+import {lateMaterials,lateStation} from '../cn4/cabin.js'
 import {whole} from '../../steps.js'
 import {competitionCabin,tripComputer} from '../raid/cabin.js'
 import {maxiLower,louvredMirror} from '../wild/maxi/cabin.js'
@@ -70,25 +72,28 @@ function engineView(cabin,hood,family){
 
 function standardCabin(cabin,hood,m,entry){
   const family=entry?.family,raid=!!entry?.raid,maxi=entry?.wild==='maxi',bare=bareCabin(entry)
+  const late=!!entry?.cn4
   if(entry?.wild==='varf')m.carbon=true
+  if(late)lateMaterials(m)
   const fixed=group(cabin)
-  if(!family)dashboard(fixed, m)
+  if(!family&&!late)dashboard(fixed, m)
+  const pilot=entry?.militie?radioSet(fixed,m):null
   const doors=cabinDoors(cabin,fixed,m,family)
-  const shifter=bare?maxiLower(fixed,m,cabin,doors,maxi):lowerCabin(fixed,m,cabin,family,raid,doors)
+  const shifter=bare?maxiLower(fixed,m,cabin,doors,maxi):lowerCabin(fixed,m,cabin,family,raid,doors,late)
   const wings=entry?.battle&&!family?group(cabin):null
   const screenFilm=glassAndTrim(fixed,m,entry,hood,wings,doors)
   if(!family)batch(hood)
   if(wings)batch(wings)
   const creaseWings=wings?bonnetDamage(wings):null
-  const {wheel,swing} = steering(cabin, fixed, m,family,raid||bare)
-  const instruments = bare?maxiDash(fixed,cabin,m,bare):family?driverStation(fixed,cabin,m,family,raid):makeInstruments(fixed, cabin, m, column, -.252, -.769, -.285,entry?.works,entry?.gordini,entry?.wild==='lup')
+  const {wheel,swing} = steering(cabin, fixed, m,family,raid||bare,true,late)
+  const instruments = bare?maxiDash(fixed,cabin,m,bare):late?lateStation(fixed,cabin,m):family?driverStation(fixed,cabin,m,family,raid):makeInstruments(fixed, cabin, m, column, -.252, -.769, -.285,entry?.works,entry?.gordini,entry?.wild==='lup')
   const { mirror, outside, setMirror, updateMirror } = rearview(cabin, m, family)
   if(maxi)louvredMirror(mirror)
   doors.mount(outside)
   const rallyEquipment=raid?competitionCabin(fixed,cabin,m):bare?tripComputer(fixed,m):null
   batch(fixed)
   const dents=family?forwardView(hood,m,entry):bonnetDamage(hood)
-  return {doors,shifter,screenFilm,creaseWings,wheel,swing,instruments,mirror,outside,setMirror,updateMirror,
+  return {doors,shifter,screenFilm,creaseWings,wheel,swing,instruments,mirror,outside,setMirror,updateMirror,pilot,
     rallyEquipment,dents,mirrorAt:[.352,.186,-.346]}
 }
 
@@ -105,14 +110,14 @@ export function* cockpitSteps(entry) {
   const {rail:mount,origin}=perch(family)
   const hood=group(cabin)
   const {doors,shifter,screenFilm,creaseWings,wheel,swing,instruments,mirror,outside,setMirror,updateMirror,
-    rallyEquipment,dents,mirrorAt,sit}=(family==='logan'?loganCabin:standardCabin)(cabin,hood,m,entry)
+    rallyEquipment,dents,mirrorAt,sit,pilot}=(family==='logan'?loganCabin:standardCabin)(cabin,hood,m,entry)
   yield
   const glass=fracturedPane(cabin,(u,t)=>link.onScreen(u,t,-.002))
   const bay=engineView(cabin,hood,family)
   yield
-  const sweepScreen=wiperAssembly(cabin,link.pane,link,family==='pickup'||family==='logan')
+  const sweepScreen=wiperAssembly(cabin,link.pane,link,family==='pickup'||family==='logan'||!!entry?.cn4)
   const beads=rainOnGlass(cabin,link)
-  const pose=driver(cabin,wheel,m)
+  const pose=driver(cabin,wheel,m,!!entry?.militie)
   yield
 
   const lightCabin=exposure(scene,cabin,origin)
@@ -168,6 +173,7 @@ export function* cockpitSteps(entry) {
     wheel.rotation.z = -steeringAngle
     pose(view,shifter(view))
     swing(rainClock,forward,lateral,shakeSpeed)
+    pilot?.(!!view.beacon)
     dents(view.condition)
     creaseWings?.(view.condition)
     bay.update(view.condition)

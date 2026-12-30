@@ -219,6 +219,32 @@ test('landscape echoes decay, differ between ears and suit the place',()=>{
   assert.deepEqual(stages.map(t=>typeof landOf(t)),stages.map(()=>'string'))
 })
 
+// Vidraru once sounded like one long tunnel: the gorge answered louder and for
+// longer than a vault, wherever the car was.
+test('rock walls and trees answer far below the car, only a roof rivals it',()=>{
+  const ctx={sampleRate:24000,createBuffer:(channels,n)=>{
+    const data=Array.from({length:channels},()=>new Float32Array(n))
+    return {getChannelData:i=>data[i]}
+  }}
+  const answer=kind=>{
+    const buffer=landscapeResponse(ctx,kind),level=[0,1].map(i=>buffer.getChannelData(i).reduce((s,x)=>s+x*x,0))
+    const x=buffer.getChannelData(0),total=level[0]
+    let left=total,i=0
+    // The time after which a thousandth of the echo is still to come.
+    while(left>total/1000)left-=x[i]**2,i++
+    return {level:10*Math.log10((level[0]+level[1])/2),length:i/24000}
+  }
+  const vault=answer('gallery')
+  for(const kind of new Set(stages.flatMap(t=>[0,.3,.5,.72,.9].map(p=>landOf(t,p*t.length))))){
+    const {level,length}=answer(kind)
+    if(['street','town'].includes(kind))continue
+    assert.ok(level<-4,`${kind} answers at ${level.toFixed(1)} dB`)
+    assert.ok(level<vault.level-12,kind)
+    if(kind!=='open')assert.ok(length<.8*vault.length,`${kind} rings for ${length.toFixed(2)} s, a vault for ${vault.length.toFixed(2)}`)
+  }
+  assert.ok(answer('gorge').level>answer('forest').level+2)
+})
+
 test('a roadside object is loudest beside the ear and grows with speed',()=>{
   const post={x:3,z:0,co:1,si:0,a:.1,b:.1,y:0,h:4},rail={...post,b:40}
   assert.ok(Math.abs(nearestFace(post,0,0).d-2.9)<1e-9)

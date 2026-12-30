@@ -3,6 +3,8 @@ import {tailSweep} from './rear.js'
 import {breakSweep} from './breakProfile.js'
 import {clamp} from './extSurface.js'
 
+// How far the finished nose of the saloon stands back from its flat drawing.
+export const frontSweep=(x,y)=>.072*x*x+.1*(.64-y)+.085*Math.max(0,.429-y)
 export function panelWarp(shape,estate){
   // The Logan's panels are cut from a finished skin.
   if(shape?.logan)return ()=>{}
@@ -18,7 +20,7 @@ export function panelWarp(shape,estate){
       if(Math.abs(z)<1.61)continue
       const x=p.getX(i),y=p.getY(i),f=z<0
       const u=clamp((Math.abs(z)-1.61)/.36),w=u*u*(3-2*u)
-      const dz=f? .072*x*x+.1*(.64-y)+.085*Math.max(0,.429-y)
+      const dz=f?frontSweep(x,y)
         : estate?breakSweep(x,y):tailSweep(x,y)
       const dx=(f?.144:estate?-.092:-.11)*x*w
       const dy=w*(f?-.1-(y<.429?.085:0):estate?(y<.79?.057:0)+(y<.405?.23:0):.137+(y<.408?.27:0))

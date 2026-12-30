@@ -2,6 +2,7 @@ import {inSteps} from '../steps.js'
 import {raidPickup} from './raid/index.js'
 import {loganCupa} from './logan/cupa.js'
 import {wildCars} from './wild/index.js'
+import {patrols,lastSaloon} from './saloons.js'
 import {weigh} from '../mass.js'
 import {sport,eleven,pickup,logan} from './lineup.js'
 import {touring,roughRoad,tarmac,estate} from '../runningGear.js'
@@ -19,7 +20,8 @@ const entries=[
   // The owner's 1970 saloon. It runs in the same class and keeps the
   // same drivetrain. Only the road trim and light hardware change.
   {id:'ruby',year:1970,name:'Carmin 1970',number:'70',colour:'#d8091c',accent:'#fff7db',
-    roadTrim:true,headlights:originals}
+    roadTrim:true,headlights:originals},
+  ...patrols(originals)
 ]
 // Additional cars need a stable ID for results, a tuning profile and two view factories.
 const standard = {
@@ -116,7 +118,7 @@ const wagon={
   exterior:(entry=fleet[0])=>breakFinish(entry).then(standard.exterior),
   cockpit:(entry=fleet[0])=>breakFinish(entry).then(standard.cockpit)
 }
-export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup,logan,loganCupa,...wildCars({wagon})]
+export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup,logan,loganCupa,...wildCars({wagon}),lastSaloon({standard})]
 
 const versions=new WeakMap()
 export function stepLivery(car,step){
@@ -131,6 +133,8 @@ export function inLivery(car,id){
   if(!versions.has(livery))versions.set(livery,{
     ...base,livery,number:livery.number,headlights:livery.headlights||base.headlights,
     chase:livery.chase??base.chase,
+    // The siren belongs to the lamps on the roof, so it comes with the livery.
+    ...livery.beacons&&{sound:{...base.sound,siren:true}},
     exterior:()=>base.exterior(livery),cockpit:()=>base.cockpit(livery)
   })
   return versions.get(livery)

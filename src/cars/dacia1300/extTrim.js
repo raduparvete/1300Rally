@@ -1,5 +1,7 @@
 import {buildTail} from './rear.js'
 import {formNose} from './bonnet.js'
+import {front as lateFront} from '../cn4/nose.js'
+import {tail as lateTail} from '../cn4/tail.js'
 import {panelY} from './extBody.js'
 import {fitHeadlight} from './headlight.js'
 import * as THREE from 'three'
@@ -149,6 +151,13 @@ function front(b,m,lid,beam) {
 }
 
 export function buildTrim(b,m,lid=b,fore=b,aft=b,boot=b) {
+  if(m.cn4){
+    lateFront(b,m,fore)
+    b.form(formNose)
+    if(lid!==b)lid.form(formNose)
+    lateTail(b,m,aft,boot)
+    return
+  }
   front(b,m,lid,fore)
   buildTail(b,m,aft,boot)
 }

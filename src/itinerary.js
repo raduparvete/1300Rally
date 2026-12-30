@@ -194,16 +194,16 @@ const albums={
     poiana:{bleu:'/itinerary/poiana-bleu.webp'}
   },
   '1300-17':{
-    balea:{ivory:'/itinerary/balea-ivory.webp',tour:'/itinerary/balea-tour.webp',ruby:'/itinerary/balea-ruby.webp'},
-    santa:{ivory:'/itinerary/santa-ivory.webp',tour:'/itinerary/santa-tour.webp',ruby:'/itinerary/santa-ruby.webp'},
-    apuseni:{ivory:'/itinerary/apuseni-ivory.webp',tour:'/itinerary/apuseni-tour.webp',ruby:'/itinerary/apuseni-ruby.webp'},
-    bicaz:{ivory:'/itinerary/bicaz-ivory.webp',tour:'/itinerary/bicaz-tour.webp',ruby:'/itinerary/bicaz-ruby.webp'},
-    dobrogea:{ivory:'/itinerary/dobrogea-ivory.webp',tour:'/itinerary/dobrogea-tour.webp',ruby:'/itinerary/dobrogea-ruby.webp'},
-    transalpina:{ivory:'/itinerary/transalpina-ivory.webp',tour:'/itinerary/transalpina-tour.webp',ruby:'/itinerary/transalpina-ruby.webp'},
-    sighisoara:{ivory:'/itinerary/sighisoara-ivory.webp',tour:'/itinerary/sighisoara-tour.webp',ruby:'/itinerary/sighisoara-ruby.webp'},
-    vidraru:{ivory:'/itinerary/vidraru-ivory.webp',tour:'/itinerary/vidraru-tour.webp',ruby:'/itinerary/vidraru-ruby.webp'},
-    costila:{ivory:'/itinerary/costila-ivory.webp',tour:'/itinerary/costila-tour.webp',ruby:'/itinerary/costila-ruby.webp'},
-    poiana:{ivory:'/itinerary/poiana-ivory.webp',tour:'/itinerary/poiana-tour.webp',ruby:'/itinerary/poiana-ruby.webp'}
+    balea:{ivory:'/itinerary/balea-ivory.webp',tour:'/itinerary/balea-tour.webp',ruby:'/itinerary/balea-ruby.webp','militia-arhiva':'/itinerary/balea-militia-arhiva.webp','militia-circulatie':'/itinerary/balea-militia-circulatie.webp'},
+    santa:{ivory:'/itinerary/santa-ivory.webp',tour:'/itinerary/santa-tour.webp',ruby:'/itinerary/santa-ruby.webp','militia-arhiva':'/itinerary/santa-militia-arhiva.webp','militia-circulatie':'/itinerary/santa-militia-circulatie.webp'},
+    apuseni:{ivory:'/itinerary/apuseni-ivory.webp',tour:'/itinerary/apuseni-tour.webp',ruby:'/itinerary/apuseni-ruby.webp','militia-arhiva':'/itinerary/apuseni-militia-arhiva.webp','militia-circulatie':'/itinerary/apuseni-militia-circulatie.webp'},
+    bicaz:{ivory:'/itinerary/bicaz-ivory.webp',tour:'/itinerary/bicaz-tour.webp',ruby:'/itinerary/bicaz-ruby.webp','militia-arhiva':'/itinerary/bicaz-militia-arhiva.webp','militia-circulatie':'/itinerary/bicaz-militia-circulatie.webp'},
+    dobrogea:{ivory:'/itinerary/dobrogea-ivory.webp',tour:'/itinerary/dobrogea-tour.webp',ruby:'/itinerary/dobrogea-ruby.webp','militia-arhiva':'/itinerary/dobrogea-militia-arhiva.webp','militia-circulatie':'/itinerary/dobrogea-militia-circulatie.webp'},
+    transalpina:{ivory:'/itinerary/transalpina-ivory.webp',tour:'/itinerary/transalpina-tour.webp',ruby:'/itinerary/transalpina-ruby.webp','militia-arhiva':'/itinerary/transalpina-militia-arhiva.webp','militia-circulatie':'/itinerary/transalpina-militia-circulatie.webp'},
+    sighisoara:{ivory:'/itinerary/sighisoara-ivory.webp',tour:'/itinerary/sighisoara-tour.webp',ruby:'/itinerary/sighisoara-ruby.webp','militia-arhiva':'/itinerary/sighisoara-militia-arhiva.webp','militia-circulatie':'/itinerary/sighisoara-militia-circulatie.webp'},
+    vidraru:{ivory:'/itinerary/vidraru-ivory.webp',tour:'/itinerary/vidraru-tour.webp',ruby:'/itinerary/vidraru-ruby.webp','militia-arhiva':'/itinerary/vidraru-militia-arhiva.webp','militia-circulatie':'/itinerary/vidraru-militia-circulatie.webp'},
+    costila:{ivory:'/itinerary/costila-ivory.webp',tour:'/itinerary/costila-tour.webp',ruby:'/itinerary/costila-ruby.webp','militia-arhiva':'/itinerary/costila-militia-arhiva.webp','militia-circulatie':'/itinerary/costila-militia-circulatie.webp'},
+    poiana:{ivory:'/itinerary/poiana-ivory.webp',tour:'/itinerary/poiana-tour.webp',ruby:'/itinerary/poiana-ruby.webp','militia-arhiva':'/itinerary/poiana-militia-arhiva.webp','militia-circulatie':'/itinerary/poiana-militia-circulatie.webp'}
   },
   'logan':{
     balea:{pasiune:'/itinerary/balea-pasiune.webp',platina:'/itinerary/balea-platina.webp',bleumarin:'/itinerary/balea-bleumarin.webp'},
@@ -396,6 +396,18 @@ const albums={
     vidraru:{'battle-logan-cupa':'/itinerary/vidraru-battle-logan-cupa.webp'},
     costila:{'battle-logan-cupa':'/itinerary/costila-battle-logan-cupa.webp'},
     poiana:{'battle-logan-cupa':'/itinerary/poiana-battle-logan-cupa.webp'}
+  },
+  '1310-cn4':{
+    balea:{'rosu-cn4':'/itinerary/balea-rosu-cn4.webp','alb-cn4':'/itinerary/balea-alb-cn4.webp','gri-cn4':'/itinerary/balea-gri-cn4.webp'},
+    santa:{'rosu-cn4':'/itinerary/santa-rosu-cn4.webp','alb-cn4':'/itinerary/santa-alb-cn4.webp','gri-cn4':'/itinerary/santa-gri-cn4.webp'},
+    apuseni:{'rosu-cn4':'/itinerary/apuseni-rosu-cn4.webp','alb-cn4':'/itinerary/apuseni-alb-cn4.webp','gri-cn4':'/itinerary/apuseni-gri-cn4.webp'},
+    bicaz:{'rosu-cn4':'/itinerary/bicaz-rosu-cn4.webp','alb-cn4':'/itinerary/bicaz-alb-cn4.webp','gri-cn4':'/itinerary/bicaz-gri-cn4.webp'},
+    dobrogea:{'rosu-cn4':'/itinerary/dobrogea-rosu-cn4.webp','alb-cn4':'/itinerary/dobrogea-alb-cn4.webp','gri-cn4':'/itinerary/dobrogea-gri-cn4.webp'},
+    transalpina:{'rosu-cn4':'/itinerary/transalpina-rosu-cn4.webp','alb-cn4':'/itinerary/transalpina-alb-cn4.webp','gri-cn4':'/itinerary/transalpina-gri-cn4.webp'},
+    sighisoara:{'rosu-cn4':'/itinerary/sighisoara-rosu-cn4.webp','alb-cn4':'/itinerary/sighisoara-alb-cn4.webp','gri-cn4':'/itinerary/sighisoara-gri-cn4.webp'},
+    vidraru:{'rosu-cn4':'/itinerary/vidraru-rosu-cn4.webp','alb-cn4':'/itinerary/vidraru-alb-cn4.webp','gri-cn4':'/itinerary/vidraru-gri-cn4.webp'},
+    costila:{'rosu-cn4':'/itinerary/costila-rosu-cn4.webp','alb-cn4':'/itinerary/costila-alb-cn4.webp','gri-cn4':'/itinerary/costila-gri-cn4.webp'},
+    poiana:{'rosu-cn4':'/itinerary/poiana-rosu-cn4.webp','alb-cn4':'/itinerary/poiana-alb-cn4.webp','gri-cn4':'/itinerary/poiana-gri-cn4.webp'}
   }
 }
 export function eventPhoto(t,car){

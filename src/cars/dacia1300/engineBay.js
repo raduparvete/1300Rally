@@ -4,6 +4,8 @@ import * as T from 'three'
 import {seq,batch,tau,smooth,mix,texture} from './extSurface.js'
 import {panelY,deckSeam} from './extBody.js'
 import {formNose} from './bonnet.js'
+import {laterBonnet} from '../cn4/bonnet.js'
+import {injectionBay} from '../cn4/engine.js'
 import {foundry,iron,bright,rubber,galvanised,casting,graphite,alloy,enamel,brass,red,ceramic,cavity} from './machining.js'
 import {assembleMotor} from './motor.js'
 import {shellFor} from '../coachworks/profiles.js'
@@ -25,11 +27,11 @@ const bodyAO=(x,y,z)=>{
 
 // Stamp the tie bars into the underside of the actual removable outer panel.
 // The centre web carries the latch. A rolled return closes each free edge.
-function innerSkin(lid,coat,warp){
+function innerSkin(lid,coat,warp,press){
   const b=foundry('Bonnet reinforcement and latch')
   const face=(u,z,d=0)=>{
     const x=u*deckSeam(z)
-    return [x,panelY(x,z)-.0047-d,z]
+    return [x,panelY(x,z,press)-.0047-d,z]
   }
   b.grid(coat,85,seq(53,-1.979,-1.005),(u,z)=>face(2*u-1,z))
   b.grid(coat,69,[[-1.987,.002],[-1.978,.011],[-1.966,.023],[-1.931,.018],[-1.902,.013],[-1.88,.005]],(u,[z,d])=>face(2*u-1,z,d))
@@ -274,9 +276,9 @@ function plates(group,entry,{nose=false,sheet}={}){
       bay.sport='DACIA 1410 MAXI     •     GRUPA B'
       code.sport='1397 cm³   TURBO'
     }
-    const plate=entry?.wild==='lup'?'1998 cm³     16V':code[entry?.family]||(entry?.gordini?'807 – 20':entry?.works?'RALLY  1565':'810 – 99')
+    const plate=entry?.cn4?'1557 cm³   INJECȚIE':entry?.wild==='lup'?'1998 cm³     16V':code[entry?.family]||(entry?.gordini?'807 – 20':entry?.works?'RALLY  1565':'810 – 99')
     const sheets=[
-      ['#b2aea1','#201e18','U.A.P.   PITEȘTI',bay[entry?.family]||(entry?.estate?'DACIA 1300     •     BREAK':'DACIA 1300     •     TIP BERLINĂ')],
+      ['#b2aea1','#201e18',entry?.cn4?'AUTOMOBILE DACIA S.A.':'U.A.P.   PITEȘTI',entry?.cn4?'DACIA 1310     •     CN4':bay[entry?.family]||(entry?.estate?'DACIA 1300     •     BREAK':'DACIA 1300     •     TIP BERLINĂ')],
       ['#252620','#dbb341','ACUMULATOR   12 V','−     45 Ah    •    Pb     +'],
       ['#b99844','#161414',plate,'ORDINEA APRINDERII     1   3   4   2'],
       ['#a73219','#ffedc9','ATENȚIE   •   VENTILATOR','NU DESCHIDEȚI LA CALD']]
@@ -340,7 +342,7 @@ export function fitEngine(shell,lid,entry,warp,boot){
   const paint=alloy(entry?.colour||'#efe2ce',.4,.225)
   const p=shellFor(entry),middle=p?.engineAt==='middle',behind=p?.eleven||middle
   const b=foundry(middle?'Maxi engine bay':'Engine bay, radiator and electrical system',.073)
-  const inner=p?closingPanel(lid,paint,p,warp,p.eleven):innerSkin(lid,paint,warp)
+  const inner=p?closingPanel(lid,paint,p,warp,p.eleven):innerSkin(lid,paint,warp,entry?.cn4?laterBonnet:undefined)
   const nose=middle?noseBay(entry,p,paint):null
   const cover=middle?[closingPanel(boot,paint,p,warp,true),louvreFrame(boot,p,paint,warp)]:[inner]
   if(p?.logan)loganBay(b,paint,entry)
@@ -362,7 +364,8 @@ export function fitEngine(shell,lid,entry,warp,boot){
       cooling(b)
       electrics(b,entry?.works,entry?.raid||entry?.wild==='lup')
     }
-    hydraulics(b,entry?.works,!varf)
+    hydraulics(b,entry?.works||entry?.cn4,!varf)
+    if(entry?.cn4)injectionBay(b)
     if(p)b.form(g=>wingDatum(g,p))
   }
   const fixed=b.finish(p?.logan?bayLight:middle?maxiLight:behind?((x,y,z)=>bodyAO(x,y,-z)):bodyAO,1)

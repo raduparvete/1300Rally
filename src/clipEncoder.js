@@ -85,7 +85,7 @@ export async function encodeClip(replay,plan,format,audible,signal,report){
   const frames=new ClipFrames(replay,plan)
   const target=new BufferTarget()
   const output=new Output({format:container(ext),target})
-  const mix=audible?await clipAudio(settings,plan,replay.vehicle.track):null
+  const mix=audible?await clipAudio(settings,plan,replay.vehicle.track,view.car.sound):null
   signal.throwIfAborted()
   const {preset,budget,lastMode,lastShot}=view,step=budget.step,restoreChase=saveChase(view)
   const ink=view.world?.paths?.capture?.()

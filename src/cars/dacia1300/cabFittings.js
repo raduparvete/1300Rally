@@ -1,6 +1,7 @@
 import {wrappedWheel} from '../raid/cabin.js'
 import {mouldedWheel} from '../coachworks/horn.js'
 import {columnCowl} from '../cabins/cowl.js'
+import {lateWheel} from '../cn4/cabin.js'
 import * as THREE from 'three'
 import { axial, batch, block, canvasMap, group, mesh, ring, seeded, surface, tube } from './cabParts.js'
 
@@ -153,10 +154,10 @@ function cowl(root, m, family) {
   for(const [x,y,z] of screws)axial(root, m.seam, .0055, .004, x, y, z)
 }
 
-export function steering(root, shell, m, family, raid=false, cover=true) {
+export function steering(root, shell, m, family, raid=false, cover=true, late=false) {
   const tilt = -.445
   const support = group(shell, column, -.27, -.55, tilt)
-  if (cover) cowl(support, m, family)
+  if (cover) cowl(support, m, late ? 'sport' : family)
   for (const [height, depth, len] of [[.021, -.035, .173], [.002, -.055, .155]]) {
     const end = [-len, height + .014, depth]
     tube(support, m.graphite, .0037, [[-.031, .002, -.057], [-.086, height, depth], end])
@@ -166,20 +167,21 @@ export function steering(root, shell, m, family, raid=false, cover=true) {
 
   const swing=ignition(support, m, root)
   const wheel = group(root, column, -.27, -.55, tilt)
-  if(family==='pickup'){
+  if(family==='pickup'||late){
     const stalk=group(support,.094,.016,-.075,0,-.24,.242)
     block(stalk,m.black,.127,.013,.011,.029,0,0,.005)
     block(stalk,m.bakelite,.05,.024,.021,.089,0,0,.009)
     for(const x of [.109,.104,.099])block(stalk,m.graphite,.002,.021,.003,x,0,.01)
   }
-  fitWheel(wheel,m,family,raid)
+  fitWheel(wheel,m,family,raid,late)
   batch(wheel)
   wheel.name='Dacia steering wheel'
   return {wheel,swing}
 }
 
-export function fitWheel(wheel,m,family,raid){
-  if(raid)wrappedWheel(wheel,m,crest)
+export function fitWheel(wheel,m,family,raid,late){
+  if(late)lateWheel(wheel,m)
+  else if(raid)wrappedWheel(wheel,m,crest)
   else if(family!=='sport'&&family!=='pickup')periodWheel(wheel,m,family==='eleven')
   else mouldedWheel(wheel,m,family==='pickup',crest)
 }

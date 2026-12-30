@@ -2,7 +2,7 @@ import {assetBytes} from './assetBytes.js'
 import {hash} from './variation.js'
 import {firings} from './rallyCues.js'
 import {pulses} from './powerCues.js'
-import {packs,looped,guard,garagePacks,drivePacks,loopPacks,stagePacks} from './soundPacks.js'
+import {packs,looped,guard,garagePacks,drivePacks,loopPacks,stagePacks,carPacks} from './soundPacks.js'
 export {hash}
 const cycles={...firings,...pulses}
 
@@ -63,10 +63,10 @@ export async function fetchRoom(){
 }
 
 // Everything a drive on this track can play. Sounds that belong only to
-// another stage leave the memory first.
-export async function fetchTakes(track,loops=false){
-  const own=stagePacks[track?.id]??[]
-  for(const name of new Set(Object.values(stagePacks).flat()))if(track&&!own.includes(name))drop(name)
+// another stage or another car leave the memory first.
+export async function fetchTakes(track,loops=false,profile=null){
+  const own=[...stagePacks[track?.id]??[],...Object.keys(carPacks).flatMap(mark=>profile?.[mark]?carPacks[mark]:[])]
+  for(const name of new Set([...Object.values(stagePacks),...Object.values(carPacks)].flat()))if(track&&!own.includes(name))drop(name)
   const extra=optional(own)
   try{
     await Promise.all([...drivePacks,...loops?loopPacks:[]].map(load))

@@ -53,14 +53,14 @@ export class ClipFrames{
   }
 }
 
-export async function clipAudio(settings,plan,track){
+export async function clipAudio(settings,plan,track,car){
   const ctx=new OfflineAudioContext(2,plan.frames*(sampleRate/fps),sampleRate)
   const sound=new Sound()
   // Set the initial gains before creating the graph. A fade from the
   // live player's default volume leaks into the first muted audio packet.
   const volume=settings.muted?0:settings.volume
   sound.set(!volume,volume,settings)
-  await sound.load(track)
+  await sound.load(track,car)
   await sound.unlock(ctx)
   const ready=performance.now()+1500
   let field

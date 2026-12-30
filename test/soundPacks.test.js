@@ -21,6 +21,7 @@ import {places} from '../src/placeCues.js'
 import {winter,winterPlaces} from '../src/winterCues.js'
 import {lakePlaces,lakeSites} from '../src/lakeCues.js'
 import {climbPlaces,climbSites} from '../src/climbCues.js'
+import {siren} from '../src/sirenCues.js'
 import {stages} from '../src/stages.js'
 import {battleTracks} from '../src/battle/tracks.js'
 
@@ -30,7 +31,7 @@ const {clips,crank,...recorded}=packs
 
 test('every recording ships in exactly one pack, and every pack is there',()=>{
   const all={...motors,...stage,...weather,...underbody,...power,...traction,...cabin,...impacts,...turbo,...impulses,...continuous,
-    ...sites,...places,...winter,...winterPlaces,...lakePlaces,...lakeSites,...climbPlaces,...climbSites}
+    ...sites,...places,...winter,...winterPlaces,...lakePlaces,...lakeSites,...climbPlaces,...climbSites,...siren}
   const packed=Object.values(recorded).flatMap(p=>Object.entries(p.cues))
   assert.equal(packed.length,Object.keys(all).length)
   for(const [name,lengths] of packed)assert.deepEqual(lengths,all[name],name)
@@ -153,6 +154,13 @@ test('a stage brings its sounds, the next one clears them away, and a lost file 
     lost=[]
     await fetchTakes({id:'sighisoara'})
     assert.ok(takes.cobble&&takes.places.winter)
+
+    // The siren comes with the patrol car and leaves with it.
+    asked=[]
+    assert.ok(!(await fetchTakes({id:'sighisoara'},false,{})).siren&&!asked.length)
+    assert.ok((await fetchTakes({id:'sighisoara'},false,{siren:true})).siren)
+    assert.deepEqual(asked,[packs.siren.file])
+    assert.ok(!(await fetchTakes({id:'sighisoara'},false,{})).siren)
 
     assert.ok((await fetchTakes({id:'balea'},true)).primary)
     for(const name of loopPacks)assert.ok(asked.includes(packs[name].file))

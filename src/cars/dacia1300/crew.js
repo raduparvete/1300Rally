@@ -11,6 +11,7 @@ import {steeringWheel,tones} from '../logan/interior.js'
 import {raceWheel} from '../logan/rallyCabin.js'
 import {wheelGeometry} from '../cabins/dash.js'
 import {thinFromAfar} from '../cabins/weave.js'
+import {boards,officerHead,plainTorso,tones as patrol,tunicTrim} from '../militie/uniform.js'
 
 const V=T.Vector3,up=new V(0,1,0),right=new V(1,0,0)
 const center=new V(...steeringColumn.centre)
@@ -87,12 +88,36 @@ function helmet(co,mat){
   return combine(b,mat)
 }
 
-function suits(mat,shape){
+// Officers of the patrol car: caps, open tunics and bare hands.
+function uniformDyes(co){
+  return {cloth:dye(patrol.cloth,.86),white:dye(patrol.white,.66),band:dye(patrol.band,.78),peak:dye(patrol.peak,.2),
+    gold:dye(patrol.gold,.36,.72),pale:dye(0xcdb479,.55,.35),shirt:dye(patrol.shirt,.8),tie:dye(patrol.tie,.8),
+    skin:dye(patrol.skin[+co],.66),hair:dye(patrol.hair[+co],.92),lips:dye(patrol.lips,.7),eye:dye(patrol.eye,.4),shade:dye(0x2a201c,.8)}
+}
+function officer(co,mat){
+  const b=batch(co?'Navigator cap':'Driver cap')
+  officerHead(b,uniformDyes(co),co,false)
+  return combine(b,mat)
+}
+// The seated torso hangs from the same neck as the head above it.
+function tunics(b,seat){
+  for(const s of [-1,1]){
+    const part=batch('Tunic'),f=uniformDyes(s>0)
+    plainTorso(part,f,false)
+    tunicTrim(part,f,false)
+    boards(part,f,[.134,-.139,.079],.33)
+    for(const side of [-1,1])part.blob(f.cloth,[side*.156,-.196,.062],[.067,.054,.07],[.03,0,side*.42],14)
+    for(const o of part.finish().children)b.add(o.material,o.geometry.translate(s*seat,1.176,.006))
+  }
+}
+
+function suits(mat,shape,uniform){
   const b=batch('Harnesses and road book'),strap=dye(0xaa2116,.65),seat=seatOf(shape),off=seat-.35
   for(const s of [-1,1]){
     const x=seat*s
-    const cloth=dye(s>0?0x2a3644:0x353c44)
-    seatedLegs(b,shape,s,{cloth,boot:leather,welt:tape,stripe:dye(ecru)})
+    const cloth=uniform?uniformDyes(s>0).cloth:dye(s>0?0x2a3644:0x353c44)
+    seatedLegs(b,shape,s,{cloth,boot:leather,welt:tape,stripe:uniform?dye(patrol.band,.78):dye(ecru)})
+    if(uniform)continue
     const heights=[[.682,.166,.126,.048],[.745,.179,.124,.044],[.91,.191,.132,.066],
       [.993,.205,.117,.075],[1.028,.187,.109,.081],[1.048,.135,.091,.088],[1.061,.071,.066,.094]]
     b.grid(cloth,seq(20,0,tau),heights.map((_,i)=>i),(a,i)=>{
@@ -116,6 +141,7 @@ function suits(mat,shape){
     b.cyl(buckle,[x,.736,-.069],.032,.027,'z',14)
     b.cyl(leather,[x,.736,-.085],.021,.009,'z',12)
   }
+  if(uniform)tunics(b,seat)
   b.box(dye(0x494740),[.343+off,.912,-.183],[.254,.306,.02],.006,[-.62,0,0])
   b.box(dye(0xe4ddbb),[.343+off,.921,-.172],[.242,.288,.012],.003,[-.62,0,0])
   for(let j=0;j<12;j++){
@@ -126,14 +152,14 @@ function suits(mat,shape){
   for(const s of [-1,1]){
     const elbow=[seat+s*.217,.807,.041]
     const hand=[seat-.007+s*.118,.889,-.147]
-    b.line(dye(0x2a3644),[[seat+s*.171,1.014,.06],elbow,hand],.052,9,18)
-    b.blob(leather,hand,[.042,.052,.031],[-.45,.12,0])
+    b.line(uniform?dye(patrol.cloth,.86):dye(0x2a3644),[[seat+s*.171,1.014-(uniform?.026:0),.06],elbow,hand],.052,9,18)
+    b.blob(uniform?uniformDyes(true).skin:leather,hand,[.042,.052,.031],[-.45,.12,0])
   }
   if(shape?.logan)b.form(logan.sit)
   return combine(b,mat)
 }
 
-function rim(mat,raid,shape,cup){
+function rim(mat,raid,shape,cup,late){
   const b=batch('Steering rim')
   if(cup){
     raceWheel(b,{rim:dye(0x1c1d1f,.84),dark:dye(0x26282b,.42),trim:dye(0x97999c,.36,.4),yellow:dye(0xd9a21a,.6)},1)
@@ -145,7 +171,7 @@ function rim(mat,raid,shape,cup){
     return combine(b,mat)
   }
   // The rim, spokes and horn of the driver's view.
-  const wheel=new T.Mesh(wheelGeometry(shape?.logan?undefined:familyOf(shape),raid),mat)
+  const wheel=new T.Mesh(wheelGeometry(shape?.logan?undefined:familyOf(shape),raid,late),mat)
   wheel.name='Steering rim'
   wheel.receiveShadow=true
   return thinFromAfar(wheel)
@@ -164,11 +190,11 @@ export function grip(angle,side,hand,otherHand,rate,at=hands){
 
 // Two segment elbow solve with a pole on the door or next to the lever.
 // Orient each tapered sleeve from its shoulder down its own long axis.
-function sleeve(side,upper,mat){
+function sleeve(side,upper,mat,uniform){
   const b=batch((side<0?'Left ':'Right ')+(upper?'sleeve':'forearm'))
-  const cotton=dye(0x2d3747)
+  const cotton=uniform?dye(patrol.cloth,.86):dye(0x2d3747)
   const r=upper?.052:.044
-  const stripes=upper?[[.124,ecru,.117],[.198,red,.012]]:[[.94,red,.109]]
+  const stripes=uniform?upper?[]:[[.86,patrol.band,.012],[.985,patrol.shirt,.045]]:upper?[[.124,ecru,.117],[.198,red,.012]]:[[.94,red,.109]]
   const rows=upper?[[0,1.08],[.14,1.11],[.31,1.035],[.53,.929],[.78,1.02],[.88,.93],[1,.85]]:
     [[0,1.07],[.13,1.04],[.29,1.09],[.43,.97],[.48,1.03],[.63,.93],[.76,.92],[.92,.74],[1,.72]]
   b.grid(cotton,seq(12,0,tau),rows.map((_,i)=>i),(a,i)=>{
@@ -181,6 +207,16 @@ function sleeve(side,upper,mat){
   return combine(b,mat)
 }
 
+function bareHand(side,mat){
+  const b=batch(side<0?'Left hand':'Right hand'),skin=uniformDyes(false).skin
+  b.blob(skin,[0,0,.017],[.031,.046,.021],null,14)
+  b.line(skin,[[-side*.012,-.028,.021],[-side*.034,-.01,.013],[-side*.03,.01,-.008]],.0105,7,9)
+  for(let i=0;i<4;i++){
+    const y=.03-.0175*i
+    b.line(skin,[[.01*side,y,.026],[.025*side,y,.012],[.015*side,y,-.019],[-.007*side,y,-.02]],.0084,7,10)
+  }
+  return combine(b,mat)
+}
 function glove(side,mat){
   const b=batch(side<0?'Left glove':'Right glove')
   b.blob(dye(red),[0,0,.019],[.035,.051,.028],null,14)
@@ -204,8 +240,8 @@ function competitionBrake(mat){
   return lever
 }
 
-function arm(parent,side,mat,seat,at){
-  const upper=sleeve(side,true,mat),lower=sleeve(side,false,mat),palm=glove(side,mat)
+function arm(parent,side,mat,seat,at,uniform){
+  const upper=sleeve(side,true,mat,uniform),lower=sleeve(side,false,mat,uniform),palm=(uniform?bareHand:glove)(side,mat)
   parent.add(upper,lower,palm)
   const shoulder=new V(.186*side-seat,.996+at.raise(.996),.069+at.recline(.996))
   const elbow=new V(),axis=new V(),hand=new V(),end=new V(),vector=new V()
@@ -249,17 +285,17 @@ function arm(parent,side,mat,seat,at){
   }
 }
 
-export function fitCrew(shell,raid=false,shape=null,cup=false){
+export function fitCrew(shell,raid=false,shape=null,cup=false,uniform=false,late=false){
   const mat=cloth(),seat=seatOf(shape),at=reachOf(shape)
-  const crew=new T.Group(),column=new T.Group(),wheel=rim(mat,raid,shape,cup)
+  const crew=new T.Group(),column=new T.Group(),wheel=rim(mat,raid,shape,cup,late)
   crew.name='Rally crew'
   column.name='Column axis'
   column.position.copy(at.column)
   column.rotation.x=at.tilt
   column.add(wheel)
-  const heads=[helmet(false,mat),helmet(true,mat)]
-  crew.add(suits(mat,shape),...heads)
-  const arms=[arm(crew,-1,mat,seat,at),arm(crew,1,mat,seat,at)]
+  const heads=[false,true].map(co=>(uniform?officer:helmet)(co,mat))
+  crew.add(suits(mat,shape,uniform),...heads)
+  const arms=[-1,1].map(s=>arm(crew,s,mat,seat,at,uniform))
   const tall=at.raise(1.174),back=at.recline(1.174)
   shell.add(column,crew)
   const motion={}

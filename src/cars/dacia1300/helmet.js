@@ -150,7 +150,7 @@ export function helmet(parent,m,navigator=false){
 
 // The yoke of the jacket is widest at the armhole. Add a raised fold at
 // the sleeve seam, tucks feeding into the armpit and a padded epaulette.
-function shoulder(parent,s,cloth,m,yoke){
+export function shoulder(parent,s,cloth,m,yoke,plain=false){
   const section=[
     [-.321,.132,.055,.103,.08],[-.273,.143,.067,.109,.081],
     [-.236,.151,.062,.109,.091],[-.2,.15,.062,.111,.089],
@@ -171,6 +171,7 @@ function shoulder(parent,s,cloth,m,yoke){
     tube(parent,cloth,.00134,seq(20,.04,.89).map(t=>surfacePoint(s>0?u:1-u,t,.0009)),24,6)
   surface(parent,yoke,54,15,(u,v)=>surfacePoint(u,.58+.42*v,.0016))
   for(const h of [.58,.605])tube(parent,cloth,.001,seq(54).map(u=>surfacePoint(u,h,.002)),54,5)
+  if(plain)return
   // Two seams on the jacket continue under the shoulder belt.
   const pad=group(parent,s*.125,-.149,.087,-.052,.085*s,-.162*s)
   block(pad,yoke,.109,.007,.075,0,0,0,.003)

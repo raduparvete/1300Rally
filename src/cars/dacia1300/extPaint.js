@@ -11,6 +11,8 @@ import {lampsFor} from '../coachworks/lens.js'
 import {loganFinishes} from '../logan/paint.js'
 import {decals} from '../logan/cupArt.js'
 import {weather,wornSide,wornTail,wornTop} from '../wild/lup/paint.js'
+import {militiaSide,militiaEnd} from '../militie/livery.js'
+import {lateFinishes} from '../cn4/paint.js'
 import { DoubleSide, MeshPhysicalMaterial } from 'three'
 
 const ivory='#f3e8d5'
@@ -72,7 +74,7 @@ function shade(c,x,y,rx,ry,strength,base='32,23,15') {
 }
 
 // One even coat from nose to tail, without a drawing on it.
-const plain=entry=>entry?.family==='logan'&&entry.roadTrim&&!entry.battle
+const plain=entry=>entry?.cn4||entry?.family==='logan'&&entry.roadTrim&&!entry.battle
 const even=entry=>texture(8,8,(c,w,h)=>{c.fillStyle=entry.colour;c.fillRect(0,0,w,h)})
 
 export function deck(vertical=false,entry) {
@@ -88,6 +90,9 @@ export function deck(vertical=false,entry) {
       if(!vertical)paintRoof(c,w,h,entry)
       if(!vertical&&entry.wild==='lup')wornTop(c,w,h,entry)
     }else if(entry?.works)competitionDeck(c,w,h,vertical,entry.gordini)
+    else if(entry?.militie){
+      if(vertical)militiaEnd(c,w,h,entry,vertical==='rear')
+    }
     else if(entry?.id==='tour'){
       if(!vertical)tourDeck(c,w,h)
     }else if(!entry?.roadTrim){
@@ -223,6 +228,7 @@ function livery(s,entry) {
       if(entry.family)return
     }else if(entry?.family)return coatSides(c,w,h,s,entry)
     else if(entry?.wild==='lup')wornSide(c,w,h,s,entry)
+    else if(entry?.militie)militiaSide(c,w,h,s,entry)
     else if(entry?.estate)paintQuarters(c,w,h,s,entry)
     else if(entry?.works)competitionDoors(c,w,h,s,entry.gordini)
     else if(entry?.id==='tour')tourDoors(c,w,h,s)
@@ -426,7 +432,7 @@ export function paint(entry) {
     name,color,map,roughness:entry.metallic?.4:.55,metalness:entry.metallic?.5:0,specularIntensity:.3,
     clearcoat:1,clearcoatRoughness:.028,ior:1.5,side:DoubleSide
   }):new MeshPhysicalMaterial({
-    name,color,map,roughness:classic?.225:.30,metalness:classic?.015:.18,
+    name,color,map,roughness:entry?.metallic?.36:classic?.225:.30,metalness:entry?.metallic?.42:classic?.015:.18,
     clearcoat:classic?.83:1,clearcoatRoughness:classic?.065:.086,
     envMapIntensity:classic?1.06:1.55,ior:classic?1.47:1.65,side:DoubleSide
   })
@@ -438,7 +444,7 @@ export function paint(entry) {
   })
   const works=!!entry?.works
   const gordini=!!entry?.gordini
-  const plates=plate(tour,classic,works,gordini,entry?.registration,entry?.family,entry?.cup)
+  const plates=plate(tour,classic,works,gordini,entry?.registration,entry?.cn4?'pickup':entry?.family,entry?.cup)
   const finishes={
     family:entry?.family,battle:!!entry?.battle,raid:!!entry?.raid,cup:!!entry?.cup,maxi:entry?.wild==='maxi',varf:entry?.wild==='varf',coasta:entry?.wild==='coasta',lup:entry?.wild==='lup',estate:!!entry?.estate,rack:entry?.rack?entry.id:null,
     hatch:entry?.estate?makePaint('Tailgate enamel',texture(1536,768,(c,w,h)=>{
@@ -460,7 +466,8 @@ export function paint(entry) {
     ends:makePaint('Front and rear valances',deck(true,entry)),
     // The cup cars wear other colours behind than in front.
     ...(entry?.cup&&!entry.battle?{back:makePaint('Rear valance',deck('rear',entry)),decals:decals(entry)}:{}),
-    arch:makePaint('Rolled arch lip',null,entry?.colour||ivory),
+    ...(entry?.militie?{back:makePaint('Rear valance',deck('rear',entry))}:{}),
+    arch:makePaint('Rolled arch lip',null,entry?.lower||entry?.colour||ivory),
     side:[makePaint('Driver’s livery',livery(-1,entry)),makePaint('Passenger’s livery',livery(1,entry))],
     ivory:makePaint(entry?.family?entry.model+' enamel':entry?.estate?'Break enamel':classic?'Carmin enamel':tour?'Tour enamel':gordini?'French blue enamel':works?'Cobalt enamel':'Ivory enamel',null,entry?.colour||ivory),
     red:material('Signal red',red,.26,.16),
@@ -504,7 +511,8 @@ export function paint(entry) {
     ...lampsFor(entry?.family),
     tire:material('Tire compound',0xffffff,.82,.02,{map:sidewall(entry)}),
     tread:material('Tread edge',0x302d28,.84),
-    ...(entry?.family==='logan'?loganFinishes(entry):{})
+    ...(entry?.family==='logan'?loganFinishes(entry):{}),
+    ...(entry?.cn4?lateFinishes():{})
   }
   return entry?.wild==='lup'?weather(finishes):finishes
 }
