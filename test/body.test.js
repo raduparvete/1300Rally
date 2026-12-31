@@ -666,7 +666,7 @@ test('coachwork puts every tyre on its own contact point and preserves end-to-en
     const b=bounds(ext.root)
     // The intake is the highest point above the stock cab on the 1304 R.
     // The Papuc's length includes the tubular guard in front of its plate.
-    const [length,height]=entry.raid?[4.842,1.614]:entry.wild?{maxi:[4.29,1.356],varf:[4.923,1.853],coasta:[3.965,1.372]}[entry.wild]:({sport:[4.151,1.3],eleven:[3.99,1.41],pickup:[4.842,1.55],logan:[4.247,1.534]})[entry.livery.family]
+    const [length,height]=entry.raid?[4.842,1.614]:entry.wild?{maxi:[4.29,1.356],varf:[4.923,1.853],coasta:[3.965,1.372]}[entry.wild]:({m461:[3.99,2.628],sport:[4.151,1.3],eleven:[3.99,1.41],pickup:[4.842,1.55],logan:[4.247,1.534]})[entry.livery.family]
     const box=ext.root.userData.shutterBounds
     assert.ok(box.z<b.min.z-.05&&box.w>b.max.z+.05)
     assert.ok(box.y>=b.max.y+.1&&box.x>Math.max(-b.min.x,b.max.x))
@@ -753,11 +753,11 @@ test('sunlit doors, bonnet and roof face outwards under double-sided shadow rend
     }
     for(const s of [-1,1]){
       const door=root.getObjectByName(s<0?'Driver’s livery':'Passenger’s livery')
-      for(const z of [-.56,-.39,-.14])face(door,[s*2,.68,z],[-s,0,0])
+      for(const z of entry.livery.radio?[-.4,-.19,.04]:[-.56,-.39,-.14])face(door,[s*2,.68,z],[-s,0,0])
     }
     const panels=entry.name+' upper panels'
     face(root.getObjectByName('Bonnet skin').getObjectByName(panels),[.265,2,-1.47],[0,-1,0])
-    face(root.getObjectByName(panels),[-.23,2,0],[0,-1,0])
+    face(root.getObjectByName(entry.livery.radio?'Canvas hood • upper panels':panels),[-.23,2.9,0],[0,-1,0])
   }
 })
 

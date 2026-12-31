@@ -8,7 +8,7 @@ import {smooth} from './surface.js'
 // A slow-motion replay samples the same trail as the live camera.
 const clear=Object.freeze([])
 export function groundContact(v,dt){
-  stepExhaust(v,dt)
+  if(!v.spec?.electric)stepExhaust(v,dt)
   const c=v.condition
   c.grinding=0
   if(!dt){c.scuffs=clear;return}

@@ -6,6 +6,7 @@ import {Euler,Quaternion,Vector3} from 'three'
 const doors={
   saloon:[[-.779,.211],[.216,1.083]],
   eleven:[[-.745,.127],[.14,.819]],
+  m461:[[-.497,.215]],
   sport:[[-.706,.391]],
   logan:[[-.834,.15],[.165,1.1]],
   pickup:[[-.905,.126]]

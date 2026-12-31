@@ -35,6 +35,12 @@ const pickupShell={kg:1080,front:600/1080,height:.592,wheelbase:2.675,yawRadius:
   tank:{z:.706,y:.346,capacity:50},crewZ:-.196,crewY:.844}
 export const installations={
   standard:stockMotor,
+  hipster:{shell:{kg:805,front:.54,height:.48,wheelbase:2.24,yawRadius:.87,
+    tank:{z:0,y:0,capacity:0},crewZ:.02,crewY:.758},
+    block:50,gearbox:18,blockZ:-1.08,gearZ:-.95},
+  m461:{shell:{kg:1550,front:.54,height:.735,wheelbase:2.335,yawRadius:1.067,
+    tank:{z:.83,y:.48,capacity:70},crewZ:.136,crewY:1.026},
+    block:178,gearbox:72,blockZ:-1.22,gearZ:-.614},
   sport:{shell:sportShell,block:116,gearbox:39,blockZ:-1.4685,gearZ:-.9155},
   eleven:{shell:elevenShell,block:98,gearbox:33,blockZ:1.508,gearZ:.925},
   pickup:{shell:pickupShell,block:122,gearbox:47,blockZ:-1.686,gearZ:-1.127},
@@ -213,7 +219,7 @@ export function applyFuel(c,litres){
 // moments on the same tick as the solver makes replay independent of FPS.
 export function consumeFuel(v,dt){
   const c=v.spec
-  if(!c.loads||v.condition?.failure)return
+  if(c.electric||!c.loads||v.condition?.failure)return
   const power=Math.max(0,v.drive.kilowatts||0)
   v.litres=Math.max(0,v.litres-dt*(.94+.412*power)/3600)
   applyFuel(c,v.litres)

@@ -13,7 +13,8 @@ export function closingPanel(lid,coat,p,warp,rear=p.eleven){
     if(p.logan)return bonnetFace(u,v,d)
     const x=u*w,z=rear?mix(p.lidEdge(x/p.ledge(p.back[0]))+.005,p.tail-.008,v):
       mix(p.nose+.009,p.hoodEdge(x)-.006,v)
-    return [x,p.top(z,x)-d,z]
+    const width=p.ims?u*(.231+.287*(z-p.nose)):x
+    return [width,p.top(z,width)-d,z]
   }
   b.grid(coat,62,47,(u,v)=>face(2*u-1,v))
   const rib=(along,width=.018,depth=.021)=>{

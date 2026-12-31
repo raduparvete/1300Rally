@@ -1,4 +1,6 @@
 import {whole} from '../../steps.js'
+import {pressing} from '../m461/mesh.js'
+import {muscel} from '../m461/body.js'
 import {raidBed} from '../raid/load.js'
 import {inset} from '../../hubs.js'
 import {parts} from '../../battle/breakage.js'
@@ -58,6 +60,17 @@ export const tireRadius=.29
 const ownTyre=m=>m.family==='logan'&&!m.battle
 function wheel(m,entry) {
   const b=batch(m.raid?'15-inch gravel wheel':m.family==='logan'?'15-inch wheel':m.works?'13-inch competition wheel':m.classic?'13-inch saloon wheel':'13-inch rally wheel')
+  if(entry?.family==='m461'&&!entry.battle){
+    // The imported tyre includes the tread. Keep a continuous casing
+    // under it when the stage setup substitutes a winter or gravel mould.
+    lathe(m.tire,[[-.056,.165],[-.077,.186],[-.079,.221],[-.069,.255],
+      [-.055,.281],[.055,.281],[.069,.255],[.079,.221],[.077,.186],[.056,.165]],64)
+    b.add(m.tread,pressing('rubber'))
+    b.add(m.rim,pressing('rim'))
+    const wheel=b.finish()
+    wheel.name='16-inch military steel wheel'
+    return wheel
+  }
   // Sections are measured from the wheel centre in (outward, radius).
   function lathe(mat,section,segments=40) {
     const points=section.map(([x,r])=>new THREE.Vector2(r,x))
@@ -178,7 +191,8 @@ export function* exteriorSteps(entry) {
   const profile=shape||buildBody(bodyBatch,m,skin,trunk)
   yield
   const carrier=m.rack?luggageCarrier(bodyBatch,m,profile,root,entry):null
-  if(shape?.logan){
+  if(shape?.ims)muscel(bodyBatch,m,shape,skin,front,rear,trunk,entry)
+  else if(shape?.logan){
     yield* loganSteps({body:bodyBatch,skin,trunk,front,rear},m,shape,entry)
     passengerRoom(bodyBatch,m,entry)
     yield
@@ -328,7 +342,7 @@ export function* exteriorSteps(entry) {
     for(const {rolling} of wheels){
       const rubber=rolling.children.find(o=>o.material.name==='Tread edge')
       if(!treads.has('works'))treads.set('works',{rubber:rubber.geometry,studs:null})
-      if(!treads.has(look))treads.set(look,treadGeometry(look,!ownTyre(m)&&!m.maxi&&!m.varf))
+      if(!treads.has(look))treads.set(look,treadGeometry(look,(m.family!=='m461'||m.battle)&&!ownTyre(m)&&!m.maxi&&!m.varf))
       const {rubber:mould,studs}=treads.get(look)
       rubber.geometry=mould
       let pins=rolling.children.find(o=>o.name==='Tyre studs')
@@ -438,7 +452,7 @@ export function* exteriorSteps(entry) {
   // translucent timing car. Omit cabin geometry and moving wipers.
   function silhouette(){
     const tones=new Map([
-      [m.ivory,.86],[m.hatch,.78],[m.deck,.94],[m.ends,.78],[m.back,.78],...m.side.map(k=>[k,.88]),
+      [m.canvas,.51],[m.ivory,.86],[m.hatch,.78],[m.deck,.94],[m.ends,.78],[m.back,.78],...m.side.map(k=>[k,.88]),
       [m.arch,.48],[m.trim,.65],[m.chrome,.91],[m.bumper,.98],[m.rubber,.08],
       [m.grille,.07],[m.windows,.21],[m.plate,.8],[m.rearPlate,.83],
       [m.head,1],[m.beam,1],[m.spot,1],[m.position,.75],[m.fog,.75],[m.garnet,.07],[m.brake,-1],[m.tail,-1],

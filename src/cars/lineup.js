@@ -108,3 +108,27 @@ export const pickup=model('1304-4x4','Dacia 1304 Papuc','1304 4×4','2002','1,55
     drag:.562,maxSteer:.522,steeringRatio:19.1,brake:8.37,brakeBias:.648,
     frontStiffness:52300,rearStiffness:45700,asphalt:.881,gravel:.701
   },{cylinders:4,exhaustHz:363,warmth:1.205},{eye:[0,1.25,-.85],tilt:.096},{height:2.01,distance:7.356})
+
+// 1964–69 M461. Factory dimensions and M-207 rating from arom461.ro/m461.html.
+// Intermediate torque, high-range gearing, damping and axle loads are game estimates.
+export const m461=model('aro-m461','ARO IMS M461','M461','1968','2,512 cc','M-207','70 PS','4×4',
+  pair(.47,.823,-1.695),
+  {stop:[.671,1.021,1.875],tail:[.671,1.021,1.875],reverse:[.671,.904,1.847]},[
+    {id:'muscel',model:'ARO IMS M461',name:'Transmisiuni',number:'61',year:1968,colour:'#515738',accent:'#d4bd87',roadTrim:true,radio:true,registration:'CARPATI'},
+    {id:'campulung',model:'ARO IMS M461',name:'Câmpulung',number:'46',colour:'#b9381e',accent:'#ffeed0',registration:'2-AG-461'}
+  ],{
+    ...weigh('m461'),track:1.4,wheelRadius:.371,tyreWidth:.178,driven:'4x4',
+    halfWidth:.855,halfLength:1.927,coldPressure:[1.85,2],
+    suspension:{...utility,
+      front:{mass:58,spring:33500,compression:1590,rebound:2810,bar:4850,centre:.343},
+      rear:{...utility.rear,mass:60,spring:32900,compression:1470,rebound:2600,centre:.351},
+      rollInertia:682,pitchInertia:2010,beamInertia:48,camberGain:.06,jounce:.128,droop:.148},
+    ratios:[4.28,2.47,1.53,1],finalDrive:5.14,reverse:5.12,
+    idle:720,redline:4180,launchRise:1320,
+    torque:[[0,72],[900,119],[1550,146],[2200,157],[2700,162.3],[3200,149],
+      [3600,135.6],[3800,watts(70*735.49875,3800)],[4200,96],[4650,57]],
+    flywheelInertia:.128,wheelInertia:1.93,efficiency:.79,gearEfficiency:[.845,.83,.811,.79],
+    clutchCapacity:254,shift:{full:3830,part:2870,down:1760,light:1280},
+    drag:1.32,maxSteer:.465,steeringRatio:21,brake:7.38,brakeBias:.61,
+    frontStiffness:64800,rearStiffness:61500,asphalt:.833,gravel:.738
+  },{cylinders:4,exhaustHz:285,warmth:.91,m207:true},{eye:[0,1.52,-.65],tilt:.124},{height:2.47,distance:7.36})

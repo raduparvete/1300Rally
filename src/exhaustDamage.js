@@ -23,6 +23,8 @@ const logan=layout([-.4,.29,1.3],[-.4,.35,2.082],.0215,[[-.447,.25,1.62]])
 const cupa=layout([-.4,.29,1.3],[-.409,.343,2.104],.0375,[[-.447,.25,1.62]])
 // The Sport's floor is the saloon's, 201 mm shorter between the wheels.
 export const sportPoint=([x,y,z])=>[x,y,z-.1005]
+export const muscelPoint=([x,y,z])=>[x+.19,y+.012,z-.314]
+const muscel=layout(muscelPoint(saloon.hinge),muscelPoint(saloon.tip),.029,[muscelPoint(saloon.pads[1])])
 const sport=layout(sportPoint(saloon.hinge),sportPoint(saloon.tip),saloon.radius,[sportPoint(saloon.pads[1])])
 
 // One wide pipe in the middle of the 1410 Maxi's tail.
@@ -43,6 +45,7 @@ export function exhaustLayout(spec={}){
   if(spec.wild==='coasta')return coasta
   if(spec.rearEngine||key==='eleven')return eleven
   if(spec.pickup||key==='pickup')return spec.raid?raid:pickup
+  if(key==='m461')return muscel
   if(key==='sport')return sport
   if(key==='logan')return spec.cup?cupa:logan
   return spec.works||key==='r100'||key==='gordini'?works:saloon

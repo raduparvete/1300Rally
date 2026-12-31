@@ -72,6 +72,7 @@ export function motorSpec(profile,spec,seed=1){
   if(profile.weber)return {seed,...race,tail:'weber',rasp:.12}
   if(profile.twinCarbs)return {seed,...race,tail:'r100',rasp:.08}
   if(profile.rearEngine)return {seed,tail:'rear',size:.9}
+  if(profile.m207)return {seed,tail:'pickup',m207:true,idleTop:1230,size:1.16,level:1.04}
   if(spec.pickup)return {seed,tail:'pickup'}
   return {seed,tail:spec.ratios.length>4?'sport':'road'}
 }

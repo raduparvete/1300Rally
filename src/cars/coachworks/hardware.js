@@ -217,7 +217,7 @@ export function rims(b,m,lathe){
     lathe(m.cap,[[.073,.107],[.083,.107],[.0905,.1025],[.0935,.094],[.0925,.0865],[.0895,.081],[.0905,.066],[.0925,.04],[.0935,.0225],[.1,.0195],[.1035,.012],[.1045,0]],44)
     return
   }
-  const count=truck?5:3
+  const count=truck||m.family==='m461'?5:3
   for(let i=0;i<count;i++){
     const a=i*tau/count,y=.062*Math.cos(a),z=.062*Math.sin(a)
     b.cyl(m.steel,[.071,y,z],.017,.012,'x',14)

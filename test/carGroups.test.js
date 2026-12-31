@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cars,inLivery} from '../src/cars/index.js'
+import {rallyCars as cars,inLivery} from '../src/cars/index.js'
 import {battleCars,battleDonor} from '../src/battle/cars.js'
 import {carGroups,raceCars,groupOf,stepCar,stepGroup,carLabel} from '../src/carGroups.js'
 import {horsepower,powerText} from '../src/power.js'
@@ -10,9 +10,9 @@ import {stages} from '../src/stages.js'
 
 const names=id=>carGroups.find(g=>g.id===id).cars.map(carLabel)
 test('every car stands in exactly one of the three lists',()=>{
-  assert.deepEqual(names('legacy'),['1300','R100','Gordini','Break','1410 Sport','1100 S','1304 4×4','Logan','Logan Cupa','1310 CN4'])
-  assert.deepEqual(names('battle'),['Scânteia','Fulger','Vifor','Baricada','Săgeata','Viespea','Fierar','Vulcan','Berbecul','Zimbrul'])
-  assert.deepEqual(names('wild'),['1304 R','1410 Maxi','Break Lup','1304 Vârf','1100 S Coastă'])
+  assert.deepEqual(names('legacy'),['1300','R100','Gordini','Break','1410 Sport','1100 S','1304 4×4','Logan','Logan Cupa','1310 CN4','M461'])
+  assert.deepEqual(names('battle'),['Scânteia','Fulger','Vifor','Baricada','Săgeata','Viespea','Fierar','Vulcan','Berbecul','Zimbrul','Carpați'])
+  assert.deepEqual(names('wild'),['1304 R','1410 Maxi','Break Lup','1304 Vârf','1100 S Coastă','Hipster'])
   assert.equal(raceCars.length,cars.length+battleCars.length)
   assert.equal(new Set(raceCars.map(c=>c.id)).size,raceCars.length)
 })

@@ -278,7 +278,7 @@ function ancillaryDrive(b,sport){
 export function assembleMotor(entry){
   const sport=!!entry?.works,gordini=entry?.gordini
   const family=entry?.family,rear=family==='eleven',truck=family==='pickup',maxi=entry?.wild==='maxi',lup=entry?.wild==='lup',varf=entry?.wild==='varf',coasta=entry?.wild==='coasta',late=!!entry?.cn4,injected=truck||late
-  const code={sport:'1410 • 1,397 cc',pickup:'106-10 • injection',eleven:'1100 S • twin-choke Weber'}
+  const code={m461:'M-207 • 2,512 cc',sport:'1410 • 1,397 cc',pickup:'106-10 • injection',eleven:'1100 S • twin-choke Weber'}
   const b=foundry(entry?.raid?'K4M RS • 1,598 cc 16V':maxi?'1.4 Turbo • 1,397 cc':lup?'2.0 16V • 1,998 cc':varf?'2.0 Turbo 16V • 1,998 cc':coasta?'1.8 • 1,796 cc':late?engineName:code[family]||(sport?gordini?'807-20 • twin Weber 45 DCOE':'R100 • twin sidedrafts':'810-99 • 1,289 cc'))
   if(entry?.raid)k4m(b)
   else if(lup)lupEngine(b)
@@ -302,8 +302,8 @@ export function assembleMotor(entry){
   // The competition conversion keeps the forward pulley train,
   // alternator and fan on a new front plate. The turbo cars have electric fans.
   const fan=maxi||varf||coasta?new T.Group():ancillaryDrive(b,sport)
-  const rise=truck?.079:rear?.004:maxi?0:family==='sport'?.003:0
-  const forward=truck?-.1175:maxi?maxiShift:family==='sport'?.1005:0
+  const rise=family==='m461'?.315:truck?.079:rear?.004:maxi?0:family==='sport'?.003:0
+  const forward=family==='m461'?.349:truck?-.1175:maxi?maxiShift:family==='sport'?.1005:0
   const zOf=z=>rear?1.508-(z+1.569)*.91:z+forward
   if(family){
     b.form(g=>{

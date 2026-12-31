@@ -90,6 +90,7 @@ const faces={
   '1410-sport':['SĂGEATA',-.28,'900 100px Georgia, serif'],
   '1100-s':['VIESPEA',-.12],
   '1304-4x4':['F I E R A R',0],
+  'aro-m461':['CARPAȚI',0],
   '1304-r':['VULCAN',-.22],
   logan:['BERBECUL',-.12],
   'logan-cupa':['ZIMBRUL',-.12]

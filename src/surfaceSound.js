@@ -1,5 +1,5 @@
 import {radiatorPlume} from './damage.js'
-import {rollingSound} from './tyreSound.js'
+import {rollingSound,surfaceGain} from './tyreSound.js'
 
 const ramp=(x,low,high)=>Math.min(1,Math.max(0,(x-low)/(high-low)))
 const looseContact=t=>(t.loose||0)*(1-t.lift)*ramp(t.normal,0,.52)
@@ -36,6 +36,7 @@ export function tyreVoices(s,clips,start){
     const speed=v.speed,moving=ramp(speed,0,10),fast=ramp(speed,0,125)
     const wet=v.wetness??v.climate?.wetness??0
     const rough=v.roughness||0,loose=v.gravel||0
+    const tread=surfaceGain(v)
     const fall=v.excursion,ground=groundSound(v)
     const churn=fall?.waterLoad?ramp(Math.sqrt(fall.waterLoad)*fall.currentSpeed/5,0,1):0
     const spin=ramp(v.wheelSlip||0,0,.77)
@@ -56,19 +57,19 @@ export function tyreVoices(s,clips,start){
       // with speed, independent of how fast the engine is turning.
       const grit=.56*looseContact(front)+.44*looseContact(rear)
       set(chips.rate,field.source,.04)
-      set(chips.gain,ground*grit*ramp(speed,1,16)*(.108+.082*fast+.11*spin+.12*rough),.043)
+      set(chips.gain,tread*ground*grit*ramp(speed,1,16)*(.108+.082*fast+.11*spin+.12*rough),.043)
     }
 
     const contact=ground*(1-.91*support)
     const rolling=contact*Math.sqrt(fast),pitch=(.68+.54*fast)*field.source
-    set(road.gain,rolling*(.24+.148*rough)*(1-.79*loose))
+    set(road.gain,tread*rolling*(.24+.148*rough)*(1-.79*loose))
     set(road.rate,pitch,.062)
     set(hiss.gain,rolling*.104*(1-.79*loose)*(1-.65*wet))
     set(hiss.rate,pitch,.062)
     set(damp.gain,rolling*wet*.184*(1-.69*loose))
     set(damp.rate,pitch,.066)
     set(stones.rate,field.source,.07)
-    set(stones.gain,ground*loose*ramp(speed,1,25)*(.217+.15*fast+.19*rough)*(inside?.8:1),.061)
+    set(stones.gain,tread*ground*loose*ramp(speed,1,25)*(.217+.15*fast+.19*rough)*(inside?.8:1),.061)
 
     // Start with coarse friction. A loaded tyre starts to sing as lateral
     // slip rises. A locked wheel has a lower, rougher sliding sound.
@@ -89,7 +90,7 @@ export function tyreVoices(s,clips,start){
       (steel?1.09:v.contactSurface==='rock'?.78:.57)*(.76+.38*fast)
     set(drag.gain,Math.max(sliding*(steel?.57:.33),grinding*(inside?.28:.4)*(1-.37*loose)),.015)
     set(drag.rate,field.source*pitchScale)
-    set(panel.gain,(sliding*.31+ground*moving*rough*.184+pipe*.108)*(inside?1:.45))
+    set(panel.gain,(sliding*.31+tread*ground*moving*rough*.184+pipe*.108)*(inside?1:.45))
     set(panel.rate,field.source)
     set(steam.gain,radiatorPlume(v)*field.vent*(inside?.042:hood?.134:.093),.055)
     set(steam.rate,field.source)

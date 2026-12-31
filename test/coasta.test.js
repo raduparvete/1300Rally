@@ -30,7 +30,7 @@ test('it keeps its own times, stays out of Rally Battle and lends the 1100 S ins
   const classes=cars.filter(c=>c!==coasta).map(c=>c.dynamics.timingClass)
   assert.ok(coasta.dynamics.timingClass&&!classes.includes(coasta.dynamics.timingClass))
   assert.ok(coasta.stageOnly)
-  assert.equal(battleCars.length,10)
+  assert.equal(battleCars.length,11)
   assert.equal(battleDonor(coasta).baseId,'1100-s')
   assert.match(garageScreen(cars.find(c=>c.id==='1100-s-coasta')),/data-act="model:1100-s-coasta"/)
   // The saloons came later and stand behind it, so its place has not moved.

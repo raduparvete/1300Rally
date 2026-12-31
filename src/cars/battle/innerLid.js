@@ -87,7 +87,7 @@ function lid(b,p,front){
     const z=front?mix((p?.nose??-1.988)+.011,(p?p.hoodEdge(u*w):-1.003)-.008,t):
       p?mix(p.lidEdge(u*w/p.ledge(p.back[0]))+.009,p.tail-.012,t):
         mix(windscreen(1,u*.939,0)[2]+.006,2.158,t)
-    const x=u*((p?(front&&p.shut?p.ledge(z):w):deckSeam(z))-.007)
+    const x=p?.ims?u*(.231+.287*(z-p.nose)):u*((p?(front&&p.shut?p.ledge(z):w):deckSeam(z))-.007)
     return [x,(p?p.top(z,x):panelY(x,z))-d,z]
   }
   const sheet=.007,depth=engine?.019:.012,hinge=.078,catchAt=.941
@@ -204,7 +204,7 @@ function seat(g,source,gate){
 export function innerLid(out,source,bit,spec,marks,transform){
   if(bit!==parts.bonnet&&bit!==parts.boot)return
   const front=bit===parts.bonnet,gate=!front&&spec.estate
-  if(!front&&spec.pickup)return
+  if(!front&&(spec.pickup||spec.loads.key==='m461'))return
   if(source.getObjectByName(gate?'Tailgate lining':front?'Bonnet reinforcement and latch':'Engine lid bracing and vents'))return
   const p=shellFor({family:spec.loads.key,raid:spec.raid,wild:spec.wild})
   const b=stamp()

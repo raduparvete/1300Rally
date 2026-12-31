@@ -46,13 +46,13 @@ export function drawHUD(v,reference=null){
   setText($('mechanical'),tr(warning(v.condition)))
   const transfer=$('driveMode')
   if(transfer){
-    transfer.hidden=!v.spec.pickup&&!v.spec.centreDiff
+    transfer.hidden=v.spec.driven!=='4x4'
     if(!transfer.hidden){
       setText(transfer,v.drive.coupled?'4×4':v.spec.centreDiff?tr('FWD'):'4×2')
       transfer.className=v.drive.coupled?'locked':''
     }
   }
-  setText($('gear'),v.gear===-1?'R':v.gear)
+  setText($('gear'),v.gear===-1?'R':v.spec.electric?'D':v.gear)
   $('bar').style.transform='scaleX('+Math.max(0,v.s/v.track.length)+')'
   const rev=v.rpm/v.spec.redline
   const t=$('tach').firstElementChild

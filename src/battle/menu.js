@@ -25,6 +25,7 @@ const trims={
   '1410-sport':'<path fill="#b6333a" d="M57 70 88 0H100L69 70Z"/><path fill="#de5525" d="M67 70 98 0H100V19L79 70Z"/><path d="M77 70 100 17V43L88 70Z"/>',
   '1100-s':'<path d="M71 0H86V70H71Z M90 0H95V70H90Z"/>',
   '1304-4x4':'<path d="M56 70 86 32V0H100V70Z"/><path fill="#cc301c" d="M56 60 76 32V0H81V34L60 60Z"/>',
+  'aro-m461':'<path d="M50 70 86 0H100L64 70Z"/><path d="M70 70 100 12V26L78 70Z"/>',
   '1304-r':'<path d="M58 70 100 17V70Z"/><path fill="#ffd156" d="M65 53 100 8V13L65 58Z"/>',
   logan:'<path d="M58 70 Q60 24 100 14 V30 Q74 38 73 70Z"/><path fill="#fff6df" d="M78 70 Q80 43 100 37 V42 Q85 47 83 70Z"/>',
   'logan-cupa':'<path fill="#8a68cf" d="M52 70 66 44 68 52 80 28 82 37 100 12V70Z"/><path d="M60 70 72 53 74 60 86 40 88 49 100 32V70Z"/>'

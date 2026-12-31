@@ -77,8 +77,8 @@ for(const car of cars){
   const stock=name=>exterior.root.getObjectByName(name)
   entry.front=sample(stock('Front bumper assembly'),.112,true)
   entry.back=sample(stock('Rear bumper assembly'),.112,true)
-  entry.bonnet=sample(stock('Bonnet skin'))
-  entry.boot=sample(stock(d.pickup?'Papuc tailgate':d.estate?'Break tailgate':d.rearEngine?'Engine cover':'Boot lid'))
+  entry.bonnet=sample(stock('Bonnet skin'),.112,!!car.livery.radio)
+  entry.boot=sample(stock(d.pickup?'Papuc tailgate':d.estate?'Break tailgate':d.rearEngine?'Engine cover':'Boot lid'),.112,!!car.livery.radio)
   // The stage specials have no battle version, but some carry a wing.
   const race=battleCars.find(c=>c.baseId===car.id)
   if(!race){
@@ -89,6 +89,11 @@ for(const car of cars){
   }
   const body=await race.exterior()
   const find=name=>body.root.getObjectByName(name)
+  // The signals vehicle has a pair of cans on its gate. The Battle car runs without them.
+  if(car.livery.radio){
+    entry.battleBoot=sample(find('Boot lid'),.112,true)
+    entry.battleFront=sample(find('Front bumper assembly'),.112,true)
+  }
   entry.push=sample(find('Front crash tubes'),.18,true)
   entry.guard=sample(find('Rear crash tubes'),.18,true)
   entry.sill=sample(find('Right rub rail'),.325)
@@ -104,7 +109,7 @@ const rows=['// Generated from our original car meshes by scripts/panel-shapes.m
 for(const [key,shape] of Object.entries(shapes)){
   let open=false
   for(const [name,points] of Object.entries(shape)){
-    if(key!=='standard'&&points.join()===shapes[key==='raid'?'pickup':'standard'][name].join())continue
+    if(key!=='standard'&&points.join()===shapes[key==='raid'?'pickup':'standard'][name]?.join())continue
     if(!points.length)throw Error(key+' '+name)
     if(!open)rows.push(`  ${key}:{`)
     open=true

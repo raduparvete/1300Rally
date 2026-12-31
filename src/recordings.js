@@ -1,6 +1,7 @@
 import {waterSound} from './world/cindrel.js'
 import {cascadeSound} from './world/torrent.js'
 import {gateClips} from './loadBaySound.js'
+import {electricDrive} from './electricSound.js'
 import {powertrain} from './engineSound.js'
 import {modelledPowertrain} from './motorSound.js'
 import {passingSound} from './passingSound.js'
@@ -14,6 +15,7 @@ import {underbodyMix} from './underbodySound.js'
 export function loadVoices(sound,clips){
   const takes=sound.takes
   const start=sound.ctx.currentTime+.019
+  let electric
   const motor=sound.modelled?modelledPowertrain(sound):powertrain(sound,clips,start)
   const surface=tyreVoices(sound,clips,start)
   const route=pan=>{
@@ -42,7 +44,13 @@ export function loadVoices(sound,clips){
     pedal:takes?.draw&&powerEvents(sound),
     drive(set,v,crank,load,cam,shift,mic,field,profile,open,startFade,view){
       passing?.(set,v,cam===0,cam,mic,field,view,sound.renderTime??sound.ctx.currentTime)
-      motor.drive(set,v,crank,load,cam,shift,field,profile,startFade)
+      if(profile.electric){
+        electric??=electricDrive(sound)
+        electric.drive(set,v,load,cam,field)
+      }else{
+        electric?.rest(set)
+        motor.drive(set,v,crank,load,cam,shift,field,profile,startFade)
+      }
       surface.drive(set,v,cam,mic,field)
       const interior=cam===0,hood=cam===1
       const listener=mic?.listener,ear=listener||v

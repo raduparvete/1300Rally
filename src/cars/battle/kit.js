@@ -138,7 +138,7 @@ export function luggageKit(entry,p,m,shell,mould=batch){
   // and dent field as the outer panel, separately from the tubular guards.
   // The Maxi has its engine there instead of a boot.
   let well,pressWell
-  if(!m.estate&&!p?.pickup&&p?.engineAt!=='middle'){
+  if(!p?.ims&&!m.estate&&!p?.pickup&&p?.engineAt!=='middle'){
     const coat=rival?m:{...m,ivory:material('Inner wing enamel',entry?.colour??m.ivory.color,.48,.12,{vertexColors:true})}
     if(p?.logan&&!rival)coat.felt=material('Boot felt',0x26282a,.97,0,{vertexColors:true})
     const b=rival?mould('Spare wheel well',coat):batch('Spare wheel well',.049)

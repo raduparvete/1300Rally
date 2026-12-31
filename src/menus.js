@@ -178,9 +178,9 @@ export function paintReadout({livery}){
   return `${swatch(livery)}<b>${livery.name}</b>`
 }
 export function garageScreen(car,angle=0){
-  const views=[['Orbit',0],['Front',1],['Side',2],['Rear',3],['Rear ¾',5],...(car.estate?[['Load bay',8]]:car.pickup?[['Tailgate',8]]:[]),['Interior',4],['Engine',6],['Underside',7]]
+  const views=[['Orbit',0],['Front',1],['Side',2],['Rear',3],['Rear ¾',5],...(car.estate?[['Load bay',8]]:car.pickup?[['Tailgate',8]]:[]),['Interior',4],[car.electric?'Motor':'Engine',6],['Underside',7]]
   const {frontShare,mass}=car.dynamics
-  const motor=car.engineCode||(car.trim==='R100'?tr('Twin carburettors'):'810-99')
+  const motor=car.electric?tr('Single reduction'):car.engineCode||(car.trim==='R100'?tr('Twin carburettors'):'810-99')
   const share=decimal((frontShare*100).toFixed(1)),back=decimal(((1-frontShare)*100).toFixed(1))
   const paint=car.liveries?.length>1?`<nav class="liveries" aria-label="${tr('Livery')}">${car.liveries.map(entry=>
     `<button data-act="paint:${entry.id}" aria-label="${entry.number} ${entry.name}" title="${entry.name}" aria-pressed="${entry===car.livery}">

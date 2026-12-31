@@ -348,7 +348,7 @@ export class RallyRenderer {
     this.fixed=angle
     this.panels.select(angle)
     this.pan=0
-    if(!keep)this.orbit=[-.82,0,-Math.PI*.5,Math.PI,0,Math.PI-25.6979*Math.PI/180,2.52,Math.PI*.5,Math.PI+.248][angle]
+    if(!keep)this.orbit=angle===6&&this.car.electric?-.48:[-.82,0,-Math.PI*.5,Math.PI,0,Math.PI-25.6979*Math.PI/180,2.52,Math.PI*.5,Math.PI+.248][angle]
     this.orbitY=keep?-.145:0
     this.zoom=1
     this.lastInteraction=performance.now()/1000
@@ -483,7 +483,7 @@ export class RallyRenderer {
       const shot=this.bootView??=rearStudy()
       const cam=this.cam
       shot.place(cam,this.ext.root)
-      const adapt=Math.min(1,this.aspect/.99)*(this.car.estate?.923:this.car.pickup?.845:this.car.rearEngine?1.04:1)
+      const adapt=Math.min(1,this.aspect/.99)*(this.car.livery.family==='m461'?.81:this.car.estate?.923:this.car.pickup?.845:this.car.rearEngine?1.04:1)
       cam.fov=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*this.zoom/adapt)*180/Math.PI
       cam.aspect=this.aspect
       cam.updateProjectionMatrix()
@@ -517,14 +517,14 @@ export class RallyRenderer {
       return
     }
     if(this.fixed){
-      const truck=this.car.pickup,loaded=this.car.livery?.kegs,profile=this.fixed===2
-      const width=profile?(loaded?6.06:truck?5.72:5.4):2.55
-      const h=Math.max(loaded?2.98:truck?2.54:2.35,width/this.aspect)*this.zoom
+      const ims=this.car.livery.family==='m461',truck=this.car.pickup,loaded=this.car.livery?.kegs,profile=this.fixed===2
+      const width=profile?(this.car.electric?5.02:ims?6.42:loaded?6.06:truck?5.72:5.4):2.55
+      const h=Math.max(ims?3.81:loaded?2.98:truck?2.54:2.35,width/this.aspect)*this.zoom
       const x=h*this.aspect*.5
       const shift=profile&&loaded?-.134*x:0
       const c=this.ortho??=new T.OrthographicCamera()
       Object.assign(c,{left:shift-x,right:shift+x,top:h*.5,bottom:-h*.5,near:.1,far:16})
-      c.position.set(Math.sin(this.orbit)*6,loaded?.91:truck?.768:.68,-Math.cos(this.orbit)*6)
+      c.position.set(Math.sin(this.orbit)*6,this.car.electric?.765:ims?1.212:loaded?.91:truck?.768:.68,-Math.cos(this.orbit)*6)
       c.lookAt(0,c.position.y,0);c.updateProjectionMatrix()
       this.wall.quaternion.copy(c.quaternion)
       this.wall.position.set(-Math.sin(this.orbit)*4,.0,Math.cos(this.orbit)*4)
@@ -539,9 +539,9 @@ export class RallyRenderer {
     }
     if(!this.drag&&performance.now()/1000-this.lastInteraction>4)this.orbit+=dt*.10
     const a=this.orbit,theta=.19+this.orbitY
-    const cam=this.cam, d=(this.car.pickup?8.405:this.car.rearEngine?7.41:7.8)*Math.max(1,1.53/this.aspect)*this.zoom
+    const cam=this.cam, d=(this.car.electric?6.78:this.car.livery.family==='m461'?9.12:this.car.pickup?8.405:this.car.rearEngine?7.41:7.8)*Math.max(1,1.53/this.aspect)*this.zoom
     cam.position.set(Math.sin(a)*d*Math.cos(theta),.84+Math.sin(theta)*d,-Math.cos(a)*d*Math.cos(theta))
-    cam.fov=30;cam.lookAt(0,this.car.pickup?.632:.55,0);cam.updateProjectionMatrix()
+    cam.fov=30;cam.lookAt(0,this.car.electric?.74:this.car.livery.family==='m461'?1.091:this.car.pickup?.632:.55,0);cam.updateProjectionMatrix()
     this.studioFrame(cam)
   }
   // `at` hears how far the work has come, from 0 to 1, by the time it takes.
@@ -609,7 +609,7 @@ export class RallyRenderer {
     await rest()
     this.cockpit.scene.environment=this.scene.environment
     this.cockpit.scene.environmentIntensity=.24
-    await inSteps(this.ext.stageSteps())
+    if(this.ext.stageSteps)await inSteps(this.ext.stageSteps())
     at(.86)
     this.ext.loose?.clear()
     this.spray.clear()
@@ -728,7 +728,7 @@ export class RallyRenderer {
     const glow=this.roofLamps??=new V()
     this.world.lampsAt?.(root,s,vehicle.offset,glow)
     view.rearCabin=!!shot?.rearCabin
-    view.pipe=(this.tailpipe??=new Tailpipe()).step(vehicle,this.car.sound)
+    view.pipe=this.car.electric?null:(this.tailpipe??=new Tailpipe()).step(vehicle,this.car.sound)
     this.pack?.update(this,dt)
     const sceneryMoved=this.world.update(s,dt,c,this.quality,car,view,mode,lamps,vehicle,this.pack)
     this.world.updateSun?.(r,this.roadAhead,this.quality,view)
@@ -756,7 +756,7 @@ export class RallyRenderer {
     this.spray?.update(car,vehicle,mode,dt,r.domElement,c,this.sunVector,post,this.quality,this.pack)
     if(this.spray){
       const pipes=this.pack?.pipes()??[]
-      if(car.visible)pipes.unshift({root:car,outlet:this.ext.outlet,pipe:this.tailpipe,vehicle})
+      if(car.visible&&!this.car.electric)pipes.unshift({root:car,outlet:this.ext.outlet,pipe:this.tailpipe,vehicle})
       this.spray.fumes.update(pipes,c,dt,r.domElement.width,r.domElement.height,post?this.spray.flecks.layer:null,this.quality)
       const mist=this.spray.flecks
       mist.uniforms.shutter.value=film ? .0025 : .0128

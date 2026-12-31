@@ -115,8 +115,10 @@ export function strike(v,{x,y=.53,z,nx=0,ny=0,nz=0,closing,delta,along=0,materia
       c.radiator+=split
     }
     c.motor=sat(c.motor+smooth(10,20,load)*block*.57+smooth(6,16,load)*(aft?rear:front)*sat(ny)*bottom*.4)
-    c.exhaust=sat(c.exhaust+smooth(4,12,load)*bottom*exhaustReach(v.spec,x,z,rear))
-    hitExhaust(v,{x,y,z,load,delta,closing,bottom})
+    if(!v.spec.electric){
+      c.exhaust=sat(c.exhaust+smooth(4,12,load)*bottom*exhaustReach(v.spec,x,z,rear))
+      hitExhaust(v,{x,y,z,load,delta,closing,bottom})
+    }
   }
   loadBody(v,x,y,z,ny,nz,load,closing*transfer,delta*transfer,breakaway)
   if(y<.94&&!spared){

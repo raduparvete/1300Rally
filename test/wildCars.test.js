@@ -80,7 +80,7 @@ test('the 1410 Maxi has 260 PS, 960 kg and times of its own',()=>{
 })
 
 test('a wild car keeps out of Rally Battle and lends its donor instead',()=>{
-  assert.equal(battleCars.length,10)
+  assert.equal(battleCars.length,11)
   assert.equal(battleDonor(find('1410-maxi')).baseId,'1410-sport')
   assert.equal(battleDonor(find('1304-r')).baseId,'1304-r')
 })

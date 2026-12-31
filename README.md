@@ -1,6 +1,6 @@
 # 1300Rally
 
-Choose from fifteen Dacias and 45 liveries. Drive a time trial, run all eight rally stages over 28.44 km, climb two mountains in **Hillclimb**, or race five AI drivers in **Rally Battle**. Four of the cars are wild one-offs for the stages, and the 1310 CN4 stays out of the race as well. The other ten each have an extra reinforced Battle version, which can also run on every stage. The menus are in English and Romanian. The routes through Bâlea, Păltiniș, Mărișel, Cheile Bicazului, Dobrogea and Transalpina are original courses inspired by Romanian roads. The winter stage in Sighișoara follows the town's real streets, and the Vidraru stage follows the real road over the dam. The two hillclimbs follow the real roads to Coștila and Poiana Brașov. The stages use visual pace notes. Settings and best times are stored locally when the browser permits storage.
+Choose from seventeen cars and 48 liveries. Drive a time trial, run all eight rally stages over 28.44 km, climb two mountains in **Hillclimb**, or race five AI drivers in **Rally Battle**. Four of the cars are wild one-offs for the stages, and the 1310 CN4 and Hipster Concept also stay out of the race. The other eleven each have an extra reinforced Battle version, which can also run on every stage. The menus are in English and Romanian. The routes through Bâlea, Păltiniș, Mărișel, Cheile Bicazului, Dobrogea and Transalpina are original courses inspired by Romanian roads. The winter stage in Sighișoara follows the town's real streets, and the Vidraru stage follows the real road over the dam. The two hillclimbs follow the real roads to Coștila and Poiana Brașov. The stages use visual pace notes. Settings and best times are stored locally when the browser permits storage.
 
 ## Play on your computer
 
@@ -64,7 +64,7 @@ Each countdown highlights the camera, restart and road recovery keys in gold. Th
 | Cycle live comparison, ghost and off | B |
 | Freeze a run and compose a photograph | O |
 
-Hold the throttle during the countdown to bring up the revs. The clutch takes up the load on GO. A gentler start helps on wet gravel. All cars use a simulated clutch and flywheel. The R100 has a limited-slip front differential.
+Hold the throttle during the countdown to bring up the revs. The clutch takes up the load on GO. A gentler start helps on wet gravel. The petrol cars use a simulated clutch and flywheel. The Hipster stays silent until its wheels turn. The R100 has a limited-slip front differential.
 
 Standard gamepads use the left stick for steering, triggers for throttle and brake, bottom face button for the handbrake and shoulder buttons for shifts. Press the left or right stick for wipers or lamps. Press D-pad up to wash the windscreen and D-pad down for the beacon and siren of the 1300 in Miliția livery. On supported pads **Controller vibration** adjusts road chatter, tyre slip, bumps and impacts. Set it to 0% to disable it.
 
@@ -151,11 +151,15 @@ Power is given in HP. In Romanian the game shows CP, the metric unit in the car'
 - **Logan Cupa · 94 HP** is a rally car after the rules of the Dacia one-make cup. The body and engine block stay standard. The cabin has a roll cage, two bucket seats and bare metal, the suspension is firmer and the 14 × 63 final drive is shorter. Choose Mioveni (21), Mărișel (42) or Draco (07). The co-driver’s trip meter shows stage distance and speed. It records its own times and ghosts.
 - **1310 CN4 · 67 HP** is the saloon of 2001 with a 1,557 cc engine, single-point injection and five gears. Choose Roșu (01), Alb (99) or Gri metalizat (04). It has the last face of the 1310, with its own bumpers, lamps, dash and seats.
 
+- **ARO IMS M461 · 69 HP** has a four-speed gearbox and a 2,512 cc M-207 engine. The military Transmisiuni carries radio equipment and two antennas. Choose Câmpulung for the red civilian version.
+
 ### Battle
 
-The first nine Legacy cars and the 1304 R each have a reinforced version from Rally Battle, with one livery of its own. They drive every stage with the figures they have in the race, and keep their own best times, tyres and suspension there: **Scânteia** (1300, 126 HP), **Fulger** (R100, 131 HP), **Vifor** (Gordini, 132 HP), **Baricada** (Break, 134 HP), **Săgeata** (1410 Sport, 129 HP), **Viespea** (1100 S, 107 HP), **Fierar** (1304 4×4, 154 HP), **Vulcan** (1304 R, 162 HP), **Berbecul** (Logan, 144 HP) and **Zimbrul** (Logan Cupa, 147 HP).
+The first nine Legacy cars, the M461 and the 1304 R each have a reinforced version from Rally Battle, with one livery of its own. They drive every stage with the figures they have in the race, and keep their own best times, tyres and suspension there: **Scânteia** (1300, 126 HP), **Fulger** (R100, 131 HP), **Vifor** (Gordini, 132 HP), **Baricada** (Break, 134 HP), **Săgeata** (1410 Sport, 129 HP), **Viespea** (1100 S, 107 HP), **Fierar** (1304 4×4, 154 HP), **Vulcan** (1304 R, 162 HP), **Berbecul** (Logan, 144 HP), **Zimbrul** (Logan Cupa, 147 HP) and **Carpați** (ARO IMS M461, 198 HP).
 
 ### Wild
+
+- **Dacia Hipster Concept · 60 HP** uses a simulated 45 kW electric motor with a single reduction gear. Lift off to slow down with regenerative braking. Listen for changes in motor pitch, gravel striking the arches and vibration through the floor. The performance figures are estimates.
 
 - **1304 R · 131 HP** is a fictional rally raid conversion of the Papuc. Choose Jar (93), Viscol (36) or Corb (58). All three share a separate record class. Open the garage tailgate to see the twin wheel carriers. Inside, five shift lights come on from 4,900 to 6,760 rpm. The co-driver’s display shows kilometres and coolant temperature.
 

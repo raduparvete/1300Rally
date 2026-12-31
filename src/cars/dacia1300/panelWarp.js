@@ -12,6 +12,7 @@ export function panelWarp(shape,estate){
   // bumper both valances turn back toward the wheels. Warp the matching
   // trim along the same sections, transforming normals by the inverse slope.
   return mesh=>{
+    if(shape?.ims)return
     if(shape)return shapeEnds(mesh,shape)
     if(!mesh.geometry)return
     const {position:p,normal:n}=mesh.geometry.attributes

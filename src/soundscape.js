@@ -107,7 +107,7 @@ export function detailSound(s){
     }
     if(dt===0)return
     const index=Math.round(t*120)
-    if(!s.voices?.pedal&&!failed&&pastGas<.54&&v.gas>=.54&&load>.34&&t-blipAt>.39){
+    if(!profile.electric&&!s.voices?.pedal&&!failed&&pastGas<.54&&v.gas>=.54&&load>.34&&t-blipAt>.39){
       const size=sat((v.rpm-810)/3400)
       play('snort',index,(.058+.087*size)*(cam===1?1.31:inside?.91:.64),
         .76+.44*size,.007,s.inlet)
@@ -142,7 +142,7 @@ export function detailSound(s){
       if(!mic&&rain>0&&hash(seed+108)<.109*rain)
         play('drops',seed,(inside?.061:.023)*(.37+.85*hash(seed+54)),.87+.28*hash(seed+71),
           lag+.036*hash(seed+229),space?.roof??s.weatherBus)
-      if(failed&&speed<.12&&r<.043&&v.elapsed-v.condition.failedAt<24)
+      if(!profile.electric&&failed&&speed<.12&&r<.043&&v.elapsed-v.condition.failedAt<24)
         play('ticking',seed,inside?.032:.081,.93,lag,s.roadBus,0,aft(profile)?1:0)
     }
     if(!mic&&v.track.id!=='workshop'&&!v.track.circuit&&speed<.23&&rain<.36&&!v.cover){

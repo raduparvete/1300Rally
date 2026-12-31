@@ -217,6 +217,25 @@ export function runningFloor(entry){
   const p=shellFor(entry)
   if(p?.logan)return loganFloor(entry)
   if(p?.wild==='maxi')return maxiFloor(entry,p,transaxle)
+  if(p?.ims){
+    const b=foundry('M461 ladder chassis and transfer case',.093)
+    for(const s of sides){
+      b.box(iron,[s*.338,.427,0],[.098,.135,3.32],.015)
+      for(const z of [-1.54,-.445,.477,1.626]){
+        b.box(graphite,[s*.345,.451,z],[.126,.148,.083],.007)
+        b.bolt([s*.41,.435,z],.015,'x')
+      }
+      b.box(rubber,[s*.655,.369,1.613],[.306,.331,.032],.009)
+    }
+    for(const z of [-1.654,-.613,.013,.539,1.684])
+      b.box(iron,[0,.422,z],[.696,.096,.098],.014)
+    b.box(graphite,[0,.476,-1.118],[.473,.302,.726],.033)
+    b.box(casting,[0,.388,-.431],[.342,.207,.459],.044)
+    b.cyl(iron,[0,.385,-.81],.074,.716,'z')
+    b.box(pressed,[0,.44,.681],[.546,.202,.542],.034)
+    b.pipe(iron,[[-.207,.609,-1.29],[-.26,.344,-.728],[-.258,.323,.284],[-.303,.431,.818],[-.303,.431,1.095]],.025)
+    return b.finish(.76,-1)
+  }
   if(p?.pickup||p?.eleven)return runningChassis(entry,p,transaxle)
   const lup=entry?.wild==='lup'
   const b=foundry(lup?'Lup floor, tank, exhaust and transaxle':'Pressed floor, tank, exhaust and transaxle',.103)

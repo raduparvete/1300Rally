@@ -30,7 +30,7 @@ export class Workshop {
     if(c.turbo)spoolUp(v,dt,.5)
     const combustion=v.limiting?0:engineTorque(v.rpm,c.torque)*throttle*(c.turbo?turboTorque(v,v.rpm):1)
     const friction=(omega-c.idle*Math.PI/30)*(.063+.000052*omega+.16*(1-v.gas))
-    const torque=combustion-friction+1.4*Math.sin(this.angle*2)
+    const torque=combustion-friction+(c.electric?0:1.4*Math.sin(this.angle*2))
     v.rpm=clamp(v.rpm+dt*torque*30/(Math.PI*c.flywheelInertia),c.idle*.91,c.redline+70)
     this.angle=(this.angle+omega*dt)%(4*Math.PI*53)
     this.travel+=(input.brake-this.travel)*(1-Math.exp(-dt*6))

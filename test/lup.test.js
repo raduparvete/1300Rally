@@ -33,7 +33,7 @@ test('the Lup is a Break with 197 PS, 215 Nm, four driven wheels and 1,100 kg',(
 test('it keeps its own times, stays out of Rally Battle and lends the Break instead',()=>{
   const classes=cars.filter(c=>c!==lup).map(c=>c.dynamics.timingClass)
   assert.ok(lup.dynamics.timingClass&&!classes.includes(lup.dynamics.timingClass))
-  assert.equal(battleCars.length,10)
+  assert.equal(battleCars.length,11)
   assert.equal(battleDonor(lup).baseId,'1300-break')
   assert.ok(cars.indexOf(lup)>=10,'after the ten standard cars')
   assert.match(garageScreen(cars.find(c=>c.id==='1300-break-lup')),/data-act="model:1300-break-lup"/)

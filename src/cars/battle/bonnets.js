@@ -70,7 +70,8 @@ export function fittings(b,m,e,p){
   if(e.gordini)return louvres(b,m,at,-.167,-1.318,.192,5,.042,-.023)
   if(p?.pickup&&!p.raid)return duct(b,m,at,0,-1.494,.229,.188,.055)
   for(const s of sides){
-    if(p?.eleven)strap(b,m,at,s)
+    if(p?.ims)louvres(b,m,at,.15*s,-1.347,.083,4,.034)
+    else if(p?.eleven)strap(b,m,at,s)
     else if(p?.sport)duct(b,m,at,.438*s,-1.282,.088,-.281,.049,s*.043)
     else if(p?.logan){
       // Out of the radiator between the painted horns.

@@ -217,6 +217,12 @@ export function powertrain(sound,clips,start){
       weights.mechanical=(.29+.29*load+.16*sport)*mid*(1-.86*high)
       weights.twins=(.08+.77*sport)*throttle*(.21*upper+.79*high)
     }
+    if(profile.m207){
+      weights.tickover*=1.2
+      weights.followers*=1.35
+      weights.truck=(.2+.47*load)*ramp(crank,960,1950)
+      weights.hard*=.66
+    }
     const pipe=(hood?.58:interior?.79:1.04-.35*field.front)*field.pipe*(pickup?1.11:1)
       *(1+.72*(v.condition?.exhaust||0))
     const inlet=(hood?1.31:interior?.78:.47+.39*field.front)*field.inlet*(pickup&&!race?.72:1)

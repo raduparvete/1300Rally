@@ -91,9 +91,13 @@ export function coatSides(c,w,h,s,e){
     band(456,22,'#f19528')
   }
   if(!e.roadTrim&&!e.cup){
+    if(p.ims){
+      band(633,76,ivory)
+      badge(c,e,x(0),-876,392,true)
+    }
     const centre=p.pickup?-373:p.eleven?-316:-187
-    badge(c,e,x(centre),p.pickup?-671:-526,e.raid?427:p.pickup?355:p.eleven?391:414,p.eleven)
-    if(!p.eleven&&!e.raid){
+    if(!p.ims)badge(c,e,x(centre),p.pickup?-671:-526,e.raid?427:p.pickup?355:p.eleven?391:414,p.eleven)
+    if(!p.eleven&&!e.raid&&!p.ims){
       const dx=x(p.pickup?-784:-626)
       for(const [i,t] of [blue,'#ffce17',red].entries()){
         c.fillStyle=t;c.fillRect(dx+(i-1)*21-10,-731,21,41)

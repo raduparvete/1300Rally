@@ -143,7 +143,7 @@ function cooling(b,m,core,end){
 }
 
 function compartment(b,m,p,d,core,end){
-  const rear=end>0,cowl=rear?1.194:(p?.bonnet[1]??-.998)-.01
+  const rear=end>0,cowl=rear?1.194:p?.ims?-.951:(p?.bonnet[1]??-.998)-.01
   const sill=core.z+end*(rear?.073:.059),rise=core.y-.565
   const width=z=>p?(rear?p.boot[0]:p.bonnet[0]):deckSeam(z)
   const top=(x,z)=>p?p.top(z,x):panelY(x,z)
@@ -237,6 +237,11 @@ export function fitRivalEngine(shell,paint,p,d){
   })
   cooling(b,m,core,end)
   compartment(b,m,p,d,core,end)
+  if(p?.ims)b.form(g=>{
+    const a=g.attributes.position
+    for(let i=0;i<a.count;i++)a.setZ(i,Math.min(-.887,a.getZ(i)))
+  })
+  if(p?.ims)b.box(m.slats,[0,.722,-1.43],[1.126,.26,.027])
   const bay=b.finish()
   bay.traverse(panelWarp(p,m.estate))
   // Bake cavity shading once. The existing enamel shader and the small

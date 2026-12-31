@@ -18,6 +18,7 @@ export function engineTorque(rpm,t){
 export function stageMotor(v,gas,dt){
   if(v.condition?.failure){v.rpm=v.gas=0;return}
   v.gas=mix(v.gas,gas,1-Math.exp(-11*dt))
+  if(v.spec.electric){v.rpm=0;return}
   const target=v.spec.idle+v.gas*(v.spec.launchRise??2060)
   const delta=(target-v.rpm)*(1-Math.exp(-(target>v.rpm?6.2:3.1)*dt))
   v.rpm+=clamp(delta,-3900*dt,5600*dt)
@@ -58,31 +59,40 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake)){
   const speed=all?(left.speed+right.speed+v.tyres[1].speed+v.tyres[3].speed)*.25:
     (left.speed+right.speed)*.5
   const roadRpm=speed*ratio*rpmPerRad
-  const rpm=v.rpm
-  const engagement=1-smooth(0,.162,v.clutch)
-  const throttle=v.gas*(.03+.97*engagement)
-  // Start with a slipping clutch. The throttle pedal sets launch revs,
-  // then the clutch takes the full load once the road catches up. A turbo
-  // engine is slipped higher up, where it has something to give.
-  const launch=clamp((rpm-c.idle)/((175+1370*v.gas)*(c.clutchSlip??1)),0,1.36)
-  const catchUp=smooth(c.idle-100,c.idle+980,roadRpm)
-  const damage=v.condition
-  const capacity=mix(104*launch,145,catchUp)*engagement*((c.clutchCapacity??145)/145)*
-    (1-.55*(damage?.gearbox||0))
-  const plate=damage?.failure?0:capacity*smooth(c.idle-154,c.idle,rpm)
-  if(rpm>c.redline)v.limiting=true
-  if(rpm<c.redline-174)v.limiting=false
-  const drag=(6+rpm*.0024)*smooth(c.idle,c.idle+550,rpm)
-  const power=v.limiting?0:throttle*(v.condition?.power??1)
-  const torque=power*engineTorque(rpm,c.torque)*(c.turbo?turboTorque(v,rpm):1)-(1-power)*drag
+  const damage=v.condition,rpm=c.electric?Math.abs(roadRpm):v.rpm
+  let plate,torque
+  if(c.electric){
+    // Fixed reduction. Keep rotor speed signed so regeneration also
+    // opposes rollback. Taper launch torque as the tyres break loose.
+    const slip=(Math.abs(speed)-Math.abs(v.u))/Math.max(3,Math.abs(v.u))
+    const traction=1-.78*smooth(.12,.43,slip)
+    const regen=(1-v.gas)*c.regen*smooth(0,500,rpm)*Math.sign(roadRpm)
+    torque=v.gas*traction*(damage?.power??1)*engineTorque(rpm,c.torque)-regen
+    plate=damage?.failure?0:350
+  }else{
+    const engagement=1-smooth(0,.162,v.clutch)
+    const throttle=v.gas*(.03+.97*engagement)
+    // Start with a slipping clutch. The throttle pedal sets launch revs,
+    // then the clutch takes the full load once the road catches up.
+    const launch=clamp((rpm-c.idle)/((175+1370*v.gas)*(c.clutchSlip??1)),0,1.36)
+    const catchUp=smooth(c.idle-100,c.idle+980,roadRpm)
+    const capacity=mix(104*launch,145,catchUp)*engagement*((c.clutchCapacity??145)/145)*
+      (1-.55*(damage?.gearbox||0))
+    plate=damage?.failure?0:capacity*smooth(c.idle-154,c.idle,rpm)
+    if(rpm>c.redline)v.limiting=true
+    if(rpm<c.redline-174)v.limiting=false
+    const drag=(6+rpm*.0024)*smooth(c.idle,c.idle+550,rpm)
+    const power=v.limiting?0:throttle*(v.condition?.power??1)
+    torque=power*engineTorque(rpm,c.torque)*(c.turbo?turboTorque(v,rpm):1)-(1-power)*drag
+  }
   const flywheel=c.flywheelInertia??.105
   // Correcting one rad/s of difference requires this angular impulse.
   // Transmission losses act on the output when driving, input on overrun.
   const k=ratio/((all?4:2)*wheelMass)
   const eff=c.gearEfficiency?.[v.gear-1]??c.efficiency
   const d=v.drive
-  d.kilowatts=torque*rpm/(rpmPerRad*1000)
-  d.omega=rpm/rpmPerRad
+  d.omega=(c.electric?roadRpm:rpm)/rpmPerRad
+  d.kilowatts=torque*d.omega/1000
   d.invI=1/flywheel
   d.ratio=ratio
   d.forward=k*eff;d.reverse=k/eff
@@ -150,6 +160,6 @@ export function readDrive(v,dt){
     v.rpm=Math.max(0,v.rpm-dt*(1800+v.rpm*4))
     return
   }
-  v.rpm=clamp(d.omega*rpmPerRad,c.idle,c.redline+510)
+  v.rpm=clamp((c.electric?Math.abs(d.omega):d.omega)*rpmPerRad,c.idle,c.redline+510)
   v.shaftForce=d.sum*d.ratio/dt
 }

@@ -243,6 +243,22 @@ function binnacle(shell,m,pad,truck){
 }
 
 export function driverStation(shell,dynamic,m,key,raid){
+  if(key==='m461'){
+    const plate=group(shell,.335,-.246,-.77,-.204)
+    block(plate,m.paint,1.555,.316,.118,0,0,-.079,.019)
+    block(plate,m.rubber,1.55,.018,.08,0,.143,-.022,.007)
+    block(plate,m.paint,1.545,.036,.134,0,-.141,-.015,.015)
+    block(plate,m.seam,.435,.169,.03,.367,0,-.013,.009)
+    block(plate,m.paint,.425,.16,.034,.367,0,-.013,.007)
+    block(plate,m.bright,.076,.009,.013,.367,.051,.012,.004)
+    for(const x of [-.695,-.642,-.056,.006,.068])spindle(plate,m,x,-.025,.012)
+    const map=canvasMap(640,112,c=>{
+      c.fillStyle='#191b19';c.fillRect(0,0,640,112)
+      c.fillStyle='#eee6c6';c.font='bold 73px Arial';c.fillText('I M S   M-461',42,83)
+    })
+    mesh(plate,new T.PlaneGeometry(.203,.036),new T.MeshStandardMaterial({map}),.367,-.009,.005)
+    return fittedInstruments(shell,dynamic,m,key,[-.039,-.245,-.746,-.204],raid)
+  }
   const station=key==='eleven'?earlyDash(shell,m):key==='sport'?sportDash(shell,m):utilityDash(shell,m)
   return fittedInstruments(shell,dynamic,m,key,station,raid)
 }

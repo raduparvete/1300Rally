@@ -100,10 +100,11 @@ export function panelShape(d,k,bit){
   const frame=panelFrame(profile,d.estate,d.battle)
   const points=[],box=new Box3()
   function add(name,steel=false){
-    const src=(d.raid&&samples.raid[name])||samples[d.wild]?.[name]||shape[name]||samples.standard[name]
+    const battle=d.battle&&(name==='boot'?shape.battleBoot:name==='front'?shape.battleFront:null)
+    const src=battle||(d.raid&&samples.raid[name])||samples[d.wild]?.[name]||shape[name]||samples.standard[name]
     // Keep asymmetric fittings such as the tow eyes and offset vents
     // on the side where they're actually bolted to the panel.
-    const mirror=name==='bonnet'||name==='boot'||name==='wing'
+    const mirror=name==='wing'||(family!=='m461'&&(name==='bonnet'||name==='boot'))
     const rest=[]
     for(let i=0;i<src.length;i+=3){
       const x=src[i]*.001,y=src[i+1]*.001,z=src[i+2]*.001
