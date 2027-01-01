@@ -65,7 +65,7 @@ export function loadBody(v,x,y,z,ny,nz,speed,closing,delta,breakaway){
   // has it between the seats and that axle.
   const pan=smooth(.33,1,rearMotor?z:-z)*centre
   if(!v.spec.arcade){
-    c.sump=limit(c.sump+pan*(upward*smooth(2.6,9.3,speed)+
+    if(!v.spec.electric)c.sump=limit(c.sump+pan*(upward*smooth(2.6,9.3,speed)+
       low*engineEnd*towards*smooth(8.9,17,speed)*.79))
     c.gearbox=limit(c.gearbox+(end*.68+upward*pan*.56)*smooth(8.45,19,speed))
   }
@@ -168,7 +168,7 @@ export function loosePanels(v,dt){
 // dips reverse, bearing damage from sustained starvation accumulates.
 export function runSystems(v,dt){
   const c=v.condition
-  if(!c.failure){
+  if(!c.failure&&!v.spec.electric){
     if(!v.excursion&&c.intakeWater)aspirate(v,0,dt)
     const q=v.excursion?.rotation
     const vertical=q?1-2*(q.x*q.x+q.z*q.z):1
@@ -197,7 +197,7 @@ export function runSystems(v,dt){
 // splash drains away, sustained ingestion is terminal for this run.
 export function aspirate(v,depth,dt){
   const c=v.condition
-  if(c.failure)return
+  if(c.failure||v.spec.electric)return
   const flow=smooth(.008,.107,depth)*Math.min(3,v.rpm/v.spec.idle)
   c.intakeWater=limit(c.intakeWater+dt*(flow*4.65-(depth<=.008?1.6:0)))
   if(c.intakeWater===1)stop(v,'Engine flooded · water in intake')

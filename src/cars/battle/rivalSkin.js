@@ -296,8 +296,9 @@ function sparse(geometry,parts){
     const lathe=g.type==='LatheGeometry',tube=g.type==='TubeGeometry'
     const grid=lathe?[g.parameters.points.length,g.parameters.segments+1]:
       tube?[g.parameters.radialSegments+1,g.parameters.tubularSegments+1]:g.userData.grid
-    if(g.userData.far){
-      for(const i of g.userData.far)low.push(base+i)
+    const coarse=g.userData.far||g.userData.doorLOD||g.userData.coarse
+    if(coarse){
+      for(const i of coarse)low.push(base+i)
     }else if(g.type==='RoundedBoxGeometry'&&g.parameters.segments===1&&g.attributes.position.count===324){
       // Each face of the one-step fillet is a non-indexed 3x3 patch.
       // Only its four extreme corners are distinguishable at distance.

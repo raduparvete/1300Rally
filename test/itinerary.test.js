@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {itinerary,placeName,roadSurvey,eventPhoto,distance} from '../src/itinerary.js'
 import {paceNotes,rallyStages,stages} from '../src/stages.js'
 import {stagesScreen,previewLivery,controlsFooter} from '../src/menus.js'
-import {cars,inLivery,stepLivery} from '../src/cars/index.js'
+import {rallyCars as cars,inLivery,stepLivery} from '../src/cars/index.js'
 import {battleCars} from '../src/battle/cars.js'
 import {localWeather} from '../src/climate.js'
 

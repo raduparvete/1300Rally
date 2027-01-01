@@ -1,10 +1,11 @@
 import {inSteps} from '../steps.js'
+import {hipster} from './hipster/index.js'
 import {raidPickup} from './raid/index.js'
 import {loganCupa} from './logan/cupa.js'
 import {wildCars} from './wild/index.js'
 import {patrols,lastSaloon} from './saloons.js'
 import {weigh} from '../mass.js'
-import {sport,eleven,pickup,logan} from './lineup.js'
+import {sport,eleven,pickup,logan,m461} from './lineup.js'
 import {touring,roughRoad,tarmac,estate} from '../runningGear.js'
 import {backPanel,fittedLamp} from './dacia1300/rear.js'
 import {breakLights,loadBay} from './dacia1300/breakProfile.js'
@@ -118,7 +119,10 @@ const wagon={
   exterior:(entry=fleet[0])=>breakFinish(entry).then(standard.exterior),
   cockpit:(entry=fleet[0])=>breakFinish(entry).then(standard.cockpit)
 }
-export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup,logan,loganCupa,...wildCars({wagon}),lastSaloon({standard})]
+export const cars=[standard,r100,gordini,wagon,sport,eleven,pickup,raidPickup,logan,loganCupa,...wildCars({wagon}),lastSaloon({standard}),m461]
+
+// The electric drive uses its own motor and cabin instead of the combustion car builders.
+export const rallyCars=[...cars,hipster]
 
 const versions=new WeakMap()
 export function stepLivery(car,step){
@@ -127,7 +131,7 @@ export function stepLivery(car,step){
   return inLivery(car,list[(list.indexOf(car.livery)+step+list.length)%list.length].id)
 }
 export function inLivery(car,id){
-  const base=cars.find(c=>c.id===car.id)||car
+  const base=rallyCars.find(c=>c.id===car.id)||car
   const livery=base.liveries?.find(item=>item.id===id)
   if(!livery||livery===base.livery)return base
   if(!versions.has(livery))versions.set(livery,{

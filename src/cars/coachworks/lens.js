@@ -173,7 +173,7 @@ export function lampsFor(family){
     return {beam:mirrorLamp('Driving lights',lamp),
       spot:mirrorLamp('Auxiliary lights',{...lamp,ribs:15,rake:.085,band:.5})}
   }
-  if(family==='eleven')return {
+  if(family==='eleven'||family==='m461')return {
     beam:mirrorLamp('Driving lights',{span:[.087,.087],focal:.026,bulb:.0105,tint:clear,fill:.72,cap:.0125,capAt:.021,ribs:27,emissive:0xffe3b0}),
     spot:mirrorLamp('Auxiliary lights',{span:[.074,.074],focal:.021,bulb:.0085,tint:clear,fill:.7,cap:.0115,capAt:.015,ribs:13,rake:.075,band:.62,emissive:0xffebcb}),
     position:mirrorLamp('Front side lamps',{span:[.034,.034],focal:.0135,bulb:.0092,tint:clear,fill:.6,ribs:11,rake:.16,emissive:0xffe3b0})

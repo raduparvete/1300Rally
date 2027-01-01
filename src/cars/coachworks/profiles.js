@@ -11,6 +11,18 @@ import {shell as coupe,stations as coupeStations} from './coupe.js'
 // width and bottom flange. Use separate sections for each bodyshell so a
 // door shut, reveal and sill always meet the same curved sheet.
 const tables={
+  m461:{
+    ims:true,axle:1.1675,track:1.4,radius:.371,tyre:.178,sill:.052,
+    front:[-.497,-.303],back:[1.663,1.289],post:[.215,.215],
+    roof:[.655,1.803,1.752,.069],bow:.016,mirrorZ:-.422,
+    frontArch:[.515,.435,.486,2.3],rearArch:[.471,.425,.447,2.15],
+    door:[.129],handle:1.124,bonnet:[.428,-.561,-1.78,1.092],boot:[.571,1.844,.592],
+    stations:[
+      [-1.795,.557,1.075,.906,.105,.483],[-1.701,.592,1.154,.941,.122,.47],[-1.168,.834,1.212,.929,.081,.484],
+      [-.497,.647,1.115,.85,.031,.476],[.215,.732,1.115,.85,.021,.476],
+      [1.168,.797,1.253,.93,.044,.492],[1.843,.792,1.253,.93,.039,.515]
+    ]
+  },
   // The Sport is the saloon's shell, shortened and with a lower roof. The
   // glass was placed from two photographs of a car of the mid eighties.
   sport:{
@@ -160,6 +172,10 @@ export function profileFor(key,spec=tables[key]){
     return halfWidth(z)-pressed-dip+flare*(1-u)+ridge-roll-hollow
   }
   const top=sport?coupe.top:(z,x)=>{
+    if(spec.ims&&z<-.53){
+      const r=clamp(Math.abs(x)/(.268+.292*(z+1.795)))
+      return 1.235+.032*(z+1.795)-.107*Math.exp(-(z+1.795)/.08)-.062*r*r-.079*r**8
+    }
     const r=clamp(Math.abs(x)/ledge(z)),centre=1-r*r
     const front=z<0
     const edge=front?spec.bonnet[0]:spec.boot[0]
@@ -185,6 +201,7 @@ export function profileFor(key,spec=tables[key]){
     return [cap*u,roofEdge(z)+(crown+dome*Math.sin(pi*t))*Math.max(0,b)**.59,z+dz]
   }
   const windscreen=(end,u,t,d=0)=>{
+    if(spec.ims&&end<0)return [u*.594,1.399+.366*t+.39*d,-.457+.151*t-.923*d]
     const z=tip(end,t),p=sideGlass(1,z,t),b=1-u*u
     const foot=tip(end,0)+bow(end,0)*b
     const base=top(foot,u*ledge(foot))

@@ -157,7 +157,7 @@ test('stock rally roofs keep the lining inside the shell and fractures on the de
     model.root.updateMatrixWorld(true)
     const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
     for(const x of [-.47,-.34,0,.34,.47])for(const z of [f.front+.08,head-.11,head,head+.11,f.hoop,f.rear-.1]){
-      ray.ray.origin.set(x,2,z)
+      ray.ray.origin.set(x,3,z)
       const gap=ray.intersectObject(lining,false)[0]?.point?.y
       const outer=ray.intersectObject(top,false)[0]?.point?.y
       assert.ok(outer>gap,car.id+' '+x+' / '+z)

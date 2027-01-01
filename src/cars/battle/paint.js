@@ -4,6 +4,9 @@ export {sidePaint} from './quarters.js'
 
 const sides=[-1,1]
 const upper={
+  'aro-m461'(c,e){
+    for(const s of [-1,1])box(c,e.accent,s*257,-1960,s*67,1450)
+  },
   '1300-17'(c,e){
     // Split coachline around the racing red bonnet and the boot.
     for(const s of sides){

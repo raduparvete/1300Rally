@@ -4,6 +4,7 @@ import {canvasMap,seeded} from '../dacia1300/cabParts.js'
 // Positive degrees are clockwise from twelve.
 const grad=Math.PI/180
 export const scales={
+  m461:{kph:[0,120,-136,136,20,5],rpm:[0,6000,-122,124,1000,250]},
   sport:{kph:[0,180,-125,126,20,5],rpm:[0,8000,-122,124,1000,250]},
   eleven:{kph:[0,160,-136,136,20,5],rpm:[0,8000,-119,119,1000,250]},
   pickup:{kph:[0,180,-114,115,20,10],rpm:[0,8000,-122,124,1000,250]}
@@ -42,7 +43,7 @@ function face(c,early){
 }
 
 function counter(c,key,type){
-  const early=key==='eleven',truck=key==='pickup',revs=type==='rpm'
+  const early=key==='eleven'||key==='m461',truck=key==='pickup',revs=type==='rpm'
   const scale=scales[key][type]
   const [lo,hi,start,end,major,step]=scale
   const limit=revs?reading(scale,truck?7110:early?6200:5900)/grad:hi
@@ -73,7 +74,7 @@ function counter(c,key,type){
 }
 
 function conditionPanel(c,key){
-  const early=key==='eleven',truck=key==='pickup'
+  const early=key==='eleven'||key==='m461',truck=key==='pickup'
   if(truck){
     for(const [x,y,a,label] of [[-156,-7,-Math.PI/2,'OIL'],[0,-173,0,'+   −'],[156,-7,Math.PI/2,'TEMP']]){
       c.save()
@@ -122,7 +123,7 @@ function conditionPanel(c,key){
 export function printDial(key,type){
   return canvasMap(512,512,c=>{
     c.translate(256,256)
-    face(c,key==='eleven')
+    face(c,key==='eleven'||key==='m461')
     if(type==='panel')conditionPanel(c,key)
     else if(type==='name'){
       letters(c,'DACIA',0,-15,71,'#d7cdb5',true)

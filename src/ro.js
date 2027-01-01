@@ -2,6 +2,9 @@
 // code. Names in {braces} are filled in later and stay as they are.
 // Corrections go on the right-hand side only.
 export const ro={
+  'Motor':'Motor electric',
+  'Single reduction':'Reductor cu o treaptă',
+  'Single speed':'O treaptă',
   // Main menu and the way through it
   'How do you want to drive?':'Cum vrei să conduci?',
   'Playing with a keyboard? This is your best option.':'Joci cu tastatura? Asta e cea mai bună alegere.',

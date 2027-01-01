@@ -26,7 +26,7 @@ import {RallyRenderer} from '../src/render.js'
 import {TripodShot} from '../src/photography.js'
 import {driverInput} from './pilot.js'
 import {Vehicle,stepSize} from '../src/physics.js'
-import {cars,inLivery} from '../src/cars/index.js'
+import {rallyCars as cars,inLivery} from '../src/cars/index.js'
 import {battleCars} from '../src/battle/cars.js'
 import {stages} from '../src/stages.js'
 
@@ -69,7 +69,7 @@ async function shoot(paint,{at,speed=16,offset=0,frames=30,height=.7,roll=0,ligh
   vehicle.recover(stop-speed*frames/60)
   vehicle.offset=offset
   vehicle.u=speed
-  vehicle.gear=speed>24?4:speed>16?3:2
+  vehicle.gear=Math.min(car.dynamics.ratios.length,speed>24?4:speed>16?3:2)
   vehicle.rpm=vehicle.wheelRpm(vehicle.u,vehicle.gear)
   vehicle.lights=lights
   // Snow that settled on the way here, and a slide already under way.

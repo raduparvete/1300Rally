@@ -9,6 +9,42 @@ import {icon} from './icons.js'
 // The photographs come from the playable car and roads. Keep literal references
 // so the portable builder can also pack them into the offline HTML.
 const albums={
+  'hipster':{
+    balea:{'fjord':'/itinerary/balea-fjord.webp'},
+    santa:{'fjord':'/itinerary/santa-fjord.webp'},
+    apuseni:{'fjord':'/itinerary/apuseni-fjord.webp'},
+    bicaz:{'fjord':'/itinerary/bicaz-fjord.webp'},
+    dobrogea:{'fjord':'/itinerary/dobrogea-fjord.webp'},
+    transalpina:{'fjord':'/itinerary/transalpina-fjord.webp'},
+    sighisoara:{'fjord':'/itinerary/sighisoara-fjord.webp'},
+    vidraru:{'fjord':'/itinerary/vidraru-fjord.webp'},
+    costila:{'fjord':'/itinerary/costila-fjord.webp'},
+    poiana:{'fjord':'/itinerary/poiana-fjord.webp'}
+  },
+  'aro-m461':{
+    balea:{'muscel':'/itinerary/balea-muscel.webp','campulung':'/itinerary/balea-campulung.webp'},
+    santa:{'muscel':'/itinerary/santa-muscel.webp','campulung':'/itinerary/santa-campulung.webp'},
+    apuseni:{'muscel':'/itinerary/apuseni-muscel.webp','campulung':'/itinerary/apuseni-campulung.webp'},
+    bicaz:{'muscel':'/itinerary/bicaz-muscel.webp','campulung':'/itinerary/bicaz-campulung.webp'},
+    dobrogea:{'muscel':'/itinerary/dobrogea-muscel.webp','campulung':'/itinerary/dobrogea-campulung.webp'},
+    transalpina:{'muscel':'/itinerary/transalpina-muscel.webp','campulung':'/itinerary/transalpina-campulung.webp'},
+    sighisoara:{'muscel':'/itinerary/sighisoara-muscel.webp','campulung':'/itinerary/sighisoara-campulung.webp'},
+    vidraru:{'muscel':'/itinerary/vidraru-muscel.webp','campulung':'/itinerary/vidraru-campulung.webp'},
+    costila:{'muscel':'/itinerary/costila-muscel.webp','campulung':'/itinerary/costila-campulung.webp'},
+    poiana:{'muscel':'/itinerary/poiana-muscel.webp','campulung':'/itinerary/poiana-campulung.webp'}
+  },
+  'battle-aro-m461':{
+    balea:{'battle-aro-m461':'/itinerary/balea-battle-aro-m461.webp'},
+    santa:{'battle-aro-m461':'/itinerary/santa-battle-aro-m461.webp'},
+    apuseni:{'battle-aro-m461':'/itinerary/apuseni-battle-aro-m461.webp'},
+    bicaz:{'battle-aro-m461':'/itinerary/bicaz-battle-aro-m461.webp'},
+    dobrogea:{'battle-aro-m461':'/itinerary/dobrogea-battle-aro-m461.webp'},
+    transalpina:{'battle-aro-m461':'/itinerary/transalpina-battle-aro-m461.webp'},
+    sighisoara:{'battle-aro-m461':'/itinerary/sighisoara-battle-aro-m461.webp'},
+    vidraru:{'battle-aro-m461':'/itinerary/vidraru-battle-aro-m461.webp'},
+    costila:{'battle-aro-m461':'/itinerary/costila-battle-aro-m461.webp'},
+    poiana:{'battle-aro-m461':'/itinerary/poiana-battle-aro-m461.webp'}
+  },
   '1410-sport':{
     balea:{galben:'/itinerary/balea-galben.webp',brasov:'/itinerary/balea-brasov.webp',sprint:'/itinerary/balea-sprint.webp'},
     santa:{galben:'/itinerary/santa-galben.webp',brasov:'/itinerary/santa-brasov.webp',sprint:'/itinerary/santa-sprint.webp'},

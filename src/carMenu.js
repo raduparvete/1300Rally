@@ -13,7 +13,7 @@ export function carLists(car){
 }
 // The line above the name: what a Battle car was built from, or the paint.
 export const carLine=car=>car.battle?car.name:car.livery.family?tr(car.era)+' · '+car.livery.name:car.engineCode||car.livery.name
-export const carFigures=car=>[['Engine',engineSize(car)],['Power',powerText(car)],['Drive',tr(car.layout)],['Gearbox',tr(car.gears)],['With crew',car.weight]]
+export const carFigures=car=>[[car.electric?'Motor':'Engine',engineSize(car)],['Power',powerText(car)],['Drive',tr(car.layout)],['Gearbox',tr(car.gears)],['With crew',car.weight]]
   .map(([name,value])=>`<span><small>${tr(name)}</small>${value}</span>`).join('')
 const sheet=car=>`<span>${flag} <b>#${car.number}</b> ${carLine(car)}</span><h2>${carTitle(car)}</h2>
       <div class="garageStats">${carFigures(car)}</div>`

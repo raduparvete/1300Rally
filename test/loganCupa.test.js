@@ -119,7 +119,8 @@ test('the measured outline of every car stays close to its bodywork',async t=>{
   for(const car of [...cars,...battleCars]){
     const {x,y,z,w}=(await build(t,car)).root.userData.shutterBounds
     assert.ok(x>.8&&x<1.25,car.id+' half width '+x)
-    assert.ok(y>1.3&&y<2.3,car.id+' height '+y)
+    // The two whips on the ARO radio truck extend above the canvas.
+    assert.ok(y>1.3&&y<(car.livery.radio?2.81:2.3),car.id+' height '+y)
     assert.ok(z<-1.9&&z>-2.7&&w>1.9&&w<2.8,car.id+' length '+z+' to '+w)
   }
 })

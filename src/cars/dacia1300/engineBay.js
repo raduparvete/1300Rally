@@ -357,7 +357,7 @@ export function fitEngine(shell,lid,entry,warp,boot){
     }
     rearCompartment(b,p,paint)
   }else{
-    innerWings(b,paint,p)
+    if(!p?.ims)innerWings(b,paint,p)
     const varf=p?.wild==='varf'
     if(varf)varfBay(b)
     else{
@@ -369,7 +369,7 @@ export function fitEngine(shell,lid,entry,warp,boot){
     if(p)b.form(g=>wingDatum(g,p))
   }
   const fixed=b.finish(p?.logan?bayLight:middle?maxiLight:behind?((x,y,z)=>bodyAO(x,y,-z)):bodyAO,1)
-  const sheet=(p?.logan?loganBay.labels:plates)(fixed,entry)
+  const sheet=!p?.ims&&(p?.logan?loganBay.labels:plates)(fixed,entry)
   if(nose)plates(nose,entry,{nose:true,sheet})
   const parts=[]
   for(const bay of [fixed,nose])bay?.traverse(o=>{if(o.isMesh)parts.push(o)})

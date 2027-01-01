@@ -122,6 +122,10 @@ const designs={
     place(c,-404,-719,s,1,()=>racePlate(c,e,0,0,.922,teal))
     inspection(c,-1432,-811,s)
   },
+  'aro-m461'(c,e,s){
+    box(c,e.accent,-2200,-675,4400,98)
+    roundel(c,e,0,-884,208)
+  },
   '1304-r'(c,e,s){
     const ash=e.accent
     // Long stepped lava bands follow the cap and turn into the black

@@ -84,7 +84,7 @@ test('the actual folded guards, wings and panels rest on their own faces and edg
         checkSupport(car,panel,part)
         // The full engine cover, Break liner and pickup gate have their
         // own stampings. Do not layer a second skin on those parts.
-        const needed=bit===parts.bonnet?d.rearEngine:bit===parts.boot&&!d.pickup&&!d.estate&&!d.rearEngine
+        const needed=bit===parts.bonnet?d.rearEngine:bit===parts.boot&&d.loads.key!=='m461'&&!d.pickup&&!d.estate&&!d.rearEngine
         assert.equal(!!lining(part),!!needed,part.name)
       }
       model.loose.clear()
@@ -164,7 +164,7 @@ test('a rival carries its liner and latch only after release and frees them at r
       const gap=nearest(part,panel.contacts)
       assert.ok(gap<.026,car.id+' '+part.name+' missing support by '+gap)
       const liner=lining(part)
-      if(rear&&car.dynamics.pickup){
+      if(rear&&(car.dynamics.pickup||car.dynamics.loads.key==='m461')){
         assert.equal(liner,undefined)
         model.loose.clear()
         continue

@@ -33,7 +33,7 @@ test('its splitter and wing press harder than those of the Maxi, the wing hardes
 test('it keeps its own times, stays out of Rally Battle and lends the 1304 4×4 instead',()=>{
   const classes=cars.filter(c=>c!==varf).map(c=>c.dynamics.timingClass)
   assert.ok(varf.dynamics.timingClass&&!classes.includes(varf.dynamics.timingClass))
-  assert.equal(battleCars.length,10)
+  assert.equal(battleCars.length,11)
   assert.equal(battleDonor(varf).baseId,'1304-4x4')
   assert.match(garageScreen(cars.find(c=>c.id==='1304-varf')),/data-act="model:1304-varf"/)
 })

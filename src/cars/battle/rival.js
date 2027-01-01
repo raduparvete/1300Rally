@@ -1,3 +1,4 @@
+import {muscel} from '../m461/body.js'
 import {whole} from '../../steps.js'
 import {battleRim,sizeRim,wheelSpec} from './wheels.js'
 import {rivalTyre} from './rivalTyre.js'
@@ -106,7 +107,7 @@ function crew(b,m,p,s,x,y,z){
 // well and the engine compartment close off their own ends of the body.
 function equipment(b,m,p,d){
   const [,y,z]=p?.driver||[0,0,0]
-  const pan=p?.pickup?.315:.244,half=d.wheelbase*.5
+  const pan=p?.ims?.437:p?.pickup?.315:.244,half=d.wheelbase*.5
   const floor=[[-.516,.044],[-.438,0],[-.129,0],[-.092,.067],[.092,.067],[.129,0],[.438,0],[.516,.044]]
   b.grid(m.slats,floor,9,([x,h],t)=>{
     const z=half*(2*t-1)
@@ -145,7 +146,8 @@ export function* rivalSteps(entry,d){
   const trunk=lightBatch(p?.pickup?'Papuc tailgate':p?.eleven?'Engine cover':m.estate?'Break tailgate':'Boot lid',m)
   const front=lightBatch('Front bumper assembly',m),rear=lightBatch('Rear bumper assembly',m)
   const doors=prepareDoors(body,m,p,lightBatch)
-  if(p?.logan){
+  if(p?.ims)muscel(body,m,p,skin,front,rear,trunk,entry)
+  else if(p?.logan){
     yield* loganSteps({body,skin,trunk,front,rear},m,p,entry)
     passengerRoom(body,m,entry)
     yield

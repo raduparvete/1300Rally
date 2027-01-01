@@ -5,6 +5,7 @@ import {bedRadiator} from './wild/stance.js'
 // Water submersion is sampled at the core. Vapour escapes at the top
 // tank or the damaged end of its seam and rises in world space.
 const core=(x,y,z,cap,vent)=>({x,y,z,cap,vent})
+const muscel=core(-.036,.88,-1.691,-.161,1.107)
 const saloon=core(-.044,.565,-1.87,-.199,.792)
 const coupe=core(-.044,.568,-1.7695,-.199,.795)
 const utility=core(-.044,.644,-1.9875,-.199,.871)
@@ -21,6 +22,7 @@ const rear=core(.044,rearMount.pivot+reach*Math.cos(rearMount.tilt),
 const nose=core(0,.279,-1.822,.359,.385)
 export function coolingPack(spec){
   if(spec.radiatorAt==='nose')return nose
+  if(spec.loads?.key==='m461')return muscel
   if(spec.rearEngine)return rear
   if(spec.radiatorAt==='bed')return bed
   if(spec.pickup)return utility

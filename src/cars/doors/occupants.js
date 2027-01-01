@@ -1,6 +1,6 @@
 import {seq,tau,mix} from '../dacia1300/extSurface.js'
 
-const carpet=p=>p?.logan?.302:p?.pickup?.442:p?.378:.351
+const carpet=p=>p?.logan?.302:p?.ims?.61:p?.pickup?.442:p?.378:.351
 
 // The front valance under the dash is visible from a ripped-open door.
 // Curve the bulkhead into the toe board and carry the boots on rubber

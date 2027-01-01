@@ -239,7 +239,7 @@ test('the 1410, 1100 S and Papuc instruments follow their own rigs, fuel capacit
       const byName=n=>cockpit.scene.getObjectByName(n)
       const v=new Vehicle(stages[0],car.dynamics)
       const full=car.dynamics.loads.tank.capacity
-      const state={...v.view,track:v.track,s:0,occupied:true,speed:key==='eleven'?80:90,
+      const state={...v.view,track:v.track,s:0,occupied:true,speed:key==='m461'?60:key==='eleven'?80:90,
         time:52,steeringAngle:.61,shoulder:true,fourWheelDrive:true,litres:full/2,roll:0}
       cockpit.update(state)
       near(byName('Dacia steering wheel').rotation.z,-.61)
@@ -247,7 +247,7 @@ test('the 1410, 1100 S and Papuc instruments follow their own rigs, fuel capacit
       cockpit.update({...state,roll:.1})
       assert.ok(byName('fuel pointer').rotation.z>-Math.PI)
       cockpit.update(state)
-      near(byName('kph pointer').rotation.z,key==='eleven'?0:-Math.PI/360)
+      near(byName('kph pointer').rotation.z,key==='eleven'||key==='m461'?0:-Math.PI/360)
       assert.equal(!!byName('rpm pointer'),key==='sport'||!!car.raid)
       assert.equal(!!byName('Shift lamp 1'),!!car.raid)
       if(car.raid){

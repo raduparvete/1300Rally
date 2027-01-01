@@ -15,6 +15,7 @@ export function createReflections(sound){
   if(!c.createDelay||!c.createStereoPanner)return
   const send=sound.filter('highpass',94,.26)
   sound.ignition.connect(send)
+  sound.evBus?.connect(send)
   sound.roadBus.connect(send)
   // Remote sources already have their own distance and occlusion. Allow
   // a quieter return in a gallery, without reapplying the driver's mic.

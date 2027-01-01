@@ -54,3 +54,13 @@ Clio RS engine — https://www.auto-data.net/en/renault-clio-iii-phase-i-3-door-
 Mégane RS 275 Trophy engine — https://www.ultimatecarpage.com/spec/5898/Renault-Megane-R.S.-275-Trophy.html
 Alpine A110 1800 Group 4 engine — https://www.topspeed.com/cars/renault/1974-renault-alpine-a110-1800-group-4-works-ar183330.html
 Radiator in the nose of a rear-engined saloon — https://www.supercars.net/blog/1964-fiat-abarth-1000-berlina-corsa
+
+ARO IMS M461 donor geometry
+Gaz69 by Alexander Kamenev, CC BY 4.0
+https://sketchfab.com/3d-models/gaz69-4fa39a9306a44f76b58dfbda8da5f630
+https://creativecommons.org/licenses/by/4.0/
+Obtained from Objaverse 1.0, glbs/000-138/4fa39a9306a44f76b58dfbda8da5f630.glb.
+The four-door model was converted to indexed game meshes, rescaled to
+the M461 axle spacing, and fitted with moving panels and wheels. The four
+wheels share one donor wheel mesh. Materials, damage, lights, military
+radio equipment, roundels, registration and competition paint are custom.

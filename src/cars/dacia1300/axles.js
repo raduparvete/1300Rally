@@ -110,7 +110,7 @@ const armLength=.42
 const cylinder=new T.CylinderGeometry(1,1,1,9)
 export function articulate(root,shell,wheels,entry){
   const shape=shellFor(entry)
-  const truck=shape?.pickup,swing=shape?.eleven,twist=shape?.logan,mid=shape?.engineAt==='middle',halfBase=shape?.axle||axle
+  const truck=shape?.pickup||shape?.ims,swing=shape?.eleven,twist=shape?.logan,mid=shape?.engineAt==='middle',halfBase=shape?.axle||axle
   const lup=entry?.wild==='lup',track=lup?stance.lup.track:shape?.track||1.312
   const lift=truck?.079:0,dx=swing?-.034:0
   const beam=swing||twist||mid?null:truck?liveAxle(shape.track):lup?coilAxle(track):rearBeam()

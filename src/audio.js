@@ -161,6 +161,7 @@ export class Sound {
       // Off for the recorded engines, which were mixed without it.
       this.voicing=this.filter('peaking',980,.42);this.voicing.gain.value=0
       this.engineBus.connect(this.ignition).connect(this.voicing).connect(this.shade).connect(this.direct)
+      this.evBus=ctx.createGain();this.evBus.connect(this.shade)
       this.roadBus=ctx.createGain();this.roadBus.connect(this.direct)
       // Short, peak-controlled body resonances bypass the engine compressor.
       // They still pass through the cabin, mute, road fader and final limiter.
@@ -247,10 +248,11 @@ export class Sound {
     // With a full-range cabin, gravel under the floor stands level with the
     // motor and the wind joins in at speed.
     const trim=this.modelled?{engine:.72,road:1.75,weather:2.7,frame:1.35}:null
-    for(const channel of ['engine','road','weather','frame']){
+    for(const channel of ['engine','ev','road','weather','frame']){
       const gain=this[channel+'Bus']?.gain
       if(!gain)continue
-      const value=(settings[(channel==='frame'?'road':channel)+'Volume']??1)*(trim?.[channel]??1)
+      const fader=channel==='ev'?'engine':channel
+      const value=(settings[(fader==='frame'?'road':fader)+'Volume']??1)*(trim?.[fader]??1)
       if(this.running)gain.setTargetAtTime(value,this.ctx.currentTime,.018)
       else {
         gain.cancelScheduledValues?.(this.ctx.currentTime)
@@ -396,7 +398,7 @@ export class Sound {
       this.lastFailure=vehicle.condition?.failure
       this.running=true;set(this.bus.gain,1,.025)
       this.keyTurn=workshop?t:-Infinity
-      if(workshop){
+      if(workshop&&!profile.electric){
         const starter=profile.rearEngine||racing(profile)?'fire':'start'
         this.hit(this.voices.clips[starter],this.modelled?.4:.67,1,0,0,this.space?.inlet??this.engineBus,0)
       }
@@ -410,7 +412,7 @@ export class Sound {
     if(this.ignition){
       // A stalled vehicle still has tyre noise and the roof keeps drumming.
       const failed=damage?.failure
-      set(this.ignition.gain,failed?clamp(rpm/Math.max(800,vehicle.spec.idle*1.35))*.66:1,.025)
+      set(this.ignition.gain,profile.electric?0:failed?clamp(rpm/Math.max(800,vehicle.spec.idle*1.35))*.66:1,.025)
       if(failed&&!this.lastFailure){
         this.hit(this.clunk,.38,.72,.01,-.19)
         this.hit(this.tyre,.16,.71,.12,-.19)
@@ -418,7 +420,7 @@ export class Sound {
       this.lastFailure=failed
     }
     if(!workshop){
-      (this.trouble??=new FailureSound(this)).update(set,vehicle,rpm,inside)
+      if(!profile.electric)(this.trouble??=new FailureSound(this)).update(set,vehicle,rpm,inside)
       ;(this.panels??=new LoosePanels()).update(this,vehicle,inside)
     }
     const competition=racing(profile)
@@ -444,10 +446,10 @@ export class Sound {
     set(this.cabin.frequency,this.modelled?inside?13500+4000*(field.opening||0):18000:
       inside?5750+open*1290+3370*(field.opening||0):hood?12300:mic?11100:9600,.085)
     if(this.boom&&this.modelled)set(this.boom.gain,inside?6.5-4*(field.opening||0):hood?3:2,.1)
-    set(this.pipe.frequency,(profile.exhaustHz+590*rev+1470*load+755)*profile.warmth)
+    if(!profile.electric)set(this.pipe.frequency,(profile.exhaustHz+590*rev+1470*load+755)*profile.warmth)
     set(this.inlet.frequency,(1240+1810*rev+2540*load)*field.tone*(profile.weber?1.54:competition?1.27:1))
-    if(this.voices.pedal)this.voices.pedal.update(vehicle,profile,cam,field)
-    else if(!damage?.failure&&this.lastGas>.44&&gas<=.44&&rev>.49&&!shift){
+    if(!profile.electric&&this.voices.pedal)this.voices.pedal.update(vehicle,profile,cam,field)
+    else if(!profile.electric&&!damage?.failure&&this.lastGas>.44&&gas<=.44&&rev>.49&&!shift){
       const level=(competition?.213:.096)*(.62+.38*rev)*(inside?.77:1)
       this.hit(this.voices.clips.overrun,level,1.02,.04,-.18,this.pipe)
     }
@@ -455,8 +457,8 @@ export class Sound {
     else this.turbo?.rest(set)
     if(profile.siren&&!workshop)(this.siren??=new SirenSound()).update(this,set,vehicle,cam,field)
     else this.siren?.rest(this,set)
-    if(!workshop)drivelineSounds(this,vehicle,inside)
-    if(!this.voices.pedal&&this.lastGear!==gear){
+    if(!profile.electric&&!workshop)drivelineSounds(this,vehicle,inside)
+    if(!profile.electric&&!this.voices.pedal&&this.lastGear!==gear){
       const clips=this.voices.clips
       this.hit(gear<this.lastGear?clips.lever:clips.shift,inside?.41:.184,1,0,this.space?0:.24,this.space?.shift??this.engineBus)
       this.hit(this.tyre,inside?.126:.088,1.24,.148,0,this.engineBus)

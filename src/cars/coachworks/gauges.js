@@ -9,7 +9,7 @@ const basic=color=>new T.MeshBasicMaterial({color,toneMapped:false})
 // The two groups share a datum. The outer bezels and silkscreened dial
 // cards are batched with the shell. Only pointers, drums and bulbs change.
 function buildDial(fixed,moving,m,key,type,x,r,glass){
-  const early=key==='eleven',truck=key==='pickup'
+  const early=key==='eleven'||key==='m461',truck=key==='pickup'
   const root=group(fixed,x,0,0),live=group(moving,x,0,0)
   const size=r/.059
   root.scale.setScalar(size)
@@ -64,7 +64,7 @@ function buildDial(fixed,moving,m,key,type,x,r,glass){
 }
 
 export function fittedInstruments(fixed,dynamic,m,key,station,raid){
-  const early=key==='eleven',truck=key==='pickup'
+  const early=key==='eleven'||key==='m461',truck=key==='pickup'
   const staticFrame=group(fixed,...station),frame=group(dynamic,...station)
   const glass=lensFinish()
   const capacity=installations[key].shell.tank.capacity

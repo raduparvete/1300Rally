@@ -8,12 +8,19 @@ For example, a modified livery could carry this credit.
 
 > Livery adapted from [1300Rally by raduparvete and contributors](https://github.com/raduparvete/1300Rally), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Colours and numbers changed.
 
+## Dacia Hipster Concept
+
+The [Hipster](src/cars/hipster/) is an original Three.js model. Its proportions and details follow [Dacia’s 2025 press photographs and dimensions](https://media.dacia.com/dacia-hipster-concept-an-alternative-vision-of-electric-mobility-ultra-affordable-ultra-essential-a-la-dacia/?lang=eng) (3.00 m long, 1.55 m wide, 1.53 m high). The photos and third-party marketplace meshes are not bundled. The 45 kW drive, 805 kg unladen mass, suspension, motor compartment and regeneration are gameplay estimates.
+
+The game synthesizes electric motor and reduction gear noise from simulated shaft speed and load. The gravel, coarse tread and floor sounds use the existing rally recordings with additional gain for the Hipster. The ten route images were rendered with the in-game car using the album tool.
+
 ## Third-party material
 
 Other creators' work retains its own terms. Keep the relevant credits when reusing a composite model, render, map or sound. The following files identify sources, changes and notices.
 
 | Material | Sources and terms |
 |---|---|
+| ARO IMS M461 | [Gaz69 by Alexander Kamenev](https://sketchfab.com/3d-models/gaz69-4fa39a9306a44f76b58dfbda8da5f630), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Complete four-door GAZ donor adapted for the M461 with animated panels, wheels, military equipment and new paint. [Source and changes](public/car/credits.txt). |
 | Vehicle sections | [Renault 12 by boitaloran](https://sketchfab.com/3d-models/renault-12-f8c26a68a3dd45b492d6d9a33cda6fcd) under CC BY 4.0, rescaled and reshaped for the early Dacia. [Car and Objaverse attribution](public/car/credits.txt). |
 | Dacia 1300, Break, 1410 Sport, 1100 S and 1304 proportions | Checked against [Dimensions Renault 12 / Dacia 1300 by Simiprof](https://commons.wikimedia.org/wiki/File:Renault_12_dimensions.jpg) (CC0) and measured from [Dacia 1300 HighPoly Model by solid3DDD](https://sketchfab.com/3d-models/dacia-1300-highpoly-model-b9c72e6667024d4a97e56d90f3298741) and [Renault 8 GORDINI by Configcars / maxipub](https://sketchfab.com/3d-models/renault-8-gordini-c3f7a7aae0d64f4facb0464c6fbea279), both under CC BY 4.0, and [Dacia 1410 Sport by Valentin N](https://sketchfab.com/3d-models/dacia-1410-sport-94f868bfea2d4c039d77b63fc66cc7fe) under CC BY-SA 4.0. No part of these models is included. [Details](public/car/credits.txt). |
 | Logan proportions | Measured from [Renault Logan 2004 by Denis Petrushin](https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c) and [logan scan by Amir_hmi](https://sketchfab.com/3d-models/logan-scan-1309bf12d1264d5d890633f52e4361af), both under CC BY 4.0. No part of either model is included. [Details](public/car/credits.txt). |

@@ -75,7 +75,7 @@ const get=k=>{
   if(session.has(k))return session.get(k)
   try{return JSON.parse(localStorage.getItem('dr.v1.'+k))||{}}catch{return {}}
 }
-const settings={quality:'auto',transmission:'automatic',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',
+const settings={carId:import.meta.env.VITE_DEFAULT_CAR,quality:'auto',transmission:'automatic',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',
   language:'en',dynamic:false,volume:.7,engineVolume:1,roadVolume:1,roadDetail:1,weatherVolume:1,
   copilot:true,copilotVolume:1,muted:false,...get('settings')}
 if(!outputs.includes(settings.output))settings.output='Headphones Pro'

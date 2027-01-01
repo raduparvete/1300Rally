@@ -1,3 +1,4 @@
+import {californiaPlate} from '../m461/plate.js'
 import {sidePaint,topPaint,gatePaint,hatchPaint} from '../battle/paint.js'
 import {wheelSpec} from '../battle/wheels.js'
 import {paintQuarters,paintRoof,paintTail} from './breakPaint.js'
@@ -307,6 +308,7 @@ export function enamelBadge(family) {
 }
 
 export function plate(tour,classic,works,gordini,registration,family,cup) {
+  if(family==='m461'&&registration==='CARPATI')return californiaPlate()
   return texture(1024,232,(c,w,h)=>{
     if(family==='pickup'||family==='logan'){
       c.fillStyle=paper;c.fillRect(0,0,w,h)
@@ -432,8 +434,8 @@ export function paint(entry) {
     name,color,map,roughness:entry.metallic?.4:.55,metalness:entry.metallic?.5:0,specularIntensity:.3,
     clearcoat:1,clearcoatRoughness:.028,ior:1.5,side:DoubleSide
   }):new MeshPhysicalMaterial({
-    name,color,map,roughness:entry?.metallic?.36:classic?.225:.30,metalness:entry?.metallic?.42:classic?.015:.18,
-    clearcoat:classic?.83:1,clearcoatRoughness:classic?.065:.086,
+    name,color,map,roughness:entry?.radio?.535:entry?.metallic?.36:classic?.225:.30,metalness:entry?.metallic?.42:classic?.015:.18,
+    clearcoat:entry?.radio?.16:classic?.83:1,clearcoatRoughness:classic?.065:.086,
     envMapIntensity:classic?1.06:1.55,ior:classic?1.47:1.65,side:DoubleSide
   })
   const makeLens=(name,color,map=micro)=>material(name,color,.21,.095,{map,bumpMap:map,bumpScale:.00012,
@@ -445,6 +447,8 @@ export function paint(entry) {
   const works=!!entry?.works
   const gordini=!!entry?.gordini
   const plates=plate(tour,classic,works,gordini,entry?.registration,entry?.cn4?'pickup':entry?.family,entry?.cup)
+  const aged=entry?.family==='m461'&&entry.registration==='CARPATI'
+  const rearTag=aged?californiaPlate(true):plates
   const finishes={
     family:entry?.family,battle:!!entry?.battle,raid:!!entry?.raid,cup:!!entry?.cup,maxi:entry?.wild==='maxi',varf:entry?.wild==='varf',coasta:entry?.wild==='coasta',lup:entry?.wild==='lup',estate:!!entry?.estate,rack:entry?.rack?entry.id:null,
     hatch:entry?.estate?makePaint('Tailgate enamel',texture(1536,768,(c,w,h)=>{
@@ -476,6 +480,7 @@ export function paint(entry) {
       entry?.wild==='maxi'?material('Cast wheel centre',entry.wheels,.34,.52):
       entry?.wild==='varf'?material('Cast wheel centre',entry.wheels,.4,.32):
       entry?.wild==='coasta'?material('Cast magnesium',entry.wheels,.42,.5):
+      entry?.family==='m461'?material('Olive steel wheel',entry.colour,.58,.34):
       entry?.raid?material('Powder coated rally wheel',0xebeadc,.316,.428):works?material('Cast magnesium',0xd6c6a9,.386,.65):classic?material('Silver steel wheel',0xc2c3bd,.39,.57):
       material('Stamped steel wheel',0xffffff,.315,.66,{map:stampedSteel()}),
     cap:classic?polished('Domed hubcap',0xe8ecef,.132):null,
@@ -489,10 +494,10 @@ export function paint(entry) {
     pad:material('Seat panels',0x3f3c38,.64),
     lining:material('Cream headlining',0xc9bb99,.78),
     windows:glazing(),
-    plate:material('Romanian plates',0xffffff,.43,.06,{map:plates}),
+    plate:material(aged?'California registration':'Romanian plates',0xffffff,aged?.76:.43,.06,{map:plates}),
     badge:makePaint(entry?.family?'Dacia shield':'UAP shield',enamelBadge(entry?.family)),
-    rearPlate:material('Rear registration',0xfbf9ed,.44,.08,{map:plates,emissive:0xffe6c6,
-      emissiveMap:plates,emissiveIntensity:.01}),
+    rearPlate:material('Rear registration',0xfbf9ed,aged?.76:.44,.08,{map:rearTag,emissive:0xffe6c6,
+      emissiveMap:rearTag,emissiveIntensity:.01}),
     garnet:material('Ruby lens border',0x662014,.24,.13),
     reflex:makeLens('Rear reflector',0xfd3c1f),
     indicator:makeLens('Rear indicator',cut===micro?0xf58517:0xf0700c,cut),

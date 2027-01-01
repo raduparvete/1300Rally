@@ -150,8 +150,8 @@ test('every loose panel falls with the outline of the part it was',()=>{
 })
 
 test('the contact shapes of the other cars are the ones they had',()=>{
-  const {maxi:own,varf,coasta,cn4,...others}=samples
-  assert.ok(varf&&coasta&&cn4)
+  const {maxi:own,varf,coasta,cn4,m461,...others}=samples
+  assert.ok(varf&&coasta&&cn4&&m461)
   assert.deepEqual(Object.keys(own).sort(),['back','bonnet','boot','front','wing'])
   assert.equal(createHash('sha1').update(JSON.stringify(others)).digest('hex'),'761565a9d646ead14d60582c4238bdf57963b5a2')
 })

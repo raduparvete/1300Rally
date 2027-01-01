@@ -1,3 +1,4 @@
+import {frontSheet} from '../m461/body.js'
 import {bonnetPins} from '../raid/equipment.js'
 import {parts as released} from '../../battle/breakage.js'
 import {fittings} from '../battle/bonnets.js'
@@ -28,14 +29,15 @@ export function forwardView(assembly,m,entry){
   const dark=m.seam.clone()
   dark.side=DoubleSide
   const body=batch('Fixed front wings'),door=batch('Moving front panel')
-  const mat={deck:colour,ivory:colour,grille:dark,seals:dark,rubber:dark,arch:dark,slats:m.graphite}
-  pressDeck(body,door,mat,p,-1,true)
+  const mat={deck:colour,ivory:p.ims?colour.clone():colour,grille:dark,seals:dark,rubber:dark,arch:dark,slats:m.graphite}
+  if(p.ims)frontSheet(body,door,mat,p)
+  else pressDeck(body,door,mat,p,-1,true)
   if(entry.battle)fittings(door,{grille:dark,slats:m.graphite,trim:m.metal},entry,p)
   if(p.raid)bonnetPins(door,{rubber:dark,steel:dark,trim:m.metal},p)
   const wings=body.finish(),lid=door.finish()
   const parts=[...wings.children,...lid.children]
   for(const mesh of parts){
-    shapeEnds(mesh,p)
+    if(!p.ims)shapeEnds(mesh,p)
     mesh.geometry.computeBoundingSphere()
     mesh.castShadow=false
   }

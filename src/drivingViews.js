@@ -30,6 +30,8 @@ export const driverEye=Object.freeze({x:-.034,y:.01,z:.117,pitch:.078})
 // Offsets from the saloon seat rails. Use the same hard points for the crew,
 // the moving trim shadow map, the road pass and the rear-facing camera.
 const perches={
+  hipster:{driver:[0,.015,.03],rear:[1.22,.46],deck:[1.085,1.47]},
+  m461:{driver:[0,.294,.051],rear:[1.568,.467],deck:[1.294,2.112]},
   standard:{driver:[0,0,0],rear:[1.175,.416],deck:[1.079,2.088]},
   sport:{driver:[0,-.084,.096],rear:[1.126,.489],deck:[1.089,2.171]},
   eleven:{driver:[.021,-.029,.021],rear:[1.169,.432],deck:[1.068,2.128]},

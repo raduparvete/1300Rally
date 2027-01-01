@@ -260,7 +260,7 @@ export class RaceFilm{
         v.wiper.step(t-approachEnd,0)
         v.elapsed=t
         v.gas=.54*ramp(5.46,5.75,t)*(1-ramp(5.8,6.25,t))+.31*ramp(6.65,6.86,t)*(1-ramp(6.91,7.19,t))
-        v.rpm=v.spec.idle+1550*ramp(5.5,5.98,t)*(1-ramp(6,6.66,t))+860*ramp(6.7,7.06,t)*(1-ramp(7.11,7.8,t))
+        v.rpm=v.spec.electric?0:v.spec.idle+1550*ramp(5.5,5.98,t)*(1-ramp(6,6.66,t))+860*ramp(6.7,7.06,t)*(1-ramp(7.11,7.8,t))
         v.brake=.72*(1-ramp(7.55,7.92,t))
       }
     }else{

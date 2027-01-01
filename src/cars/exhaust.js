@@ -1,5 +1,5 @@
 import {Group,Object3D,Vector3} from 'three'
-import {exhaustLayout,sportPoint} from '../exhaustDamage.js'
+import {exhaustLayout,sportPoint,muscelPoint} from '../exhaustDamage.js'
 import {megaphone} from './wild/coasta/road.js'
 import {foundry,alloy,iron,bright,baked,casting,galvanised,cavity} from './dacia1300/machining.js'
 
@@ -26,7 +26,7 @@ function outlet(b,m,form,length,plain=false){
 }
 
 function longitudinal(b,m,form,entry){
-  const at=entry?.family==='sport'?sportPoint:p=>p
+  const at=entry?.family==='sport'?sportPoint:entry?.family==='m461'?muscelPoint:p=>p
   const r=form.radius-.01
   b.line(m?.steel||steel,[form.hinge,at([-.39,.297,1.554]),at([-.465,.271,1.605]),
     at([-.478,.257,1.66])],r,12,16)

@@ -12,6 +12,7 @@ const wheels={
   '1410-sport':{finish:'Bronze split spoke wheel',colour:0xd79c50,count:5,width:.010,lip:.151},
   '1100-s':    {finish:'Graphite petal wheel',colour:0x363639,count:6,width:.023,lip:.141},
   '1304-4x4':  {finish:'Deep teal steel wheel',colour:0x166072,count:8,slots:.031,lip:.147},
+  'aro-m461':  {finish:'Sand steel wheel',colour:0xf6dfaf,count:6,slots:.029,lip:.147},
   '1304-r':    {finish:'Graphite gravel wheel',colour:0x44464a,count:8,width:.019,lip:.145},
   'logan':     {finish:'Gunmetal split spoke wheel',colour:0x565c61,count:7,width:.017,lip:.151},
   'logan-cupa':{finish:'White thin spoke wheel',colour:0xeceae4,count:14,width:.0085,lip:.151}

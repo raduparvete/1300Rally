@@ -43,13 +43,14 @@ function seatFit(model,name,logan){
     return ray.intersectObjects(objects,false)[0]?.point.y
   }
   const dz=rig===shell?0:rig.position.z
+  const lift=rig===shell?0:Math.max(0,rig.position.y-.1)
   for(const s of [-1,1])for(const i of [-1,1]){
     const hip=rig.position.x+(across*s+i*.083)*rig.scale.x
     const heel=hip+i*((s<0&&i>0?.123:.095)-.083)*rig.scale.x
     const boot=hit([suit],heel,.3,dz-.446,1)
-    const floor=hit(body,heel,.5,dz-.446,-1)
+    const floor=hit(body,heel,.5+lift,dz-.446,-1)
     assert.ok(Math.abs(boot-floor)<.004,name+' carpet to heel')
-    const seat=hit(body,hip,.77,dz-.067,-1)
+    const seat=hit(body,hip,.77+lift,dz-.067,-1)
     const cloth=hit([suit],hip,.31,dz-.067,1)
     assert.ok(seat-cloth>0&&seat-cloth<.02,name+' seat contact')
     if(s<0){
@@ -67,7 +68,7 @@ function seatFit(model,name,logan){
 }
 
 test('only a struck door can unlatch, with front-only hinges on the Sport and both Papucs',()=>{
-  const two=['1410-sport','1304-4x4','1304-r','1410-maxi','1304-varf']
+  const two=['aro-m461','1410-sport','1304-4x4','1304-r','1410-maxi','1304-varf']
   for(const car of [...cars,...battleCars]){
     const v=vehicle(car),spec=v.spec
     const pair=two.includes(car.baseId??car.id)

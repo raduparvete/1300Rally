@@ -26,7 +26,7 @@ const hits=(model,names,from,to)=>{
 
 test('every older Dacia is furnished in two draws, inside its body',async t=>{
   workshop(t)
-  assert.equal(older.length,14)
+  assert.equal(older.length,15)
   for(const car of older){
     const model=await car.exterior()
     model.root.updateMatrixWorld(true)

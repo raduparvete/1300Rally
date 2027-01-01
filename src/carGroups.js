@@ -1,10 +1,10 @@
-import {cars} from './cars/index.js'
+import {rallyCars as cars} from './cars/index.js'
 import {battleCars} from './battle/cars.js'
 
 // The three lists of the car screen and the garage. Belonging to one is only a
 // label. The field `wild` of a car also selects its bodywork, its exhaust and
-// its brakes, so the 1304 R stands among the wild cars without it.
-const guests=new Set(['1304-r'])
+// its brakes, so the 1304 R and Hipster stand among the wild cars without it.
+const guests=new Set(['1304-r','hipster'])
 const wild=car=>!!car.wild||guests.has(car.id)
 // These names stay English in Romanian too, as the owner wants.
 export const carGroups=[

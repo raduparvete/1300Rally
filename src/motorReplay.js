@@ -162,6 +162,12 @@ export function motorReplay(rate,spec,shelf){
   // A small high shelf darkens each voice as the throttle closes.
   const shade=()=>{let y=0;const k=1-Math.exp(-2*Math.PI*1150/rate);return (x,high)=>{y+=k*(x-y);return y+(x-y)*high}}
   const tailTone=shade(),blockTone=shade(),torn=shade()
+  // M-207. Layer the four exhaust pulses over the utility sweeps. Two
+  // crank turns per cycle, with slightly different strengths in firing
+  // order (1, 2, 4, 3). The long silencer rolls off the upper harmonics.
+  const firing=[1,.91,1.06,.96]
+  const pole=1-Math.exp(-2*Math.PI*470/rate)
+  let phase=0,muffled=0
   let wander=0,wanderTo=0,wanderIn=0,charge=0,lastRpm=850,trend=0
 
   // Outputs: tailpipe, intake, engine block.
@@ -205,6 +211,13 @@ export function motorReplay(rate,spec,shelf){
       const bright=.5+.5*Math.pow(charge,.7)+.25*slow,cabinBright=.55+.45*charge
       for(let i=from;i<from+m;i++){
         let x=tailTone(tailOut[i],bright+rasp*charge)
+        if(spec.m207){
+          phase=(phase+rpm*pace/(30*rate))%4
+          const a=(phase%1)*2*Math.PI
+          const pulse=Math.sin(a)+.68*Math.sin(2*a)+.39*Math.sin(3*a)+.2*Math.sin(5*a)
+          muffled+=pole*(x-muffled)
+          x=.38*x+.62*muffled+pulse*firing[Math.floor(phase)]*T*32768*(.017+.013*charge)
+        }
         if(open>.001){
           // With the silencer gone the gas leaves hard-edged and louder.
           const raw=x*(1+1.5*open)

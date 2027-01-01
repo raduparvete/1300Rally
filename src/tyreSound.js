@@ -52,6 +52,13 @@ export function patchSound(t,speed,wet,soil,tail,texture,studs=false){
   return c?Object.assign(patch,winterRoll(c,drive,speed,rough,studs)):patch
 }
 
+// Lightweight Hipster floor and unlined wheel arches. Boost coarse tread,
+// stone scatter and floor resonance without boosting rain or skid squeal.
+export function surfaceGain(v){
+  if(!v.spec?.electric)return 1
+  return 1.24+.51*sat((v.roughness||0)+.62*(v.gravel||0))
+}
+
 // Separate sections of the recordings run on independent clocks. Fader
 // motion follows surface, load and slip, without resetting a take on entry.
 export function rollingSound(sound,clips,start){
@@ -105,6 +112,7 @@ export function rollingSound(sound,clips,start){
     const time=v.elapsed,speed=v.speed,inside=cam===0
     const wet=v.wetness??0
     const loose=v.gravel||0,rough=v.roughness||0
+    const tread=surfaceGain(v)
     const fast=sat(speed/120)
     const fieldRate=field.source
     slides?.update(v,cam,mic,field,set)
@@ -130,9 +138,9 @@ export function rollingSound(sound,clips,start){
       const note=patch.note*stretch,rate=patch.rate*stretch
       const gain=inside?1.06:cam===1?(wheel.front?1.31:.64):.96
       move(voices.asphalt,patch.asphalt*gain,rate)
-      move(voices.coarse,patch.coarse*gain,.79+.23*rate)
+      move(voices.coarse,patch.coarse*gain*tread,.79+.23*rate)
       const rut=sat(wheel.bed?.rut??0),wetStone=sat(wheel.wet+.31*(wheel.wash||0))
-      const grit=patch.gravel*gain
+      const grit=patch.gravel*gain*tread
       move(voices.gravel,grit*(voices.riprap?.54:1),.71+.35*rate+.045*tint)
       if(voices.riprap){
         const packed=sat(.18+.69*rut+.21*tint)
@@ -156,8 +164,8 @@ export function rollingSound(sound,clips,start){
       else move(voices.brake,patch.friction*gain,patch.pitch*stretch,.022)
       move(voices.skid,patch.skid*gain,.81+.32*note)
       winter[i](patch,gain*(.86+.28*tint),speed,stretch,move)
-      low+=patch.bump
-      scatter[i>>1]+=patch.gravel*(.7+.66*tint)*(1-.68*rut)*(1-.76*wetStone)
+      low+=patch.bump*tread
+      scatter[i>>1]+=tread*patch.gravel*(.7+.66*tint)*(1-.68*rut)*(1-.76*wetStone)
     }
     for(let i=0;i<4;i++){
       const corner=v.condition?.corners?.[i],hole=corner?.puncture||0,left=corner?.air??1
@@ -189,7 +197,7 @@ export function rollingSound(sound,clips,start){
     const shake=ground*rough*sat(speed/12)
     const rub=inside&&c?scrapeChatter(v):0
     const flex=inside?.12*slide+.22*Math.abs(rub):.27*slide
-    move(panel,(flex+shake*.088+pipe*.112)*(inside?.9:.41),.96+.06*fast+.035*rub)
+    move(panel,(flex+tread*shake*.088+pipe*.112)*(inside?.9:.41),.96+.06*fast+.035*rub)
     const resonance=Math.exp(-(((v.rpm-2680)/310)**2))
     move(trim,inside?(.082*shake+.043*resonance*low)*(.56+.66*drift(time*1.63,81)):0,.95+.11*fast)
     move(bay,inside&&field.bay?.126*shake+.053*low:0,.83+.17*fast)

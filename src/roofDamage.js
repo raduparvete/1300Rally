@@ -13,7 +13,7 @@ export function panelFrame(p,estate,battle){
   const brace=battle&&!p?.pickup?(p?.eleven?.979:p?.sport?.932:estate?1.499:1.04):null
   const [width,cowl]=p?.bonnet||[.634,-1.003]
   const nose=p?.nose??-1.988
-  const bonnet={nose,cowl,width,base:p?.pickup?.774:.711,empty:!!p?.eleven}
+  const bonnet={nose,cowl,width,base:p?.ims?1.089:p?.pickup?.774:.711,empty:!!p?.eleven}
   const engine=p?.eleven?{nose:p.tail,cowl:p.boot[1],width:p.boot[0],base:.756}:null
   return {front,rear,rail,hoop,brace,seatY,seatZ,battle,bonnet,engine,truck:!!p?.pickup}
 }
